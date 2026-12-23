@@ -1,4 +1,4 @@
-# Version: v2.1.2 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit — Grid-Overlap Sync Pill (Zero Clip), Flush Inline SVG Chevrons, Safe Subtitle Padding & Bespoke Midnight-Glass Sheets
+# Version: v2.1.3 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit — All Vehicle Commands Routed via Idempotent ev9_safe_action Retry Wrapper (Fixes Kia Connect ConnectionResetError 104)
 type: vertical-stack
 cards:
   - type: "custom:button-card"
@@ -147,9 +147,10 @@ cards:
                           tap_action:
                             action: call-service
                             haptic: light
-                            service: button.press
+                            service: script.ev9_safe_action
                             service_data:
-                              entity_id: button.ev9_start_hazard_lights
+                              target_action: button.press
+                              target_entity: button.ev9_start_hazard_lights
                           styles:
                             card:
                               - background: "rgba(15, 24, 38, 0.88)"
@@ -180,9 +181,10 @@ cards:
                           tap_action:
                             action: call-service
                             haptic: heavy
-                            service: button.press
+                            service: script.ev9_safe_action
                             service_data:
-                              entity_id: button.ev9_start_horn_and_lights
+                              target_action: button.press
+                              target_entity: button.ev9_start_horn_and_lights
                             confirmation:
                               text: Sound EV9 horn and flash lights?
                           styles:
@@ -256,9 +258,10 @@ cards:
           tap_action:
             action: call-service
             haptic: medium
-            service: button.press
+            service: script.ev9_safe_action
             service_data:
-              entity_id: button.ev9_force_refresh
+              target_action: button.press
+              target_entity: button.ev9_force_refresh
           styles:
             card:
               - background: transparent
@@ -333,9 +336,10 @@ cards:
                           tap_action:
                             action: call-service
                             haptic: medium
-                            service: lock.lock
+                            service: script.ev9_safe_action
                             service_data:
-                              entity_id: lock.ev9_door_lock
+                              target_action: lock.lock
+                              target_entity: lock.ev9_door_lock
                           styles:
                             card:
                               - background: "linear-gradient(155deg, rgba(16, 185, 129, 0.18) 0%, rgba(10, 15, 23, 0.96) 100%)"
@@ -366,9 +370,10 @@ cards:
                           tap_action:
                             action: call-service
                             haptic: medium
-                            service: lock.unlock
+                            service: script.ev9_safe_action
                             service_data:
-                              entity_id: lock.ev9_door_lock
+                              target_action: lock.unlock
+                              target_entity: lock.ev9_door_lock
                             confirmation:
                               text: Unlock all EV9 doors?
                           styles:
@@ -605,10 +610,14 @@ cards:
         show_name: false
         show_icon: false
         tap_action:
-          action: toggle
+          action: call-service
           haptic: medium
+          service: script.ev9_safe_action
+          service_data:
+            target_action: "[[[ return states['lock.ev9_door_lock']?.state === 'locked' ? 'lock.unlock' : 'lock.lock'; ]]]"
+            target_entity: lock.ev9_door_lock
           confirmation:
-            text: "[[[ return entity.state === 'locked' ? 'Unlock EV9 doors?' : 'Lock EV9 doors?'; ]]]"
+            text: "[[[ return states['lock.ev9_door_lock']?.state === 'locked' ? 'Unlock EV9 doors?' : 'Lock EV9 doors?'; ]]]"
         styles:
           card:
             - background: "[[[ return entity.state === 'locked' ? 'rgba(15, 24, 38, 0.80)' : 'rgba(251, 191, 36, 0.20)'; ]]]"
@@ -640,9 +649,10 @@ cards:
         tap_action:
           action: call-service
           haptic: light
-          service: button.press
+          service: script.ev9_safe_action
           service_data:
-            entity_id: button.ev9_start_hazard_lights
+            target_action: button.press
+            target_entity: button.ev9_start_hazard_lights
         styles:
           card:
             - background: "rgba(15, 24, 38, 0.80)"
@@ -674,9 +684,10 @@ cards:
         tap_action:
           action: call-service
           haptic: heavy
-          service: button.press
+          service: script.ev9_safe_action
           service_data:
-            entity_id: button.ev9_start_horn_and_lights
+            target_action: button.press
+            target_entity: button.ev9_start_horn_and_lights
           confirmation:
             text: Sound EV9 horn and flash lights?
         styles:
@@ -712,9 +723,10 @@ cards:
         tap_action:
           action: call-service
           haptic: medium
-          service: switch.toggle
+          service: script.ev9_safe_action
           service_data:
-            entity_id: switch.ev9_defrost
+            target_action: "[[[ return states['binary_sensor.ev9_defrost']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+            target_entity: switch.ev9_defrost
         styles:
           card:
             - background: "[[[ return entity.state === 'on' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(15, 24, 38, 0.80)'; ]]]"
@@ -748,15 +760,17 @@ cards:
         tap_action:
           action: call-service
           haptic: medium
-          service: switch.toggle
+          service: script.ev9_safe_action
           service_data:
-            entity_id: switch.ev9_ev_battery_precondition
+            target_action: "[[[ return states['binary_sensor.ev9_ev_battery_precondition']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+            target_entity: switch.ev9_ev_battery_precondition
         hold_action:
           action: call-service
           haptic: medium
-          service: lock.unlock
+          service: script.ev9_safe_action
           service_data:
-            entity_id: lock.ev9_charge_port
+            target_action: lock.unlock
+            target_entity: lock.ev9_charge_port
           confirmation:
             text: Unlock NACS charge port?
         styles:
@@ -830,8 +844,12 @@ cards:
               show_name: false
               show_icon: false
               tap_action:
-                action: toggle
+                action: call-service
                 haptic: light
+                service: script.ev9_safe_action
+                service_data:
+                  target_action: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+                  target_entity: switch.ev9_climate
               styles:
                 card:
                   - background: transparent
@@ -896,10 +914,12 @@ cards:
                     tap_action:
                       action: call-service
                       haptic: light
-                      service: climate.set_temperature
+                      service: script.ev9_safe_action
                       service_data:
-                        entity_id: climate.ev9_climate_control
-                        temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b - 1)); ]]]"
+                        target_action: climate.set_temperature
+                        target_entity: climate.ev9_climate_control
+                        action_data:
+                          temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b - 1)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
@@ -986,10 +1006,12 @@ cards:
                     tap_action:
                       action: call-service
                       haptic: light
-                      service: climate.set_temperature
+                      service: script.ev9_safe_action
                       service_data:
-                        entity_id: climate.ev9_climate_control
-                        temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b + 1)); ]]]"
+                        target_action: climate.set_temperature
+                        target_entity: climate.ev9_climate_control
+                        action_data:
+                          temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b + 1)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
@@ -1053,8 +1075,12 @@ cards:
               show_name: false
               show_icon: false
               tap_action:
-                action: toggle
+                action: call-service
                 haptic: medium
+                service: script.ev9_safe_action
+                service_data:
+                  target_action: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+                  target_entity: switch.ev9_ev_charging
                 confirmation:
                   text: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'Stop active EV9 charging session?' : 'Start EV9 charging?'; ]]]"
               styles:
@@ -1120,10 +1146,12 @@ cards:
                     tap_action:
                       action: call-service
                       haptic: light
-                      service: number.set_value
+                      service: script.ev9_safe_action
                       service_data:
-                        entity_id: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
-                        value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) - 10)); ]]]"
+                        target_action: number.set_value
+                        target_entity: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
+                        action_data:
+                          value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) - 10)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
@@ -1208,10 +1236,12 @@ cards:
                     tap_action:
                       action: call-service
                       haptic: light
-                      service: number.set_value
+                      service: script.ev9_safe_action
                       service_data:
-                        entity_id: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
-                        value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) + 10)); ]]]"
+                        target_action: number.set_value
+                        target_entity: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
+                        action_data:
+                          value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) + 10)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
