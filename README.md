@@ -75,9 +75,36 @@ homeassistant:
 - **`ev9_package.yaml`**: Save as `/config/packages/ev9.yaml` (requires `packages: !include_dir_named packages` under `homeassistant:` in `configuration.yaml`). Provides input helpers, hybrid ChargePoint Home Flex + EV9 session telemetry sensors (`sensor.ev9_session_kwh`, `sensor.ev9_session_cost`, `sensor.ev9_session_range_added`, `sensor.ev9_efficiency`, `sensor.ev9_energy_to_limit`, `sensor.ev9_cost_to_limit`), safety alert automations, and departure scheduler automations.
 - **`scripts.yaml`**: Merge `ev9_safe_action`, `ev9_refresh`, and `ev9_find_vehicle` into your Home Assistant scripts configuration (`/config/scripts.yaml`). Required in `v2.4.0+` for resilient Kia Connect command execution and automatic `ConnectionResetError(104)` stale-socket recovery.
 
-### 3. Lovelace Dashboards
+### 3. Lovelace Dashboards (Manual Paste OR Automated 1-Tap GitHub Sync)
 
-Paste the pure standard block YAML from `ev9-phone.yaml` or `ev9-tablet.yaml` into a Lovelace dashboard view (using raw/YAML card configuration).
+- **Manual UI Mode**: Paste the pure standard block YAML from `ev9-phone.yaml` or `ev9-tablet.yaml` into a Lovelace dashboard view (using raw/YAML card configuration).
+- **Automated 1-Tap GitHub Sync (Recommended for HA Docker / Asustor NAS)**:
+  1. Download `ev9_sync.py` into `/config/ev9_sync.py` and run it once from your HA container or NAS shell (`python3 /config/ev9_sync.py --branch v2.0-reimagined --config-dir /config`).
+  2. Add the YAML-mode EV9 dashboards to `/config/configuration.yaml` (keeping `mode: storage` so all your other UI dashboards stay editable):
+     ```yaml
+     homeassistant:
+       packages: !include_dir_named packages
+       customize:
+         device_tracker.ev9_location:
+           entity_picture: /local/ev9/ev9-marker.png
+
+     lovelace:
+       mode: storage
+       dashboards:
+         ev9-phone:
+           mode: yaml
+           title: EV9 Phone
+           icon: mdi:car-electric
+           show_in_sidebar: true
+           filename: dashboards/ev9-phone-dashboard.yaml
+         ev9-tablet:
+           mode: yaml
+           title: EV9 Tablet
+           icon: mdi:tablet-dashboard
+           show_in_sidebar: true
+           filename: dashboards/ev9-tablet-dashboard.yaml
+     ```
+  3. Restart Home Assistant once. From then on, choose your branch in `input_select.ev9_sync_branch` (`v2.0-reimagined` or `main`) and run **`script.ev9_sync_from_github`** (`EV9 Sync from GitHub`) to pull the latest dashboards, packages, scripts (`packages/ev9_scripts.yaml`), and `ev9-marker.png` atomically and reload HA automatically. *(If you previously pasted `ev9_safe_action`/`ev9_refresh` into `/config/scripts.yaml`, remove those duplicates once so `packages/ev9_scripts.yaml` manages them cleanly.)*
 
 ---
 

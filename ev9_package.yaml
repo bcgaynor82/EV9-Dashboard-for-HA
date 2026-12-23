@@ -32,6 +32,17 @@ input_text:
     name: EV9 last session meter source
     max: 20
 
+input_select:
+  ev9_sync_branch:
+    name: EV9 GitHub sync branch
+    icon: mdi:source-branch
+    options:
+      - v2.0-reimagined
+      - main
+
+shell_command:
+  ev9_sync_github: "python3 /config/ev9_sync.py --branch {{ branch | default('v2.0-reimagined') }} --config-dir /config"
+
 input_number:
   # --- User settings ---
   ev9_battery_kwh:
@@ -263,6 +274,50 @@ script:
         data:
           title: "{{ title | default('EV9') }}"
           message: "{{ message }}"
+
+  ev9_sync_from_github:
+    alias: EV9 Sync from GitHub
+    description: Pulls latest EV9 dashboards, packages, scripts, and images from GitHub and reloads Home Assistant entities.
+    icon: mdi:cloud-download-outline
+    mode: single
+    sequence:
+      - variables:
+          target_branch: "{{ states('input_select.ev9_sync_branch') | default('v2.0-reimagined', true) }}"
+      - action: shell_command.ev9_sync_github
+        data:
+          branch: "{{ target_branch }}"
+        response_variable: sync_result
+      - if:
+          - condition: template
+            value_template: "{{ sync_result.returncode == 0 }}"
+        then:
+          - action: template.reload
+            continue_on_error: true
+          - action: automation.reload
+            continue_on_error: true
+          - action: script.reload
+            continue_on_error: true
+          - action: input_number.reload
+            continue_on_error: true
+          - action: input_boolean.reload
+            continue_on_error: true
+          - action: input_text.reload
+            continue_on_error: true
+          - action: input_datetime.reload
+            continue_on_error: true
+          - action: input_select.reload
+            continue_on_error: true
+          - action: persistent_notification.create
+            data:
+              notification_id: ev9_github_sync
+              title: "EV9 Synced from GitHub"
+              message: "{{ sync_result.stdout | trim }}\n\nRefresh your EV9 dashboard view to see UI updates. (Restart HA only if new input_* helpers were added.)"
+        else:
+          - action: persistent_notification.create
+            data:
+              notification_id: ev9_github_sync
+              title: "EV9 GitHub Sync Failed"
+              message: "Branch: {{ target_branch }}\nError: {{ sync_result.stderr | default('Unknown error') | trim }}"
 
 automation:
   # ----------------------------------------------------------- Configuration defaults

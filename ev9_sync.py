@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""
+EV9 Dashboard GitHub Sync for Home Assistant (Docker / HAOS / Core).
+
+Fetches the latest commit SHA for the requested branch from GitHub's API
+(bypassing raw.githubusercontent.com's 5-minute CDN cache), downloads all EV9
+dashboards, packages, scripts, and visual assets, validates every file before
+replacing live files, and writes atomically into the Home Assistant config dir.
+
+Usage:
+  python3 /config/ev9_sync.py --branch v2.0-reimagined --config-dir /config
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+try:
+    import yaml  # Pre-installed in Home Assistant Docker images
+except ImportError:
+    yaml = None
+
+REPO = "bcgaynor82/EV9-Dashboard-for-HA"
+BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+# (repo_relative_path, ha_config_relative_dest, file_kind)
+SYNC_MANIFEST = [
+    ("ev9_package.yaml", "packages/ev9.yaml", "yaml"),
+    ("scripts.yaml", "packages/ev9_scripts.yaml", "ha_scripts_package"),
+    ("ev9-phone.yaml", "dashboards/ev9-phone.yaml", "yaml"),
+    ("ev9-tablet.yaml", "dashboards/ev9-tablet.yaml", "yaml"),
+    ("dashboards/ev9-phone-dashboard.yaml", "dashboards/ev9-phone-dashboard.yaml", "yaml"),
+    ("dashboards/ev9-tablet-dashboard.yaml", "dashboards/ev9-tablet-dashboard.yaml", "yaml"),
+    ("ev9-marker.png", "www/ev9/ev9-marker.png", "png"),
+    ("hero.png", "www/ev9/hero.png", "png"),
+    ("ev9_sync.py", "ev9_sync.py", "python"),
+]
+
+
+def http_get(url: str, timeout: int = 25) -> bytes:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "HA-EV9-Dashboard-Sync/1.0",
+            "Accept": "application/vnd.github+json" if "api.github.com" in url else "*/*",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if resp.status != 200:
+            raise RuntimeError(f"HTTP {resp.status} fetching {url}")
+        return resp.read()
+
+
+def resolve_commit_sha(branch: str) -> tuple[str, str]:
+    url = f"https://api.github.com/repos/{REPO}/commits/{branch}"
+    data = json.loads(http_get(url).decode("utf-8"))
+    sha = data.get("sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise RuntimeError(f"Unexpected commit SHA from GitHub API: {sha!r}")
+    msg = (data.get("commit", {}).get("message") or "").splitlines()[0]
+    return sha, msg
+
+
+def wrap_scripts_for_package(raw_bytes: bytes) -> bytes:
+    """Wrap top-level scripts.yaml entries under `script:` for HA packages/."""
+    text = raw_bytes.decode("utf-8").replace("\r\n", "\n")
+    # If already wrapped under a top-level `script:` key, leave untouched.
+    if re.search(r"(?m)^script:\s*$", text):
+        return text.encode("utf-8")
+    header = (
+        "# Auto-synced from scripts.yaml by ev9_sync.py\n"
+        "# Wrapped under `script:` so HA packages/ loads it cleanly without touching /config/scripts.yaml.\n"
+        "script:\n"
+    )
+    indented = []
+    for line in text.splitlines():
+        indented.append(("  " + line) if line.strip() else "")
+    return (header + "\n".join(indented).rstrip() + "\n").encode("utf-8")
+
+
+def validate_payload(src: str, data: bytes, kind: str) -> None:
+    if not data:
+        raise ValueError(f"{src}: downloaded empty file")
+    if kind == "png":
+        if not data.startswith(PNG_MAGIC):
+            raise ValueError(f"{src}: invalid PNG header")
+        return
+    if kind == "python":
+        compile(data.decode("utf-8"), src, "exec")
+        return
+    if kind in ("yaml", "ha_scripts_package"):
+        text = data.decode("utf-8")
+        if yaml is not None:
+            # Support HA custom tags like `!include` during validation
+            loader = yaml.SafeLoader
+            class _HALoader(loader):
+                pass
+            _HALoader.add_constructor("!include", lambda l, n: l.construct_scalar(n))
+            parsed = yaml.load(text, Loader=_HALoader)
+            if parsed is None:
+                raise ValueError(f"{src}: parsed to empty YAML")
+
+
+def atomic_write(dest: Path, data: bytes, executable: bool = False) -> bool:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists() and dest.read_bytes() == data:
+        return False
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.", suffix=".tmp", dir=str(dest.parent))
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        if executable:
+            os.chmod(tmp_path, 0o755)
+        os.replace(tmp_path, dest)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+    return True
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Sync Kia EV9 HA Dashboard from GitHub.")
+    parser.add_argument("--branch", default="v2.0-reimagined", help="GitHub branch to sync from")
+    parser.add_argument("--config-dir", default="/config", help="Home Assistant /config path")
+    parser.add_argument("--skip-scripts", action="store_true", help="Do not write packages/ev9_scripts.yaml")
+    args = parser.parse_args()
+
+    branch = args.branch.strip()
+    if not BRANCH_RE.fullmatch(branch) or ".." in branch:
+        print(f"Invalid branch name: {branch!r}", file=sys.stderr)
+        return 2
+
+    config_dir = Path(args.config_dir).resolve()
+    if not config_dir.exists():
+        print(f"Config directory does not exist: {config_dir}", file=sys.stderr)
+        return 2
+
+    try:
+        sha, commit_msg = resolve_commit_sha(branch)
+        staged: list[tuple[Path, bytes, bool, str]] = []
+
+        for src, rel_dest, kind in SYNC_MANIFEST:
+            if args.skip_scripts and src == "scripts.yaml":
+                continue
+            raw_url = f"https://raw.githubusercontent.com/{REPO}/{sha}/{src}"
+            try:
+                payload = http_get(raw_url)
+            except urllib.error.HTTPError as e:
+                # Allow older branches (e.g. main on v1.14.3) that don't yet have dashboards/ or ev9_sync.py
+                if e.code == 404 and (src.startswith("dashboards/") or src == "ev9_sync.py"):
+                    continue
+                raise
+            if kind == "ha_scripts_package":
+                payload = wrap_scripts_for_package(payload)
+            validate_payload(src, payload, kind)
+            staged.append((config_dir / rel_dest, payload, kind == "python", rel_dest))
+
+        updated = []
+        unchanged = []
+        for dest, payload, is_exec, rel_dest in staged:
+            changed = atomic_write(dest, payload, executable=is_exec)
+            (updated if changed else unchanged).append(rel_dest)
+
+        stamp = {
+            "repo": REPO,
+            "branch": branch,
+            "sha": sha,
+            "short_sha": sha[:7],
+            "commit": commit_msg,
+            "synced_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "updated": updated,
+            "unchanged": unchanged,
+        }
+        atomic_write(config_dir / "www/ev9/.last_sync.json", (json.dumps(stamp, indent=2) + "\n").encode("utf-8"))
+        print(f"OK {branch}@{sha[:7]} | updated={len(updated)} unchanged={len(unchanged)} | {commit_msg}")
+        return 0
+    except Exception as exc:
+        print(f"SYNC FAILED ({branch}): {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,10 @@
+# Home Assistant YAML-mode dashboard wrapper for EV9 Widescreen Tablet Cockpit
+# Auto-synced to /config/dashboards/ev9-tablet-dashboard.yaml by ev9_sync.py
+title: Kia EV9 Tablet
+views:
+  - title: EV9 Tablet
+    path: ev9-tablet
+    icon: mdi:tablet-dashboard
+    panel: true
+    cards:
+      - !include ev9-tablet.yaml
