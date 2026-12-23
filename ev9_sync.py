@@ -94,8 +94,9 @@ def validate_payload(src: str, data: bytes, kind: str) -> None:
         is_png = data.startswith(PNG_MAGIC)
         is_jpg = data.startswith(JPEG_MAGIC)
         is_webp = len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
-        if not (is_png or is_jpg or is_webp):
-            raise ValueError(f"{src}: invalid image header (expected PNG/WebP/JPEG)")
+        is_avif = len(data) >= 12 and data[4:8] == b"ftyp"
+        if not (is_png or is_jpg or is_webp or is_avif):
+            raise ValueError(f"{src}: invalid image header (expected PNG/WebP/JPEG/AVIF)")
         return
     if kind == "python":
         compile(data.decode("utf-8"), src, "exec")
