@@ -99,7 +99,7 @@ cards:
                     - type: map
                       dark_mode: true
                       default_zoom: 16
-                      aspect_ratio: 4:3
+                      aspect_ratio: "4:3"
                       entities:
                         - entity: device_tracker.ev9_location
                       card_mod:

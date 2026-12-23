@@ -103,7 +103,7 @@ cards:
                         - type: map
                           dark_mode: true
                           default_zoom: 16
-                          aspect_ratio: 4:3
+                          aspect_ratio: "4:3"
                           entities:
                             - entity: device_tracker.ev9_location
                           card_mod:
@@ -1090,7 +1090,7 @@ cards:
                       : `<ellipse cx="385" cy="274" rx="220" ry="16" fill="${cabCol}" opacity="${chg ? 0.20 : 0.08}" filter="url(#ev9cSG)"/>`;
                     const cable = (chg || plug) ? `<svg viewBox="0 0 731 324" class="${isDc ? 'ev9-dc' : ''}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;"><defs><filter id="ev9cG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ev9cSG" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="ev9cWB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#273449"/><stop offset="55%" stop-color="#111a28"/><stop offset="100%" stop-color="#070c14"/></linearGradient><radialGradient id="ev9cPH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${cabCol}" stop-opacity="${chg ? 0.85 : 0.4}"/><stop offset="55%" stop-color="${cabCol}" stop-opacity="${chg ? 0.28 : 0.1}"/><stop offset="100%" stop-color="${cabCol}" stop-opacity="0"/></radialGradient><linearGradient id="ev9cML" gradientUnits="userSpaceOnUse" x1="-8" y1="0" x2="68" y2="0"><stop offset="0%" stop-color="#000"/><stop offset="100%" stop-color="#fff"/></linearGradient><mask id="ev9cM"><rect x="-30" y="0" width="780" height="340" fill="url(#ev9cML)"/></mask></defs>${bodySvg}${portSvg}</svg>` : '';
                     const thFx = climOn ? `<div style="position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,${thermal === 'warming' ? 'rgba(255,123,41,0.28)' : 'rgba(56,189,248,0.26)'} 0%,transparent 70%);animation:hBr 2.4s ease-in-out infinite alternate;"></div>` : '';
-                    return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:375px;margin:${hMargin};"><img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
+                    return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:455px;margin:${hMargin};"><img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
                   ]]]
           bar:
             card:
@@ -1982,14 +1982,61 @@ cards:
             custom_fields:
               c: |
                 [[[ const on = entity?.state === 'on'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#7dd3fc' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${on ? '#7dd3fc' : '#a3b3c6'};line-height:1;">Defrost</span></div>`; ]]]
-      - type: map
-        dark_mode: true
-        default_zoom: 15
-        aspect_ratio: 16:6
-        entities:
-          - entity: device_tracker.ev9_location
-        card_mod:
-          style: "ha-card { border-radius: 22px; border: 1px solid rgba(255,255,255,0.10); overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }"
+      - type: custom:button-card
+        entity: sensor.ev9_ev_battery_level
+        triggers_update:
+          - sensor.ev9_odometer
+          - sensor.ev9_car_battery_level
+          - sensor.ev9_ev_state_of_health_battery
+          - binary_sensor.ev9_ev_battery_plug
+          - sensor.ev9_next_service
+          - sensor.ev9_dtc_count
+          - lock.ev9_door_lock
+          - binary_sensor.ev9_front_left_door
+          - binary_sensor.ev9_front_right_door
+          - binary_sensor.ev9_back_left_door
+          - binary_sensor.ev9_back_right_door
+          - binary_sensor.ev9_hood
+          - binary_sensor.ev9_trunk
+          - binary_sensor.ev9_sunroof
+          - binary_sensor.ev9_tire_pressure_all
+        show_name: false
+        show_icon: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - background: rgba(15, 24, 38, 0.82)
+            - border-radius: 22px
+            - border: 1px solid rgba(255, 255, 255, 0.10)
+            - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+            - padding: 14px 15px
+            - text-align: left
+            - box-sizing: border-box
+          grid:
+            - grid-template-areas: "\"c\""
+            - grid-template-columns: 1fr
+            - width: 100%
+          custom_fields:
+            c:
+              - width: 100%
+              - justify-self: stretch
+              - text-align: left
+        custom_fields:
+          c: |
+            [[[
+              const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state), on = e => S(e)?.state === 'on';
+              const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' mi' : '—';
+              const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level')), aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
+              const plg = on('binary_sensor.ev9_ev_battery_plug');
+              const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' mi' : S('sensor.ev9_next_service').state) : '—';
+              const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
+              const alerts = ['binary_sensor.ev9_front_left_door','binary_sensor.ev9_front_right_door','binary_sensor.ev9_back_left_door','binary_sensor.ev9_back_right_door','binary_sensor.ev9_hood','binary_sensor.ev9_trunk','binary_sensor.ev9_sunroof','binary_sensor.ev9_tire_pressure_all'].filter(on).length;
+              const warn = alerts > 0 || (dtcOk && dtc > 0) || (auxOk && aux < 65);
+              const tile = (cap, val, col) => `<div style="background:rgba(7,12,20,0.54);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:7px 8px;text-align:left;min-width:0;font-variant-numeric:tabular-nums;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.06em;color:#64748b;line-height:1;">${cap}</div><div style="font-size:13px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}</div></div>`;
+              const bdg = `<span style="font-size:9px;font-weight:800;color:${warn ? '#fbbf24' : '#22c55e'};background:${warn ? 'rgba(251,191,36,0.16)' : 'rgba(34,197,94,0.14)'};border:1px solid ${warn ? 'rgba(251,191,36,0.45)' : 'rgba(34,197,94,0.38)'};padding:3px 9px;border-radius:999px;line-height:1;">${alerts > 0 ? alerts + ' PERIMETER' : warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
+              return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><span style="font-size:9.5px;font-weight:900;letter-spacing:0.09em;color:#38bdf8;">VEHICLE VITALS &amp; PERIMETER</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;">${tile('ODOMETER', odo, '#fff')}${tile('12V AUX', auxOk ? aux + '%' : '—', !auxOk ? '#94a3b8' : aux < 65 ? '#fbbf24' : '#22c55e')}${tile('PORT', plg ? 'Plugged' : 'Idle', plg ? '#38bdf8' : '#cbd5e1')}${tile('SERVICE', svc, '#fff')}${tile('DTC', dtcOk ? String(dtc) : '—', !dtcOk ? '#94a3b8' : dtc > 0 ? '#f43f5e' : '#22c55e')}</div></div>`;
+            ]]]
   - type: vertical-stack
     cards:
       - type: grid
@@ -3693,58 +3740,11 @@ cards:
                   const pillLeft = on ? `<span style="display:inline-flex;align-items:center;gap:6px;color:#86efac;font-size:11.5px;font-weight:800;"><span style="width:6px;height:6px;border-radius:999px;background:#22c55e;box-shadow:0 0 6px #22c55e;flex-shrink:0;"></span>${tt}</span>` : `<span style="color:#94a3b8;font-size:11.5px;font-weight:700;">Not Set</span>`;
                   return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? '#22c55e' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.65)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? '#4ade80' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Departure</div><div style="font-size:10.5px;font-weight:600;color:${on ? '#4ade80' : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 12px;width:100%;font-variant-numeric:tabular-nums;">${pillLeft}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div>`;
                 ]]]
-      - type: custom:button-card
-        entity: sensor.ev9_ev_battery_level
-        triggers_update:
-          - sensor.ev9_odometer
-          - sensor.ev9_car_battery_level
-          - sensor.ev9_ev_state_of_health_battery
-          - binary_sensor.ev9_ev_battery_plug
-          - sensor.ev9_next_service
-          - sensor.ev9_dtc_count
-          - lock.ev9_door_lock
-          - binary_sensor.ev9_front_left_door
-          - binary_sensor.ev9_front_right_door
-          - binary_sensor.ev9_back_left_door
-          - binary_sensor.ev9_back_right_door
-          - binary_sensor.ev9_hood
-          - binary_sensor.ev9_trunk
-          - binary_sensor.ev9_sunroof
-          - binary_sensor.ev9_tire_pressure_all
-        show_name: false
-        show_icon: false
-        tap_action:
-          action: none
-        styles:
-          card:
-            - background: rgba(15, 24, 38, 0.82)
-            - border-radius: 22px
-            - border: 1px solid rgba(255, 255, 255, 0.10)
-            - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
-            - padding: 14px 15px
-            - text-align: left
-            - box-sizing: border-box
-          grid:
-            - grid-template-areas: "\"c\""
-            - grid-template-columns: 1fr
-            - width: 100%
-          custom_fields:
-            c:
-              - width: 100%
-              - justify-self: stretch
-              - text-align: left
-        custom_fields:
-          c: |
-            [[[
-              const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state), on = e => S(e)?.state === 'on';
-              const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' mi' : '—';
-              const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level')), aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
-              const plg = on('binary_sensor.ev9_ev_battery_plug');
-              const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' mi' : S('sensor.ev9_next_service').state) : '—';
-              const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
-              const alerts = ['binary_sensor.ev9_front_left_door','binary_sensor.ev9_front_right_door','binary_sensor.ev9_back_left_door','binary_sensor.ev9_back_right_door','binary_sensor.ev9_hood','binary_sensor.ev9_trunk','binary_sensor.ev9_sunroof','binary_sensor.ev9_tire_pressure_all'].filter(on).length;
-              const warn = alerts > 0 || (dtcOk && dtc > 0) || (auxOk && aux < 65);
-              const tile = (cap, val, col) => `<div style="background:rgba(7,12,20,0.54);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:7px 8px;text-align:left;min-width:0;font-variant-numeric:tabular-nums;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.06em;color:#64748b;line-height:1;">${cap}</div><div style="font-size:13px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}</div></div>`;
-              const bdg = `<span style="font-size:9px;font-weight:800;color:${warn ? '#fbbf24' : '#22c55e'};background:${warn ? 'rgba(251,191,36,0.16)' : 'rgba(34,197,94,0.14)'};border:1px solid ${warn ? 'rgba(251,191,36,0.45)' : 'rgba(34,197,94,0.38)'};padding:3px 9px;border-radius:999px;line-height:1;">${alerts > 0 ? alerts + ' PERIMETER' : warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
-              return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><span style="font-size:9.5px;font-weight:900;letter-spacing:0.09em;color:#38bdf8;">VEHICLE VITALS &amp; PERIMETER</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;">${tile('ODOMETER', odo, '#fff')}${tile('12V AUX', auxOk ? aux + '%' : '—', !auxOk ? '#94a3b8' : aux < 65 ? '#fbbf24' : '#22c55e')}${tile('PORT', plg ? 'Plugged' : 'Idle', plg ? '#38bdf8' : '#cbd5e1')}${tile('SERVICE', svc, '#fff')}${tile('DTC', dtcOk ? String(dtc) : '—', !dtcOk ? '#94a3b8' : dtc > 0 ? '#f43f5e' : '#22c55e')}</div></div>`;
-            ]]]
+      - type: map
+        dark_mode: true
+        default_zoom: 15
+        aspect_ratio: "42%"
+        entities:
+          - entity: device_tracker.ev9_location
+        card_mod:
+          style: "ha-card { border-radius: 22px; border: 1px solid rgba(255,255,255,0.10); overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }"
