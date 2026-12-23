@@ -918,7 +918,7 @@ cards:
                                   - background: rgba(15, 24, 38, 0.88)
                                   - border: 1px solid rgba(255, 255, 255, 0.10)
                                   - border-radius: 999px
-                                  - height: 36px
+                                  - height: 34px
                                   - padding: 0 14px
                                   - box-shadow: none
                                   - cursor: pointer
@@ -978,7 +978,7 @@ cards:
                                   - background: rgba(15, 24, 38, 0.88)
                                   - border: 1px solid rgba(255, 255, 255, 0.10)
                                   - border-radius: 999px
-                                  - height: 36px
+                                  - height: 34px
                                   - padding: 0 14px
                                   - box-shadow: none
                                   - cursor: pointer
@@ -1024,12 +1024,12 @@ cards:
                               - border: 1px solid rgba(255, 255, 255, 0.10)
                               - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
                               - border-radius: 16px
-                              - padding: 9px 12px 10px
+                              - padding: 7px 11px 8px
                               - text-align: left
                             grid:
                               - grid-template-areas: "\"n n n n n n\" \"s0 s1 s2 s3 s4 s5\""
                               - grid-template-columns: repeat(6, 1fr)
-                              - row-gap: 7px
+                              - row-gap: 5px
                               - column-gap: 5px
                               - width: 100%
                             name:
@@ -1063,7 +1063,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1101,7 +1101,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1139,7 +1139,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1177,7 +1177,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1215,7 +1215,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1253,7 +1253,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1284,12 +1284,12 @@ cards:
                               - border: 1px solid rgba(255, 255, 255, 0.10)
                               - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
                               - border-radius: 16px
-                              - padding: 9px 12px 10px
+                              - padding: 7px 11px 8px
                               - text-align: left
                             grid:
                               - grid-template-areas: "\"n n n n n n\" \"s0 s1 s2 s3 s4 s5\""
                               - grid-template-columns: repeat(6, 1fr)
-                              - row-gap: 7px
+                              - row-gap: 5px
                               - column-gap: 5px
                               - width: 100%
                             name:
@@ -1323,7 +1323,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1361,7 +1361,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1399,7 +1399,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1437,7 +1437,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1475,7 +1475,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1513,7 +1513,7 @@ cards:
                                     - background: rgba(7, 12, 20, 0.58)
                                     - border: 1px solid rgba(255, 255, 255, 0.08)
                                     - border-radius: 10px
-                                    - height: 32px
+                                    - height: 30px
                                     - padding: "0"
                                     - box-shadow: none
                                     - cursor: pointer
@@ -1549,11 +1549,11 @@ cards:
                                 font-size: 14.5px !important;
                                 font-weight: 800 !important;
                                 letter-spacing: 0.01em;
-                                padding: 10px 14px 2px !important;
+                                padding: 8px 14px 0 !important;
                                 line-height: 1.2 !important;
                               }
                               ha-card .content {
-                                padding: 0 10px 8px !important;
+                                padding: 0 10px 2px !important;
                               }
               styles:
                 card:
