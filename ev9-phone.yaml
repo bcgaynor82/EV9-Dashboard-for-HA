@@ -1961,7 +1961,7 @@ cards:
                                       h:
                                         card:
                                           type: custom:button-card
-                                          name: ● AC HOME CAP
+                                          name: AC HOME CAP
                                           show_name: true
                                           show_icon: false
                                           show_state: false
@@ -2084,7 +2084,7 @@ cards:
                                       h:
                                         card:
                                           type: custom:button-card
-                                          name: ● DC FAST CAP
+                                          name: DC FAST CAP
                                           show_name: true
                                           show_icon: false
                                           show_state: false
@@ -2239,7 +2239,7 @@ cards:
                                         - border: 1.5px solid rgba(34, 197, 94, 0.72)
                                       icon:
                                         - color: "#4ade80"
-                    label: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25, v = Number(states[dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit']?.state), dot = dc ? '#38bdf8' : '#22c55e'; return `<span style=\"display:inline-flex;align-items:center;justify-content:center;gap:5px;\"><span style=\"width:5.5px;height:5.5px;border-radius:999px;background:${dot};flex-shrink:0;\"></span><span>${dc ? 'DC ' : 'AC '}${isFinite(v) ? Math.round(v) + '%' : '—'}</span></span>`; ]]]"
+                    label: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25, v = Number(states[dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit']?.state); return `${dc ? 'DC ' : 'AC '}${isFinite(v) ? Math.round(v) + '%' : '—'}`; ]]]"
                     styles:
                       card:
                         - background: transparent
