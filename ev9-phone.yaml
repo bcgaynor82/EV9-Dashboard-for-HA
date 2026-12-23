@@ -1,4 +1,4 @@
-# Version: v2.3.1 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit — SoC Paired Beside Range, Dual Emerald AC / Cyan DC Markers, Left-Aligned Last Charge Ledger & Bespoke Midnight-Glass Sheets
+# Version: v2.3.2 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit — Calm NACS Port Dock Slot, SoC Paired Beside Range, Dual AC/DC Markers & Bespoke Midnight-Glass Sheets
 type: vertical-stack
 cards:
   - type: "custom:button-card"
@@ -1198,9 +1198,7 @@ cards:
           c: |
             [[[ const lk = entity.state === 'locked'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="${lk ? 'mdi:lock' : 'mdi:lock-open-variant'}" style="--mdc-icon-size:21px;width:21px;height:21px;color:${lk ? '#22c55e' : '#fbbf24'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${lk ? '#cbd5e1' : '#fbbf24'};line-height:1;">${lk ? 'Locked' : 'Open'}</span></div>`; ]]]
       - type: "custom:button-card"
-        entity: binary_sensor.ev9_ev_battery_precondition
-        triggers_update:
-          - switch.ev9_ev_battery_precondition
+        entity: lock.ev9_charge_port
         show_name: false
         show_icon: false
         tap_action:
@@ -1208,22 +1206,15 @@ cards:
           haptic: medium
           service: script.ev9_safe_action
           service_data:
-            target_action: "[[[ return states['binary_sensor.ev9_ev_battery_precondition']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
-            target_entity: switch.ev9_ev_battery_precondition
-        hold_action:
-          action: call-service
-          haptic: medium
-          service: script.ev9_safe_action
-          service_data:
-            target_action: lock.unlock
+            target_action: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'lock.unlock' : 'lock.lock'; ]]]"
             target_entity: lock.ev9_charge_port
           confirmation:
-            text: Unlock NACS charge port?
+            text: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'Unlock NACS charge port?' : 'Lock NACS charge port?'; ]]]"
         styles:
           card:
-            - background: "[[[ return entity.state === 'on' ? 'rgba(255, 123, 41, 0.22)' : 'rgba(15, 24, 38, 0.80)'; ]]]"
+            - background: "[[[ return entity.state === 'locked' ? 'rgba(15, 24, 38, 0.80)' : 'rgba(251, 191, 36, 0.20)'; ]]]"
             - border-radius: 17px
-            - border: "[[[ return entity.state === 'on' ? '1.5px solid rgba(255, 123, 41, 0.68)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+            - border: "[[[ return entity.state === 'locked' ? '1px solid rgba(255, 255, 255, 0.10)' : '1.5px solid rgba(251, 191, 36, 0.68)'; ]]]"
             - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
             - height: 60px
             - padding: 5px 4px
@@ -1242,7 +1233,7 @@ cards:
               - justify-content: center
         custom_fields:
           c: |
-            [[[ const on = entity.state === 'on'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:battery-heart-variant" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#ff7b29' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${on ? '#ff7b29' : '#a3b3c6'};line-height:1;">Precond</span></div>`; ]]]
+            [[[ const lk = entity.state === 'locked'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:ev-plug-tesla" style="--mdc-icon-size:21px;width:21px;height:21px;color:${lk ? '#cbd5e1' : '#fbbf24'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${lk ? '#a3b3c6' : '#fbbf24'};line-height:1;">${lk ? 'Port' : 'Open'}</span></div>`; ]]]
       - type: "custom:button-card"
         entity: button.ev9_start_hazard_lights
         show_name: false
