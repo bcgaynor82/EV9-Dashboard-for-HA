@@ -3,7 +3,7 @@
 An interactive, responsive dark-mode vehicle cockpit for Home Assistant built for mobile phones and widescreen tablets. Designed around a cohesive pill-driven UI with quick-glance telemetry, tactile vehicle controls, and deep-dive diagnostic popups without clutter.
 
 - **Phone Layout (`ev9-phone.yaml`)**: `v1.13` (Dec 20, 2026)
-- **Tablet Layout (`ev9-tablet.yaml`)**: `v1.10` (Dec 13, 2026)
+- **Tablet Layout (`ev9-tablet.yaml`)**: `v1.13` (Dec 22, 2026)
 
 ---
 
@@ -14,7 +14,7 @@ An interactive, responsive dark-mode vehicle cockpit for Home Assistant built fo
   - Telemetry freshness readout with low 12V auxiliary battery alerting.
 
 - **Architectural Hero Vehicle Stage**:
-  - Right-facing vehicle render (`/local/ev9/hero.png`) with dynamic underglow reflecting power and thermal states, clean charger cable animation (solid idle plugged state, animated dashed flow when charging).
+  - Right-facing vehicle render (`/local/ev9/hero.png`) with dynamic underglow reflecting power and thermal states, clean charger cable animation (solid idle plugged state, dynamic DC/AC animated dashed flow when charging).
   - **Target Charge Prediction Hero Pill**: Displays live power, remaining duration to the active AC/DC charge limit, and calculated completion clock time (e.g., `CHARGING · 9.6 kW · 1h 15m to 80% (4:35 PM)` or `DC FAST · 135.0 kW · 18m to 80% (3:40 PM)`), prioritizing native remaining-time telemetry with an automatic 99.8 kWh mathematical fallback.
   - **Edge-Anchored Perimeter Callout Pins**: Seven calibrated exterior callout pins (`SUNROOF`, `RL DOOR`, `FL DOOR`, `FRUNK`, `FR DOOR`, `RR DOOR`, `TRUNK`) terminating cleanly at visible exterior vehicle edges without crossing glass or body panels.
   - **Segmented Battery Pack Gauge**: Segmented SoC gauge (20 segments on Phone, 24 segments on Tablet) with dynamic color tiers, glowing white target-limit marker, pulsing active segment while charging, `CAP XX%` status pill, and tap-to-open diagnostics overlay.
@@ -29,15 +29,15 @@ An interactive, responsive dark-mode vehicle cockpit for Home Assistant built fo
   - **Perimeter & TPMS** security overview with unified rounded pill status badges (`NOMINAL`, `CHECK`, `CLEAR`, `OPEN`, `SECURED`).
 
 - **Cabin Climate Command Deck**:
-  - One-tap climate toggle with unified status pill readout (`OFF` or active target temperature) and thermal cues.
-  - Native inline `-` / `+` temperature stepper controls (plus 2-column `Cool 66°` / `Warm 74°` quick presets on Tablet) and full HVAC/comfort popup (steering wheel, defrost, side mirror/rear window heaters, battery preconditioning).
+  - One-tap climate toggle with unified `ACTIVE` / `OFF` status pill readout and thermal wave/glow cues.
+  - Native 3-column `-` / `TARGET XX°F` / `+` temperature stepper row calling `climate.set_temperature` directly, plus hold-to-open full HVAC/comfort popup (steering wheel, defrost, side mirror/rear window heaters, battery preconditioning).
 
 - **NACS Charging Suite & Mode-Aware Limit Pills**:
   - Master charge toggle with unified status pill (`AC XX%`, `DC XX%`, or `PLUGGED · XX%`), live flow rate, target ETA, and charging history popup.
   - Mode-aware `-10%` / `+10%` AC and DC charge limit stepper pills.
 
 - **Charge Session Telemetry & Smart Departure Scheduler**:
-  - Compact 4-column metric pills (`EFFICIENCY`, `ENERGY`, `COST`, `ADDED`) with `LIVE` / `COMPLETED` status badge.
+  - Compact 4-column metric pills (`EFFICIENCY`, `ENERGY`, `COST`, `ADDED`) with `LIVE` / `COMPLETED` status badge (plus tap-to-open 6-hour charging curve popup on Tablet).
   - Smart Departure Scheduler card (`ACTIVE` / `IDLE`) with ready-by time, weekday filter, cabin preconditioning lead time, target temperature, and charge-finish buffer.
 
 ---
@@ -92,7 +92,7 @@ Update or verify the following entity IDs in your dashboard YAML to match your K
 ## 📱 Layout Variants
 
 - **Phone Layout (`ev9-phone.yaml` — v1.13)**: Single-column vertical stack optimized for one-handed mobile use featuring the 2-column stadium status bar, hero stage with 20-segment battery gauge and perimeter pins, 5-button circular dock, native 3-column climate stepper deck, NACS charging card, session telemetry, and escaped departure scheduler template.
-- **Tablet Layout (`ev9-tablet.yaml` — v1.10)**: 2-column widescreen cockpit pairing the hero stage (24-segment battery gauge), 5-button circular dock, and inline climate stepper + Cool/Warm presets on the left with an interactive native dark map card (`card_mod`), NACS charging suite, session telemetry, and departure scheduler on the right.
+- **Tablet Layout (`ev9-tablet.yaml` — v1.13)**: 2-column widescreen cockpit pairing the hero stage (24-segment battery gauge), 5-button circular dock, and native 3-column climate stepper deck on the left with an interactive native dark map card (`card_mod`), NACS charging suite, session telemetry (with tap-to-open 6-hour charging curve popup), and escaped departure scheduler template on the right.
 
 ---
 
@@ -100,7 +100,7 @@ Update or verify the following entity IDs in your dashboard YAML to match your K
 
 | Version | Date | Scope | Key Changes |
 | :--- | :--- | :--- | :--- |
-| **v1.13** | Dec 20, 2026 | Phone | Native 3-column climate stepper deck (presets removed), 5-button circular quick action dock, escaped Smart Departure Scheduler template, and diagnostics template cleanup. |
+| **v1.13** | Dec 20–22, 2026 | Phone & Tablet | Native 3-column climate stepper deck (`ACTIVE`/`OFF` badge + `-`/`TARGET`/`+` buttons replacing inline stepper and presets), dynamic DC/AC cable flow speed, full-width alignment CSS fixes across Climate/Charging/Departure cards, escaped Smart Departure Scheduler template, and diagnostics template cleanup. |
 | **v1.10** | Dec 13, 2026 | Phone & Tablet | Added 5-button circular quick action dock (Lock/Unlock, Flash, Horn & Lights, Windshield Defrost, Battery Preconditioning w/ Charge Port hold), inline climate `-`/`+` stepper pill with Cool 66° / Warm 74° presets, and interactive native dark map card on Tablet. |
 | **v1.7** | Dec 13, 2026 | Phone & Tablet | Restored card/pill breathing room, normalized line-height and icon centering across pills and popups, and converted charge telemetry sub-tiles to 12px rounded pills. |
 | **v1.6** | Dec 12, 2026 | Phone & Tablet | Overhauled UI into pill-driven design with segmented battery gauge, unified status pill readouts, mode-aware AC/DC stepper pills, and rounded diagnostics badges. |
