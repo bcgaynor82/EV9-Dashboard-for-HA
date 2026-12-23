@@ -53,15 +53,16 @@ cards:
             - border-radius: 24px
             - border: 1px solid rgba(255, 255, 255, 0.11)
             - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 36px rgba(0, 0, 0, 0.65)
-            - padding: 14px 15px 16px 15px
+            - padding: 13px 15px 14px 15px
+            - height: 305px
             - overflow: hidden
             - box-sizing: border-box
             - text-align: left
           grid:
             - grid-template-areas: "\"hdr_l hdr_r\" \"car car\" \"bar bar\""
             - grid-template-columns: 1fr auto
-            - grid-template-rows: auto auto auto
-            - row-gap: 8px
+            - grid-template-rows: auto 1fr auto
+            - row-gap: 6px
             - column-gap: 8px
             - align-items: center
             - width: 100%
@@ -1090,7 +1091,7 @@ cards:
                       : `<ellipse cx="385" cy="274" rx="220" ry="16" fill="${cabCol}" opacity="${chg ? 0.20 : 0.08}" filter="url(#ev9cSG)"/>`;
                     const cable = (chg || plug) ? `<svg viewBox="0 0 731 324" class="${isDc ? 'ev9-dc' : ''}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;"><defs><filter id="ev9cG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ev9cSG" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="ev9cWB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#273449"/><stop offset="55%" stop-color="#111a28"/><stop offset="100%" stop-color="#070c14"/></linearGradient><radialGradient id="ev9cPH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${cabCol}" stop-opacity="${chg ? 0.85 : 0.4}"/><stop offset="55%" stop-color="${cabCol}" stop-opacity="${chg ? 0.28 : 0.1}"/><stop offset="100%" stop-color="${cabCol}" stop-opacity="0"/></radialGradient><linearGradient id="ev9cML" gradientUnits="userSpaceOnUse" x1="-8" y1="0" x2="68" y2="0"><stop offset="0%" stop-color="#000"/><stop offset="100%" stop-color="#fff"/></linearGradient><mask id="ev9cM"><rect x="-30" y="0" width="780" height="340" fill="url(#ev9cML)"/></mask></defs>${bodySvg}${portSvg}</svg>` : '';
                     const thFx = climOn ? `<div style="position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,${thermal === 'warming' ? 'rgba(255,123,41,0.28)' : 'rgba(56,189,248,0.26)'} 0%,transparent 70%);animation:hBr 2.4s ease-in-out infinite alternate;"></div>` : '';
-                    return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:455px;margin:${hMargin};"><img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
+                    return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:370px;margin:${hMargin};"><img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
                   ]]]
           bar:
             card:
@@ -2039,6 +2040,25 @@ cards:
             ]]]
   - type: vertical-stack
     cards:
+      - type: map
+        dark_mode: true
+        default_zoom: 15
+        aspect_ratio: "55%"
+        entities:
+          - entity: device_tracker.ev9_location
+        card_mod:
+          style: |
+            ha-card {
+              height: 305px !important;
+              border-radius: 24px;
+              border: 1px solid rgba(255, 255, 255, 0.11);
+              overflow: hidden;
+              box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 36px rgba(0, 0, 0, 0.65);
+            }
+            ha-card #root {
+              padding-bottom: 0 !important;
+              height: 100% !important;
+            }
       - type: grid
         columns: 2
         square: false
@@ -2068,8 +2088,8 @@ cards:
                 - border: "[[[ if (entity?.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (isFinite(kw) && kw > 25) ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid rgba(34, 197, 94, 0.52)'; ]]]"
                 - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
                 - border-radius: 22px
-                - padding: 14px
-                - height: 162px
+                - padding: 12px 13px
+                - height: 148px
                 - box-sizing: border-box
                 - overflow: hidden
                 - text-align: left
@@ -2077,7 +2097,7 @@ cards:
                 - grid-template-areas: "\"top\" \"step\""
                 - grid-template-columns: 1fr
                 - grid-template-rows: 1fr auto
-                - row-gap: 12px
+                - row-gap: 8px
                 - width: 100%
                 - height: 100%
               custom_fields:
@@ -2133,7 +2153,7 @@ cards:
                         const eta = isFinite(rawM) && rawM > 0 ? (Math.floor(rawM / 60) > 0 ? `${Math.floor(rawM / 60)}h ${Math.round(rawM % 60)}m` : `${Math.round(rawM)}m`) + ' left' : '';
                         const bTxt = on ? (dc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE'), bCol = on ? acc : (plug ? '#38bdf8' : '#94a3b8');
                         const sub = on ? (isFinite(kw) && kw > 0 ? `${kw.toFixed(1)} kW${eta ? ' · ' + eta : ' active'}` : (eta || 'Charging active')) : (plug ? (isFinite(eL) && eL > 0 ? `Ready · +${eL.toFixed(1)} kWh` : 'Ready · Tap to charge') : (isFinite(eL) && eL > 0 ? `Unplugged · +${eL.toFixed(1)} kWh` : 'Unplugged'));
-                        return `<div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="mdi:ev-station" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${bCol};background:${on ? acc + '22' : plug ? 'rgba(56,189,248,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : plug ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${bTxt}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Charging</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
+                        return `<div style="display:flex;flex-direction:column;gap:7px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="mdi:ev-station" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${bCol};background:${on ? acc + '22' : plug ? 'rgba(56,189,248,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : plug ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${bTxt}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Charging</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
                       ]]]
               step:
                 card:
@@ -2576,8 +2596,8 @@ cards:
                 - border: "[[[ if (entity?.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)'; const a = states['climate.ev9_climate_control']?.attributes || {}; const t = Number(a.temperature), c = Number(a.current_temperature), f = (hass.config.unit_system.temperature || '°F') === '°F'; const w = isFinite(c) && isFinite(t) ? t > c + 0.5 : (isFinite(t) ? t >= (f ? 72 : 22) : false); return w ? '1px solid rgba(255, 123, 41, 0.58)' : '1px solid rgba(56, 189, 248, 0.52)'; ]]]"
                 - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
                 - border-radius: 22px
-                - padding: 14px
-                - height: 162px
+                - padding: 12px 13px
+                - height: 148px
                 - box-sizing: border-box
                 - overflow: hidden
                 - text-align: left
@@ -2585,7 +2605,7 @@ cards:
                 - grid-template-areas: "\"top\" \"step\""
                 - grid-template-columns: 1fr
                 - grid-template-rows: 1fr auto
-                - row-gap: 12px
+                - row-gap: 8px
                 - width: 100%
                 - height: 100%
               custom_fields:
@@ -2639,7 +2659,7 @@ cards:
                         const mode = !on ? 'off' : (isFinite(c) && isFinite(t) && t > 0 ? (t >= c + 0.5 ? 'warming' : 'cooling') : (isFinite(t) && t >= (f ? 72 : 22) ? 'warming' : 'cooling'));
                         const acc = mode === 'warming' ? '#ff7b29' : '#38bdf8';
                         const sub = !on ? 'Tap to precondition' : (isFinite(c) && c > (f ? 32 : 0) ? `${Math.round(c)}${u} → ${tn}${u}` : (mode === 'warming' ? 'Warming cabin' : 'Cooling cabin'));
-                        return `<div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="${mode === 'warming' ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;${on ? 'animation:bFan 2.2s linear infinite;' : ''}"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? acc : '#94a3b8'};background:${on ? acc + '22' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${!on ? 'OFF' : (mode === 'warming' ? 'HEAT' : 'A/C')}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><style>@keyframes bFan{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>`;
+                        return `<div style="display:flex;flex-direction:column;gap:7px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="${mode === 'warming' ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;${on ? 'animation:bFan 2.2s linear infinite;' : ''}"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? acc : '#94a3b8'};background:${on ? acc + '22' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${!on ? 'OFF' : (mode === 'warming' ? 'HEAT' : 'A/C')}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><style>@keyframes bFan{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>`;
                       ]]]
               step:
                 card:
@@ -2895,8 +2915,8 @@ cards:
                 - border-radius: 22px
                 - border: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; return c ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
                 - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
-                - padding: 14px
-                - height: 158px
+                - padding: 12px 13px
+                - height: 148px
                 - box-sizing: border-box
                 - cursor: pointer
                 - text-align: left
@@ -2921,7 +2941,7 @@ cards:
                   const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
                   const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) + ' kWh' : '—', cV = isFinite(cost) ? '$' + cost.toFixed(2) : '—';
                   const sub = isFinite(kwh) ? `<span style="color:#4ade80;font-weight:700;">${kV}</span>${isFinite(gain) ? ' · <span style="color:#c084fc;font-weight:700;">+' + Math.round(gain) + ' mi</span>' : ''}` : 'No recent session';
-                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${chg ? '#22c55e' : 'rgba(56,189,248,0.14)'};border:1px solid ${chg ? 'rgba(34,197,94,0.65)' : 'rgba(56,189,248,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${chg ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:chart-timeline-variant" style="--mdc-icon-size:19px;width:19px;height:19px;color:${chg ? '#070b11' : '#38bdf8'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${chg ? '#4ade80' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${chg ? 'LIVE' : 'DONE'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">${chg ? 'Live Session' : 'Last Charge'}</div><div style="font-size:10.5px;font-weight:600;color:#94a3b8;margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:grid;grid-template-columns:1.14fr 1px 0.86fr;align-items:center;padding:0 10px;width:100%;font-variant-numeric:tabular-nums;"><div style="display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#38bdf8;">${eV}</span>${eV === '—' ? '' : '<span style="font-size:8.5px;font-weight:700;color:#94a3b8;">mi/kWh</span>'}</div><div style="width:1px;height:16px;background:rgba(255,255,255,0.10);"></div><div style="display:flex;align-items:baseline;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#fbbf24;">${cV}</span></div></div></div>`;
+                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div style="display:flex;flex-direction:column;gap:7px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${chg ? '#22c55e' : 'rgba(56,189,248,0.14)'};border:1px solid ${chg ? 'rgba(34,197,94,0.65)' : 'rgba(56,189,248,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${chg ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:chart-timeline-variant" style="--mdc-icon-size:19px;width:19px;height:19px;color:${chg ? '#070b11' : '#38bdf8'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${chg ? '#4ade80' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${chg ? 'LIVE' : 'DONE'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">${chg ? 'Live Session' : 'Last Charge'}</div><div style="font-size:10.5px;font-weight:600;color:#94a3b8;margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:grid;grid-template-columns:1.14fr 1px 0.86fr;align-items:center;padding:0 10px;width:100%;font-variant-numeric:tabular-nums;"><div style="display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#38bdf8;">${eV}</span>${eV === '—' ? '' : '<span style="font-size:8.5px;font-weight:700;color:#94a3b8;">mi/kWh</span>'}</div><div style="width:1px;height:16px;background:rgba(255,255,255,0.10);"></div><div style="display:flex;align-items:baseline;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#fbbf24;">${cV}</span></div></div></div>`;
                 ]]]
           - type: custom:button-card
             entity: sensor.ev9_ev_battery_level
@@ -3712,8 +3732,8 @@ cards:
                 - border-radius: 22px
                 - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
                 - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
-                - padding: 14px
-                - height: 158px
+                - padding: 12px 13px
+                - height: 148px
                 - box-sizing: border-box
                 - cursor: pointer
                 - text-align: left
@@ -3738,13 +3758,5 @@ cards:
                   const u = hass.config.unit_system.temperature || '°F', tR = Number(states['input_number.ev9_departure_temp']?.state);
                   const temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
                   const pillLeft = on ? `<span style="display:inline-flex;align-items:center;gap:6px;color:#86efac;font-size:11.5px;font-weight:800;"><span style="width:6px;height:6px;border-radius:999px;background:#22c55e;box-shadow:0 0 6px #22c55e;flex-shrink:0;"></span>${tt}</span>` : `<span style="color:#94a3b8;font-size:11.5px;font-weight:700;">Not Set</span>`;
-                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? '#22c55e' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.65)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? '#4ade80' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Departure</div><div style="font-size:10.5px;font-weight:600;color:${on ? '#4ade80' : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 12px;width:100%;font-variant-numeric:tabular-nums;">${pillLeft}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div>`;
+                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div style="display:flex;flex-direction:column;gap:7px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? '#22c55e' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.65)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? '#4ade80' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Departure</div><div style="font-size:10.5px;font-weight:600;color:${on ? '#4ade80' : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 12px;width:100%;font-variant-numeric:tabular-nums;">${pillLeft}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div>`;
                 ]]]
-      - type: map
-        dark_mode: true
-        default_zoom: 15
-        aspect_ratio: "42%"
-        entities:
-          - entity: device_tracker.ev9_location
-        card_mod:
-          style: "ha-card { border-radius: 22px; border: 1px solid rgba(255,255,255,0.10); overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }"
