@@ -2,8 +2,8 @@
 
 An interactive, responsive dark-mode vehicle cockpit for Home Assistant built for mobile phones and widescreen tablets. Reimagined in **v2.5.0** as the **Atelier Spatial Cockpit** — an open-canvas obsidian/midnight-glass interface pairing instant glanceability, unified 4-card 50/50 bento geometry, ChargePoint Home Flex metered utility costing, color-coded dual AC/DC Horizon markers, and bespoke midnight-glass popups with zero scrolling.
 
-- **Phone Layout (`ev9-phone.yaml`)**: `v2.5.0` (Dec 23, 2026)
-- **Tablet Layout (`ev9-tablet.yaml`)**: `v2.5.0` (Dec 23, 2026)
+- **Phone Layout (`ev9-phone.yaml`)**: `v2.5.1` (Dec 23, 2026)
+- **Tablet Layout (`ev9-tablet.yaml`)**: `v2.5.1` (Dec 23, 2026)
 
 ---
 
@@ -136,6 +136,7 @@ Update or verify the following entity IDs in your dashboard YAML to match your K
 
 | Version | Date | Scope | Key Changes |
 | :--- | :--- | :--- | :--- |
+| **v2.5.1** | Dec 23, 2026 | Phone, Tablet, Package & Sync | Added dynamic auto-discovering GitHub branch picker (`ev9_sync.py --list-branches`, `script.ev9_refresh_branches` via `input_select.set_options`, `‹ branch ›` cycler + native `more-info` branch list, and 1-tap `Sync Now` inside Diagnostics); eliminated `browser_mod.popup` JS template freeze across all 4 interactive popups (**Diagnostics Lock/Unlock + GitHub Sync**, **Energy & Charging Studio**, **Charge Caps**, and **Departure Planner**) using pure declarative `entity:` + `show_state:` + `state:` rules, native `input_number.increment`/`decrement`, and server-side `ev9_step_charge_limit` / `ev9_shift_departure_time` scripts. |
 | **v2.5.0** | Dec 23, 2026 | Phone, Tablet, Package & Marker | Unified **Last Charge** and **Departure** cards into the **Strict 4-Card Atelier Twin** (`36px` squircle badge + status pill, bold `15px` title + subtitle, and matching `38px` recessed stadium pill across all 4 bento cards); wired **ChargePoint Home Flex (`CPH50`)** exact metered kWh, utility-billed cost, high-water session persistence, auto-calibrated home `$/kWh` rate + AC efficiency, DCFC rate (`ev9_dc_rate`), and live CPH50 analytics strip + 6-hour wall-power trace; replaced green-ring map pin with bespoke **Midnight EV9 Studio Crop** (`ev9-marker.png`). |
 | **v2.4.0** | Dec 23, 2026 | Phone, Tablet & Scripts | Complete **Atelier Spatial Cockpit** reimagination across Phone and Tablet: open-canvas Studio Hero with paired `range \| soc%` and dual color-coded **Emerald AC / Cyan DC** Horizon bar markers; symmetric 4-squircle Calm Dock (`Locked · Flash · Horn · Defrost`); native 50/50 Primary Bento (**Charging Pure Mirror Twin** left \| **Climate** right); native 50/50 Footer (**Last Charge Editorial Split Ledger** left \| **Departure** right); bespoke 100% Atelier midnight-glass **Energy & Charging Studio** (`50%–100%` quick caps) and **Departure Planner** popups; inline 5-tile Vitals & Perimeter strip on Tablet; removed non-existent `lock.ev9_charge_port` and hardened all `entity?.state` guards; upgraded `scripts.yaml` `ev9_safe_action` / `ev9_refresh` with smart `ConnectionResetError(104)` stale-socket retry; 100% pure standard block YAML validated across 4 parsers including HA's `eemeli/yaml` v2. |
 | **v1.14.3** | Dec 22, 2026 | Phone & Tablet | Fixed Sync pill stuck-spinning bug via HA `last_updated` check, broader entity triggers, and a pure-CSS 15-second self-resolving fallback; brought balanced midnight-glass spotlight, rim lighting, symmetric 3-pill mode-smart Charging stepper, stacked full units (`mi/kWh`, `kWh`, `USD`, `miles`), DC-adaptive Charging card styling, and offline `NaN` guards to full Phone & Tablet parity. |

@@ -70,6 +70,15 @@ def resolve_commit_sha(branch: str) -> tuple[str, str]:
     return sha, msg
 
 
+def list_branches() -> list[str]:
+    url = f"https://api.github.com/repos/{REPO}/branches?per_page=100"
+    data = json.loads(http_get(url).decode("utf-8"))
+    names = [b["name"] for b in data if isinstance(b, dict) and isinstance(b.get("name"), str) and BRANCH_RE.fullmatch(b["name"])]
+    priority = ["v2.0-reimagined", "main"]
+    ordered = [b for b in priority if b in names] + sorted(b for b in names if b not in priority)
+    return ordered or ["v2.0-reimagined", "main"]
+
+
 def wrap_scripts_for_package(raw_bytes: bytes) -> bytes:
     """Wrap top-level scripts.yaml entries under `script:` for HA packages/."""
     text = raw_bytes.decode("utf-8").replace("\r\n", "\n")
@@ -140,7 +149,16 @@ def main() -> int:
     parser.add_argument("--branch", default="v2.0-reimagined", help="GitHub branch to sync from")
     parser.add_argument("--config-dir", default="/config", help="Home Assistant /config path")
     parser.add_argument("--skip-scripts", action="store_true", help="Do not write packages/ev9_scripts.yaml")
+    parser.add_argument("--list-branches", action="store_true", help="Print JSON array of live GitHub branches and exit")
     args = parser.parse_args()
+
+    if args.list_branches:
+        try:
+            print(json.dumps(list_branches()))
+            return 0
+        except Exception as exc:
+            print(f"LIST BRANCHES FAILED: {exc}", file=sys.stderr)
+            return 1
 
     branch = args.branch.strip()
     if not BRANCH_RE.fullmatch(branch) or ".." in branch:

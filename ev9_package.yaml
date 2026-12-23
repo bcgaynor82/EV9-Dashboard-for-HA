@@ -42,6 +42,7 @@ input_select:
 
 shell_command:
   ev9_sync_github: "python3 /config/ev9_sync.py --branch {{ branch | default('v2.0-reimagined') }} --config-dir /config"
+  ev9_list_branches: "python3 /config/ev9_sync.py --list-branches"
 
 input_number:
   # --- User settings ---
@@ -307,6 +308,8 @@ script:
             continue_on_error: true
           - action: input_select.reload
             continue_on_error: true
+          - action: script.ev9_refresh_branches
+            continue_on_error: true
           - action: persistent_notification.create
             data:
               notification_id: ev9_github_sync
@@ -319,6 +322,115 @@ script:
               title: "EV9 GitHub Sync Failed"
               message: "Branch: {{ target_branch }}\nError: {{ sync_result.stderr | default('Unknown error') | trim }}"
 
+  ev9_refresh_branches:
+    alias: EV9 Refresh GitHub Branches
+    description: Dynamically populates input_select.ev9_sync_branch with all live branches from GitHub.
+    icon: mdi:source-branch-sync
+    mode: single
+    sequence:
+      - variables:
+          prev_branch: "{{ states('input_select.ev9_sync_branch') | default('v2.0-reimagined', true) }}"
+      - action: shell_command.ev9_list_branches
+        response_variable: br_res
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ br_res is defined and br_res.returncode == 0 and (br_res.stdout | trim).startswith('[') }}"
+        then:
+          - variables:
+              branch_list: "{{ br_res.stdout | from_json }}"
+          - if:
+              - condition: template
+                value_template: "{{ branch_list is list and (branch_list | length) > 0 }}"
+            then:
+              - action: input_select.set_options
+                target:
+                  entity_id: input_select.ev9_sync_branch
+                data:
+                  options: "{{ branch_list }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ prev_branch in branch_list }}"
+                then:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: input_select.ev9_sync_branch
+                    data:
+                      option: "{{ prev_branch }}"
+
+  ev9_cycle_branch:
+    alias: EV9 Cycle GitHub Branch
+    description: Steps input_select.ev9_sync_branch forward or backward across any number of GitHub branches.
+    icon: mdi:source-branch
+    mode: queued
+    fields:
+      direction:
+        description: "next or prev"
+        default: next
+    sequence:
+      - if:
+          - condition: template
+            value_template: "{{ (direction | default('next')) == 'prev' }}"
+        then:
+          - action: input_select.select_previous
+            target:
+              entity_id: input_select.ev9_sync_branch
+            data:
+              cycle: true
+        else:
+          - action: input_select.select_next
+            target:
+              entity_id: input_select.ev9_sync_branch
+            data:
+              cycle: true
+
+  ev9_step_charge_limit:
+    alias: EV9 Step Charge Limit
+    description: Increments or decrements AC or DC charge limit (50-100%) safely via ev9_safe_action.
+    icon: mdi:battery-charging-80
+    mode: queued
+    fields:
+      target_entity:
+        description: "number.ev9_ac_charging_limit or number.ev9_dc_charging_limit"
+        required: true
+      delta:
+        description: "Step in percent (e.g. -10 or 10)"
+        default: 10
+    sequence:
+      - variables:
+          cur: "{{ states(target_entity) | float(80) | round(0) | int }}"
+          nxt: "{{ [50, [100, cur + (delta | int(10))] | min] | max }}"
+      - action: script.ev9_safe_action
+        data:
+          target_action: number.set_value
+          target_entity: "{{ target_entity }}"
+          action_data:
+            value: "{{ nxt }}"
+
+  ev9_shift_departure_time:
+    alias: EV9 Shift Departure Time
+    description: Shifts input_datetime.ev9_ready_by forward or backward by N minutes.
+    icon: mdi:clock-edit-outline
+    mode: queued
+    fields:
+      minutes:
+        description: "Minutes to shift (e.g. -15 or 15)"
+        default: 15
+    sequence:
+      - variables:
+          raw: "{{ states('input_datetime.ev9_ready_by') | default('07:30:00', true) }}"
+          parts: "{{ raw.split(':') }}"
+          h: "{{ parts[0] | int(7) if (parts | length) >= 2 else 7 }}"
+          m: "{{ parts[1] | int(30) if (parts | length) >= 2 else 30 }}"
+          tot: "{{ (h * 60 + m + (minutes | int(15)) + 1440) % 1440 }}"
+          nh: "{{ '%02d' | format((tot // 60) | int) }}"
+          nm: "{{ '%02d' | format((tot % 60) | int) }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.ev9_ready_by
+        data:
+          time: "{{ nh }}:{{ nm }}:00"
+
 automation:
   # ----------------------------------------------------------- Configuration defaults
   - id: ev9_defaults
@@ -328,6 +440,8 @@ automation:
       - trigger: homeassistant
         event: start
     actions:
+      - action: script.ev9_refresh_branches
+        continue_on_error: true
       - if:
           - condition: template
             value_template: "{{ states('input_number.ev9_battery_kwh')|float(0) <= 40 }}"
