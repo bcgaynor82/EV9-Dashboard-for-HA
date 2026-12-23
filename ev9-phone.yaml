@@ -535,6 +535,117 @@ cards:
                         - binary_sensor.ev9_trunk
                         - binary_sensor.ev9_sunroof
                         - binary_sensor.ev9_tire_pressure_all
+                    - type: "custom:button-card"
+                      entity: script.ev9_sync_from_github
+                      triggers_update:
+                        - script.ev9_sync_from_github
+                        - input_select.ev9_sync_branch
+                      show_name: false
+                      show_icon: false
+                      tap_action:
+                        action: none
+                      styles:
+                        card:
+                          - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                          - border: "1px solid rgba(255, 255, 255, 0.10)"
+                          - border-radius: 20px
+                          - padding: 14px 16px
+                          - text-align: left
+                        grid:
+                          - grid-template-areas: '"hd hd" "br go"'
+                          - grid-template-columns: 1fr 1.15fr
+                          - grid-template-rows: auto auto
+                          - row-gap: 10px
+                          - column-gap: 8px
+                          - width: 100%
+                        custom_fields:
+                          hd:
+                            - width: 100%
+                            - justify-self: stretch
+                          br:
+                            - width: 100%
+                            - justify-self: stretch
+                          go:
+                            - width: 100%
+                            - justify-self: stretch
+                      custom_fields:
+                        hd: |
+                          [[[
+                            const br = states['input_select.ev9_sync_branch']?.state || 'v2.0-reimagined';
+                            const run = states['script.ev9_sync_from_github']?.state === 'on';
+                            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">DASHBOARD GITHUB SYNC</span><span style="font-size:9px;font-weight:800;color:${run ? '#22c55e' : '#94a3b8'};background:${run ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${run ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${run ? 'SYNCING…' : br}</span></div>`;
+                          ]]]
+                        br:
+                          card:
+                            type: "custom:button-card"
+                            entity: input_select.ev9_sync_branch
+                            triggers_update:
+                              - input_select.ev9_sync_branch
+                            show_name: false
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: input_select.select_next
+                              service_data:
+                                entity_id: input_select.ev9_sync_branch
+                                cycle: true
+                            styles:
+                              card:
+                                - background: "rgba(255, 255, 255, 0.04)"
+                                - border: "1px solid rgba(255, 255, 255, 0.10)"
+                                - border-radius: 13px
+                                - padding: 10px 10px
+                                - box-shadow: none
+                                - cursor: pointer
+                              grid:
+                                - grid-template-areas: '"c"'
+                                - grid-template-columns: 1fr
+                                - width: 100%
+                              custom_fields:
+                                c:
+                                  - width: 100%
+                                  - justify-self: stretch
+                            custom_fields:
+                              c: |
+                                [[[
+                                  const br = states['input_select.ev9_sync_branch']?.state || 'v2.0-reimagined';
+                                  return `<div style="display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;"><ha-icon icon="mdi:source-branch" style="--mdc-icon-size:15px;width:15px;height:15px;color:#94a3b8;display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11px;font-weight:800;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${br}</span></div>`;
+                                ]]]
+                        go:
+                          card:
+                            type: "custom:button-card"
+                            entity: script.ev9_sync_from_github
+                            triggers_update:
+                              - script.ev9_sync_from_github
+                            show_name: false
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_sync_from_github
+                            styles:
+                              card:
+                                - background: "[[[ return states['script.ev9_sync_from_github']?.state === 'on' ? 'rgba(34, 197, 94, 0.22)' : 'rgba(56, 189, 248, 0.18)'; ]]]"
+                                - border: "[[[ return states['script.ev9_sync_from_github']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.55)' : '1px solid rgba(56, 189, 248, 0.45)'; ]]]"
+                                - border-radius: 13px
+                                - padding: 10px 10px
+                                - box-shadow: none
+                                - cursor: pointer
+                              grid:
+                                - grid-template-areas: '"c"'
+                                - grid-template-columns: 1fr
+                                - width: 100%
+                              custom_fields:
+                                c:
+                                  - width: 100%
+                                  - justify-self: stretch
+                            custom_fields:
+                              c: |
+                                [[[
+                                  const run = states['script.ev9_sync_from_github']?.state === 'on';
+                                  return `<div style="display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;"><ha-icon icon="${run ? 'mdi:sync' : 'mdi:cloud-download-outline'}" style="--mdc-icon-size:16px;width:16px;height:16px;color:${run ? '#4ade80' : '#7dd3fc'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11.5px;font-weight:800;color:#fff;white-space:nowrap;">${run ? 'Syncing…' : 'Sync Now'}</span></div>`;
+                                ]]]
           styles:
             card:
               - background: transparent
