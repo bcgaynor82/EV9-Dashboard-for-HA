@@ -30,6 +30,7 @@ except ImportError:
 REPO = "bcgaynor82/EV9-Dashboard-for-HA"
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+JPEG_MAGIC = b"\xff\xd8\xff"
 
 # (repo_relative_path, ha_config_relative_dest, file_kind)
 SYNC_MANIFEST = [
@@ -39,8 +40,8 @@ SYNC_MANIFEST = [
     ("ev9-tablet.yaml", "dashboards/ev9-tablet.yaml", "yaml"),
     ("dashboards/ev9-phone-dashboard.yaml", "dashboards/ev9-phone-dashboard.yaml", "yaml"),
     ("dashboards/ev9-tablet-dashboard.yaml", "dashboards/ev9-tablet-dashboard.yaml", "yaml"),
-    ("ev9-marker.png", "www/ev9/ev9-marker.png", "png"),
-    ("hero.png", "www/ev9/hero.png", "png"),
+    ("ev9-marker.png", "www/ev9/ev9-marker.png", "image"),
+    ("hero.png", "www/ev9/hero.png", "image"),
     ("ev9_sync.py", "ev9_sync.py", "python"),
 ]
 
@@ -89,9 +90,12 @@ def wrap_scripts_for_package(raw_bytes: bytes) -> bytes:
 def validate_payload(src: str, data: bytes, kind: str) -> None:
     if not data:
         raise ValueError(f"{src}: downloaded empty file")
-    if kind == "png":
-        if not data.startswith(PNG_MAGIC):
-            raise ValueError(f"{src}: invalid PNG header")
+    if kind == "image":
+        is_png = data.startswith(PNG_MAGIC)
+        is_jpg = data.startswith(JPEG_MAGIC)
+        is_webp = len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+        if not (is_png or is_jpg or is_webp):
+            raise ValueError(f"{src}: invalid image header (expected PNG/WebP/JPEG)")
         return
     if kind == "python":
         compile(data.decode("utf-8"), src, "exec")
