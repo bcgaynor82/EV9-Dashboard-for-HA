@@ -377,8 +377,9 @@ automation:
         state: "on"
       - condition: template
         value_template: >
-          {{ states('sensor.ev9_ev_battery_level')|float(0) >=
-             ([states('number.ev9_ac_charging_limit')|float(100), states('number.ev9_dc_charging_limit')|float(100)]|min) - 2 }}
+          {% set dc = states('sensor.ev9_ev_charging_power')|float(0) > 25 %}
+          {% set lim = states(dc | iif('number.ev9_dc_charging_limit', 'number.ev9_ac_charging_limit'))|float(80) %}
+          {{ states('sensor.ev9_ev_battery_level')|float(0) >= lim - 2 }}
     actions:
       - action: script.ev9_notify
         data:
@@ -431,8 +432,8 @@ automation:
         state: "off"
       - condition: template
         value_template: >
-          {{ states('sensor.ev9_ev_battery_level')|float(0) <
-             ([states('number.ev9_ac_charging_limit')|float(100), states('number.ev9_dc_charging_limit')|float(100)]|min) - 3 }}
+          {% set lim = states('number.ev9_ac_charging_limit')|float(80) %}
+          {{ states('sensor.ev9_ev_battery_level')|float(0) < lim - 3 }}
     actions:
       - action: script.ev9_notify
         data:
@@ -523,10 +524,14 @@ automation:
         state: home
       - condition: template
         value_template: >
-          {% set limit = [states('number.ev9_ac_charging_limit')|float(100), states('number.ev9_dc_charging_limit')|float(100)]|min %}
+          {% set limit = states('number.ev9_ac_charging_limit')|float(80) %}
           {% set soc = states('sensor.ev9_ev_battery_level')|float(0) %}
           {% set need_min = ([limit - soc, 0]|max) / 100 * states('input_number.ev9_battery_kwh')|float(99.8) / states('input_number.ev9_home_charge_kw')|float(9.6) * 60 %}
-          {% set est = states('sensor.ev9_estimated_charge_duration')|float(0) %}
+          {% set est = [
+               states('sensor.ev9_ev_battery_charge_remaining_time')|float(0),
+               states('sensor.ev9_charging_time_left')|float(0),
+               states('sensor.ev9_ev_time_to_full_charge')|float(0)
+             ] | max %}
           {% set minutes = [need_min, est]|max + states('input_number.ev9_departure_buffer')|float(15) %}
           {% set ready = today_at(states('input_datetime.ev9_ready_by')) %}
           {{ soc < limit - 1 and ready - timedelta(minutes=minutes) <= now() < ready }}
