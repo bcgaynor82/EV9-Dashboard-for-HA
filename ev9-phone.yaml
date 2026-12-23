@@ -1,4 +1,4 @@
-# Version: v2.2.0 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit (50/50 Unified Symmetry) — Left Rail: Charging & Editorial Split Ledger | Right Rail: Climate & Departure | Idempotent ev9_safe_action Retry
+# Version: v2.3.0 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit — Dual Emerald AC / Cyan DC Hero Markers, 1-Tap Charging Studio Cap Rails & Bespoke Midnight-Glass Departure Planner
 type: vertical-stack
 cards:
   - type: "custom:button-card"
@@ -54,9 +54,9 @@ cards:
         - box-sizing: border-box
         - text-align: left
       grid:
-        - grid-template-areas: '"hdr_l hdr_r" "stage stage"'
+        - grid-template-areas: '"hdr_l hdr_r" "car car" "bar bar"'
         - grid-template-columns: 1fr auto
-        - grid-template-rows: auto auto
+        - grid-template-rows: auto auto auto
         - row-gap: 8px
         - column-gap: 8px
         - align-items: center
@@ -70,7 +70,11 @@ cards:
         hdr_r:
           - justify-self: end
           - align-self: center
-        stage:
+          - overflow: visible
+        car:
+          - width: 100%
+          - justify-self: stretch
+        bar:
           - width: 100%
           - justify-self: stretch
     custom_fields:
@@ -307,7 +311,7 @@ cards:
                 const k = String(Math.floor(bMs / 1000)).slice(-6);
                 return `<div style="display:inline-grid;align-items:center;justify-items:end;"><div style="grid-area:1/1;opacity:0;animation:ev9Sh_${k} 0.25s ease ${rem}s forwards;">${idle}</div><div style="grid-area:1/1;display:inline-flex;align-items:center;gap:5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);padding:4.5px 10px;border-radius:999px;line-height:1;opacity:1;animation:ev9Hi_${k} 0.25s ease ${rem}s forwards;pointer-events:none;white-space:nowrap;">${syncSvg('#38bdf8', `animation:ev9Sp_${k} 1s linear ${rem};`)}<span style="font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.04em;">SYNCING…</span></div></div><style>@keyframes ev9Sp_${k}{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes ev9Hi_${k}{to{opacity:0;visibility:hidden}}@keyframes ev9Sh_${k}{to{opacity:1}}</style>`;
               ]]]
-      stage:
+      car:
         card:
           type: "custom:button-card"
           entity: sensor.ev9_ev_battery_level
@@ -554,27 +558,11 @@ cards:
             c: |
               [[[
                 const S = e => states[e]?.state, num = e => Number(S(e)), on = e => S(e) === 'on';
-                const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
-                const okS = isFinite(socR) && socR >= 0, okR = isFinite(rngR) && rngR >= 0;
-                const soc = okS ? Math.min(100, Math.max(0, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
                 const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
-                const locked = S('lock.ev9_door_lock') === 'locked', climOn = on('switch.ev9_climate');
-                const cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
-                const unit = hass.config.unit_system.temperature || '°F', isF = unit === '°F';
+                const climOn = on('switch.ev9_climate'), cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
+                const isF = (hass.config.unit_system.temperature || '°F') === '°F';
                 const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
-                const isDc = chg && isFinite(kw) && kw > 25, chgCol = isDc ? '#38bdf8' : '#22c55e';
-                const lR = num(isDc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
-                const lim = Math.min(100, Math.max(10, isFinite(lR) ? Math.round(lR) : 80));
-                const rawM = Number(states['sensor.ev9_ev_battery_charge_remaining_time']?.state ?? states['sensor.ev9_charging_time_left']?.state ?? states['sensor.ev9_ev_time_to_full_charge']?.state ?? states['sensor.ev9_ev_battery_level']?.attributes?.time_to_full_charge ?? NaN);
-                let mins = (isFinite(rawM) && rawM > 0) ? Math.round(rawM) : (chg && okS && isFinite(kw) && kw > 0.5 && lim > soc ? Math.round(((99.8 * ((lim - soc) / 100)) / (isDc ? 0.92 : 0.88) / kw) * 60) : NaN);
-                let eta = '';
-                if (chg && isFinite(mins) && mins > 0) {
-                  const h = Math.floor(mins / 60), m = mins % 60;
-                  const rt = new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-                  eta = ` · ${h > 0 ? h + 'h ' + m + 'm' : m + 'm'} to ${lim}% (${rt})`;
-                }
-                const tCol = thermal === 'warming' ? '#ff7b29' : '#38bdf8';
-                const socCol = !okS ? '#a3b3c6' : soc <= 20 ? '#ef4444' : soc <= 40 ? '#f59e0b' : soc <= 70 ? '#38bdf8' : '#22c55e';
+                const isDc = chg && isFinite(kw) && kw > 25, chgCol = isDc ? '#38bdf8' : '#22c55e', tCol = thermal === 'warming' ? '#ff7b29' : '#38bdf8';
                 const pins = [];
                 if (on('binary_sensor.ev9_sunroof')) pins.push({ ax: 46, ay: 25, px: 40, py: 11, dir: 'up', label: 'SUNROOF', col: '#fbbf24' });
                 if (on('binary_sensor.ev9_back_left_door')) pins.push({ ax: 53, ay: 25, px: 58, py: 11, dir: 'up', label: 'RL DOOR', col: '#f43f5e' });
@@ -586,20 +574,587 @@ cards:
                 const hMargin = `${pins.some(p => p.dir === 'up') ? '8px' : '-8px'} 0 ${pins.some(p => p.dir === 'down') ? '8px' : '-2px'} 0`;
                 const sCol = pins.length ? '#f43f5e' : chg ? chgCol : climOn ? tCol : '#38bdf8';
                 const aura = pins.length ? 'rgba(244,63,94,0.40)' : chg ? (isDc ? 'rgba(56,189,248,0.48)' : 'rgba(34,197,94,0.45)') : climOn ? (thermal === 'warming' ? 'rgba(255,123,41,0.44)' : 'rgba(56,189,248,0.42)') : 'rgba(56,189,248,0.30)';
-                const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
-                let hL = 'All systems nominal · Tap for Diagnostics', hR = '', hC = '#94a3b8';
-                if (!okS) { hL = 'Telemetry offline · Tap Sync above'; hC = '#fb7185'; }
-                else if (pins.length) { hL = `Perimeter alert · ${pins.map(p => p.label).join(', ')} open`; hC = '#fb7185'; }
-                else if (chg) { hL = `${isDc ? 'DC Fast' : 'Charging'}${isFinite(kw) && kw > 0 ? ' · ' + kw.toFixed(1) + ' kW' : ''}${eta}`; hC = chgCol; }
-                else if (climOn) { hL = `${thermal === 'warming' ? 'Warming cabin' : 'Cooling cabin'}${isFinite(cT) && cT > 0 ? ' to ' + Math.round(cT) + unit : ''}`; hC = tCol; }
-                else if (!locked && states['lock.ev9_door_lock'] && !['unavailable','unknown'].includes(S('lock.ev9_door_lock'))) { hL = 'Doors unlocked · Tap Lock or Diagnostics'; hC = '#fbbf24'; }
-                else if (isFinite(eL) && eL > 0) { hL = `${plug ? 'Plugged in · ' : ''}To ${lim}% cap`; hR = `+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}`; }
                 const pinsHtml = pins.length ? `<div style="position:absolute;inset:0;pointer-events:none;z-index:3;"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">${pins.map(p => `<line x1="${p.ax}" y1="${p.ay}" x2="${p.px}" y2="${p.py}" stroke="${p.col}" stroke-width="0.6" opacity="0.9"/><circle cx="${p.ax}" cy="${p.ay}" r="1.2" fill="${p.col}"/>`).join('')}</svg>${pins.map(p => `<div class="pin-pulse" style="position:absolute;left:${p.px}%;top:${p.py}%;transform:${p.dir === 'down' ? 'translate(-50%,0%)' : 'translate(-50%,-100%)'};"><div style="background:rgba(10,15,24,0.94);border:1px solid ${p.col};color:#fff;font-size:9.5px;font-weight:900;padding:2.5px 7px;border-radius:999px;line-height:1;white-space:nowrap;">${p.label}</div></div>`).join('')}</div>` : '';
                 const cabCol = chg ? chgCol : '#38bdf8';
                 const cable = (chg || plug) ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;"><rect x="5.2" y="86" width="7.6" height="2.2" rx="0.8" fill="#64748b"/><rect x="7.5" y="55" width="3" height="31" rx="0.7" fill="#334155"/><rect x="5.5" y="38" width="7" height="18" rx="1.6" fill="#0f172a" stroke="rgba(255,255,255,0.32)" stroke-width="0.6"/><rect x="7.3" y="42.5" width="3.4" height="3.2" rx="0.6" fill="${cabCol}" opacity="${chg ? 0.95 : 0.65}"/><path ${chg ? `class="sp-cable" stroke-dasharray="3 3" style="animation-duration:${isDc ? '0.8s' : '1.3s'};"` : 'opacity="0.55"'} d="M12.5 52 C 14 76, 24 75, 28 53" fill="none" stroke="${cabCol}" stroke-width="2.75" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="28" cy="53" r="1.45" fill="${cabCol}" opacity="${chg ? 1 : 0.65}"/></svg>` : '';
                 const thFx = climOn ? `<div style="position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,${thermal === 'warming' ? 'rgba(255,123,41,0.28)' : 'rgba(56,189,248,0.26)'} 0%,transparent 70%);animation:hBr 2.4s ease-in-out infinite alternate;"></div>` : '';
-                const fill = okS ? soc : 0, tz = chg ? (isDc ? 'rgba(56,189,248,0.28)' : 'rgba(34,197,94,0.26)') : 'rgba(56,189,248,0.18)';
-                return `<div style="display:flex;flex-direction:column;gap:10px;width:100%;"><div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:375px;margin:${hMargin};"><img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><div style="padding:2px 2px 0;width:100%;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;"><div style="display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;"><span style="font-size:42px;font-weight:900;letter-spacing:-0.035em;color:#fff;line-height:0.92;">${okR ? rng : '—'}</span><span style="font-size:13px;font-weight:700;color:#94a3b8;">mi</span></div><div style="display:inline-flex;align-items:center;gap:7px;flex-shrink:0;font-variant-numeric:tabular-nums;"><div style="display:inline-flex;align-items:baseline;gap:1px;"><span style="font-size:22px;font-weight:900;color:${socCol};line-height:1;">${okS ? soc : '—'}</span><span style="font-size:12px;font-weight:800;color:${socCol};line-height:1;">%</span></div><span style="font-size:9.5px;font-weight:800;color:#cbd5e1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.11);padding:3.5px 9px;border-radius:999px;line-height:1;">CAP ${lim}%</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div><div style="position:relative;width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,0.08);margin-top:11px;overflow:visible;"><div style="position:absolute;left:0;top:0;bottom:0;width:${lim}%;border-radius:999px;background:${tz};"></div><div class="${chg ? 'tr-p' : ''}" style="position:absolute;left:0;top:0;bottom:0;width:${fill}%;border-radius:999px;background:linear-gradient(90deg,${socCol}cc,${socCol});box-shadow:0 0 12px ${socCol}88;"></div><div style="position:absolute;left:calc(${lim}% - 1px);top:-2.5px;bottom:-2.5px;width:2.5px;border-radius:2px;background:#fff;box-shadow:0 0 7px rgba(255,255,255,0.9);"></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;width:100%;"><span style="color:${hC};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${hL}</span>${hR ? `<span style="color:#cbd5e1;white-space:nowrap;flex-shrink:0;">${hR}</span>` : ''}</div></div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}.tr-p{animation:tG 1.3s ease-in-out infinite alternate}@keyframes tG{from{opacity:.78}to{opacity:1}}.sp-cable{animation-name:cD;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes cD{from{stroke-dashoffset:0}to{stroke-dashoffset:-18}}@keyframes hBr{from{opacity:.65}to{opacity:1}}</style>`;
+                return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:375px;margin:${hMargin};"><img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}.sp-cable{animation-name:cD;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes cD{from{stroke-dashoffset:0}to{stroke-dashoffset:-18}}@keyframes hBr{from{opacity:.65}to{opacity:1}}</style>`;
+              ]]]
+      bar:
+        card:
+          type: "custom:button-card"
+          entity: sensor.ev9_ev_battery_level
+          show_name: false
+          show_icon: false
+          tap_action:
+            action: fire-dom-event
+            haptic: light
+            browser_mod:
+              service: browser_mod.popup
+              data:
+                title: Energy & Charging Studio
+                size: normal
+                dismissable: true
+                content:
+                  type: vertical-stack
+                  cards:
+                    - type: grid
+                      columns: 2
+                      square: false
+                      cards:
+                        - type: "custom:button-card"
+                          entity: switch.ev9_ev_charging
+                          triggers_update:
+                            - switch.ev9_ev_charging
+                          show_name: false
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: medium
+                            service: script.ev9_safe_action
+                            service_data:
+                              target_action: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+                              target_entity: switch.ev9_ev_charging
+                            confirmation:
+                              text: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'Stop active EV9 charging session?' : 'Start EV9 charging?'; ]]]"
+                          styles:
+                            card:
+                              - background: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'linear-gradient(155deg, rgba(34,197,94,0.24) 0%, rgba(10,20,18,0.96) 100%)' : 'rgba(15,24,38,0.88)'; ]]]"
+                              - border: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? '1.5px solid rgba(34,197,94,0.72)' : '1px solid rgba(255,255,255,0.10)'; ]]]"
+                              - border-radius: 999px
+                              - height: 44px
+                              - padding: 0 14px
+                              - cursor: pointer
+                            grid:
+                              - grid-template-areas: '"c"'
+                              - grid-template-columns: 1fr
+                              - width: 100%
+                              - height: 100%
+                            custom_fields:
+                              c:
+                                - width: 100%
+                                - height: 100%
+                                - display: flex
+                                - align-items: center
+                                - justify-content: center
+                          custom_fields:
+                            c: |
+                              [[[ const on = states['switch.ev9_ev_charging']?.state === 'on'; return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><span style="width:8px;height:8px;border-radius:999px;background:${on ? '#22c55e' : '#64748b'};box-shadow:${on ? '0 0 8px #22c55e' : 'none'};flex-shrink:0;"></span><span style="font-size:12px;font-weight:800;color:#fff;line-height:1;">${on ? 'Charging On' : 'Start Charge'}</span></div>`; ]]]
+                        - type: "custom:button-card"
+                          entity: lock.ev9_charge_port
+                          triggers_update:
+                            - lock.ev9_charge_port
+                          show_name: false
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: medium
+                            service: script.ev9_safe_action
+                            service_data:
+                              target_action: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'lock.unlock' : 'lock.lock'; ]]]"
+                              target_entity: lock.ev9_charge_port
+                            confirmation:
+                              text: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'Unlock NACS charge port?' : 'Lock NACS charge port?'; ]]]"
+                          styles:
+                            card:
+                              - background: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'rgba(15,24,38,0.88)' : 'linear-gradient(155deg, rgba(251,191,36,0.22) 0%, rgba(18,14,10,0.96) 100%)'; ]]]"
+                              - border: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? '1px solid rgba(255,255,255,0.10)' : '1.5px solid rgba(251,191,36,0.72)'; ]]]"
+                              - border-radius: 999px
+                              - height: 44px
+                              - padding: 0 14px
+                              - cursor: pointer
+                            grid:
+                              - grid-template-areas: '"c"'
+                              - grid-template-columns: 1fr
+                              - width: 100%
+                              - height: 100%
+                            custom_fields:
+                              c:
+                                - width: 100%
+                                - height: 100%
+                                - display: flex
+                                - align-items: center
+                                - justify-content: center
+                          custom_fields:
+                            c: |
+                              [[[ const lk = states['lock.ev9_charge_port']?.state === 'locked'; return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><span style="width:8px;height:8px;border-radius:999px;background:${lk ? '#22c55e' : '#fbbf24'};flex-shrink:0;"></span><span style="font-size:12px;font-weight:800;color:#fff;line-height:1;">${lk ? 'NACS Locked' : 'NACS Open'}</span></div>`; ]]]
+                    - type: "custom:button-card"
+                      entity: number.ev9_ac_charging_limit
+                      triggers_update:
+                        - number.ev9_ac_charging_limit
+                      show_name: false
+                      show_icon: false
+                      show_state: false
+                      tap_action:
+                        action: none
+                      styles:
+                        card:
+                          - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                          - border: "1px solid rgba(255, 255, 255, 0.10)"
+                          - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                          - border-radius: 20px
+                          - padding: 14px
+                          - text-align: left
+                        grid:
+                          - grid-template-areas: '"h h h h h h" "s0 s1 s2 s3 s4 s5"'
+                          - grid-template-columns: "repeat(6, 1fr)"
+                          - row-gap: 10px
+                          - column-gap: 5px
+                          - width: 100%
+                        custom_fields:
+                          h:
+                            - width: 100%
+                            - justify-self: stretch
+                      custom_fields:
+                        h: |
+                          [[[ const r = Number(states['number.ev9_ac_charging_limit']?.state), v = isFinite(r) ? Math.min(100, Math.max(50, Math.round(r))) : 80; return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><div style="display:flex;align-items:center;gap:7px;"><span style="width:8px;height:8px;border-radius:999px;background:#22c55e;box-shadow:0 0 8px #22c55e;flex-shrink:0;"></span><span style="font-size:10px;font-weight:900;letter-spacing:0.09em;color:#4ade80;">AC CHARGE CAP (HOME L2)</span></div><span style="font-size:16px;font-weight:900;color:#4ade80;font-variant-numeric:tabular-nums;">${isFinite(r) ? v + '%' : '—'}</span></div><div style="position:relative;height:6px;border-radius:999px;background:rgba(255,255,255,0.08);width:100%;"><div style="position:absolute;left:0;top:0;bottom:0;width:${v}%;border-radius:999px;background:linear-gradient(90deg,#16a34a,#22c55e);box-shadow:0 0 10px #22c55eaa;"></div></div></div>`; ]]]
+                        s0:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_ac_charging_limit
+                            name: 50%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_ac_charging_limit
+                                action_data:
+                                  value: 50
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 50 ? 'rgba(34,197,94,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 50 ? '1.5px solid rgba(34,197,94,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 50 ? '#4ade80' : '#94a3b8'; ]]]"
+                        s1:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_ac_charging_limit
+                            name: 60%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_ac_charging_limit
+                                action_data:
+                                  value: 60
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 60 ? 'rgba(34,197,94,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 60 ? '1.5px solid rgba(34,197,94,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 60 ? '#4ade80' : '#94a3b8'; ]]]"
+                        s2:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_ac_charging_limit
+                            name: 70%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_ac_charging_limit
+                                action_data:
+                                  value: 70
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 70 ? 'rgba(34,197,94,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 70 ? '1.5px solid rgba(34,197,94,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 70 ? '#4ade80' : '#94a3b8'; ]]]"
+                        s3:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_ac_charging_limit
+                            name: 80%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_ac_charging_limit
+                                action_data:
+                                  value: 80
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 80 ? 'rgba(34,197,94,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 80 ? '1.5px solid rgba(34,197,94,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 80 ? '#4ade80' : '#94a3b8'; ]]]"
+                        s4:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_ac_charging_limit
+                            name: 90%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_ac_charging_limit
+                                action_data:
+                                  value: 90
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 90 ? 'rgba(34,197,94,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 90 ? '1.5px solid rgba(34,197,94,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 90 ? '#4ade80' : '#94a3b8'; ]]]"
+                        s5:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_ac_charging_limit
+                            name: 100%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_ac_charging_limit
+                                action_data:
+                                  value: 100
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 100 ? 'rgba(34,197,94,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 100 ? '1.5px solid rgba(34,197,94,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_ac_charging_limit']?.state)) === 100 ? '#4ade80' : '#94a3b8'; ]]]"
+                    - type: "custom:button-card"
+                      entity: number.ev9_dc_charging_limit
+                      triggers_update:
+                        - number.ev9_dc_charging_limit
+                      show_name: false
+                      show_icon: false
+                      show_state: false
+                      tap_action:
+                        action: none
+                      styles:
+                        card:
+                          - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                          - border: "1px solid rgba(255, 255, 255, 0.10)"
+                          - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                          - border-radius: 20px
+                          - padding: 14px
+                          - text-align: left
+                        grid:
+                          - grid-template-areas: '"h h h h h h" "s0 s1 s2 s3 s4 s5"'
+                          - grid-template-columns: "repeat(6, 1fr)"
+                          - row-gap: 10px
+                          - column-gap: 5px
+                          - width: 100%
+                        custom_fields:
+                          h:
+                            - width: 100%
+                            - justify-self: stretch
+                      custom_fields:
+                        h: |
+                          [[[ const r = Number(states['number.ev9_dc_charging_limit']?.state), v = isFinite(r) ? Math.min(100, Math.max(50, Math.round(r))) : 80; return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><div style="display:flex;align-items:center;gap:7px;"><span style="width:8px;height:8px;border-radius:999px;background:#38bdf8;box-shadow:0 0 8px #38bdf8;flex-shrink:0;"></span><span style="font-size:10px;font-weight:900;letter-spacing:0.09em;color:#7dd3fc;">DC FAST CAP (SUPERCHARGER)</span></div><span style="font-size:16px;font-weight:900;color:#7dd3fc;font-variant-numeric:tabular-nums;">${isFinite(r) ? v + '%' : '—'}</span></div><div style="position:relative;height:6px;border-radius:999px;background:rgba(255,255,255,0.08);width:100%;"><div style="position:absolute;left:0;top:0;bottom:0;width:${v}%;border-radius:999px;background:linear-gradient(90deg,#0284c7,#38bdf8);box-shadow:0 0 10px #38bdf8aa;"></div></div></div>`; ]]]
+                        s0:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_dc_charging_limit
+                            name: 50%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_dc_charging_limit
+                                action_data:
+                                  value: 50
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 50 ? 'rgba(56,189,248,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 50 ? '1.5px solid rgba(56,189,248,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 50 ? '#7dd3fc' : '#94a3b8'; ]]]"
+                        s1:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_dc_charging_limit
+                            name: 60%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_dc_charging_limit
+                                action_data:
+                                  value: 60
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 60 ? 'rgba(56,189,248,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 60 ? '1.5px solid rgba(56,189,248,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 60 ? '#7dd3fc' : '#94a3b8'; ]]]"
+                        s2:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_dc_charging_limit
+                            name: 70%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_dc_charging_limit
+                                action_data:
+                                  value: 70
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 70 ? 'rgba(56,189,248,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 70 ? '1.5px solid rgba(56,189,248,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 70 ? '#7dd3fc' : '#94a3b8'; ]]]"
+                        s3:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_dc_charging_limit
+                            name: 80%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_dc_charging_limit
+                                action_data:
+                                  value: 80
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 80 ? 'rgba(56,189,248,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 80 ? '1.5px solid rgba(56,189,248,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 80 ? '#7dd3fc' : '#94a3b8'; ]]]"
+                        s4:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_dc_charging_limit
+                            name: 90%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_dc_charging_limit
+                                action_data:
+                                  value: 90
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 90 ? 'rgba(56,189,248,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 90 ? '1.5px solid rgba(56,189,248,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 90 ? '#7dd3fc' : '#94a3b8'; ]]]"
+                        s5:
+                          card:
+                            type: "custom:button-card"
+                            entity: number.ev9_dc_charging_limit
+                            name: 100%
+                            show_icon: false
+                            tap_action:
+                              action: call-service
+                              haptic: light
+                              service: script.ev9_safe_action
+                              service_data:
+                                target_action: number.set_value
+                                target_entity: number.ev9_dc_charging_limit
+                                action_data:
+                                  value: 100
+                            styles:
+                              card:
+                                - background: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 100 ? 'rgba(56,189,248,0.22)' : 'rgba(7,12,20,0.65)'; ]]]"
+                                - border: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 100 ? '1.5px solid rgba(56,189,248,0.72)' : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                                - border-radius: 999px
+                                - height: 30px
+                                - padding: 0
+                                - box-shadow: none
+                                - cursor: pointer
+                              name:
+                                - font-size: 11px
+                                - font-weight: 800
+                                - font-variant-numeric: tabular-nums
+                                - color: "[[[ return Math.round(Number(states['number.ev9_dc_charging_limit']?.state)) === 100 ? '#7dd3fc' : '#94a3b8'; ]]]"
+                    - type: history-graph
+                      title: 6-Hour Charging Curve
+                      hours_to_show: 6
+                      entities:
+                        - entity: sensor.ev9_ev_charging_power
+                          name: Power (kW)
+                        - entity: sensor.ev9_ev_battery_level
+                          name: Battery (%)
+                      card_mod:
+                        style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+          styles:
+            card:
+              - background: transparent
+              - border: none
+              - box-shadow: none
+              - padding: 2px 2px 0
+              - margin: 0
+              - overflow: visible
+              - cursor: pointer
+              - text-align: left
+            grid:
+              - grid-template-areas: '"c"'
+              - grid-template-columns: 1fr
+              - width: 100%
+            custom_fields:
+              c:
+                - width: 100%
+                - justify-self: stretch
+                - overflow: visible
+          custom_fields:
+            c: |
+              [[[
+                const S = e => states[e]?.state, num = e => Number(S(e)), on = e => S(e) === 'on';
+                const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
+                const okS = isFinite(socR) && socR >= 0, okR = isFinite(rngR) && rngR >= 0;
+                const soc = okS ? Math.min(100, Math.max(0, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
+                const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
+                const locked = S('lock.ev9_door_lock') === 'locked', climOn = on('switch.ev9_climate');
+                const cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
+                const unit = hass.config.unit_system.temperature || '°F', isF = unit === '°F';
+                const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
+                const isDc = chg && isFinite(kw) && kw > 25, chgCol = isDc ? '#38bdf8' : '#22c55e', tCol = thermal === 'warming' ? '#ff7b29' : '#38bdf8';
+                const acR = num('number.ev9_ac_charging_limit'), dcR = num('number.ev9_dc_charging_limit');
+                const acLim = Math.min(100, Math.max(50, isFinite(acR) ? Math.round(acR) : 80));
+                const dcLim = Math.min(100, Math.max(50, isFinite(dcR) ? Math.round(dcR) : 100));
+                const lim = isDc ? dcLim : acLim;
+                const rawM = Number(states['sensor.ev9_ev_battery_charge_remaining_time']?.state ?? states['sensor.ev9_charging_time_left']?.state ?? states['sensor.ev9_ev_time_to_full_charge']?.state ?? states['sensor.ev9_ev_battery_level']?.attributes?.time_to_full_charge ?? NaN);
+                let mins = (isFinite(rawM) && rawM > 0) ? Math.round(rawM) : (chg && okS && isFinite(kw) && kw > 0.5 && lim > soc ? Math.round(((99.8 * ((lim - soc) / 100)) / (isDc ? 0.92 : 0.88) / kw) * 60) : NaN);
+                let eta = '';
+                if (chg && isFinite(mins) && mins > 0) {
+                  const h = Math.floor(mins / 60), m = mins % 60;
+                  const rt = new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                  eta = ` · ${h > 0 ? h + 'h ' + m + 'm' : m + 'm'} to ${lim}% (${rt})`;
+                }
+                const socCol = !okS ? '#a3b3c6' : soc <= 20 ? '#ef4444' : soc <= 40 ? '#f59e0b' : soc <= 70 ? '#38bdf8' : '#22c55e';
+                const alerts = [['binary_sensor.ev9_sunroof','Sunroof'],['binary_sensor.ev9_front_left_door','FL Door'],['binary_sensor.ev9_front_right_door','FR Door'],['binary_sensor.ev9_back_left_door','RL Door'],['binary_sensor.ev9_back_right_door','RR Door'],['binary_sensor.ev9_hood','Frunk'],['binary_sensor.ev9_trunk','Trunk']].filter(([e]) => on(e)).map(([,l]) => l);
+                const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
+                let hL = `To ${acLim}% AC cap · Tap for caps`, hR = '', hC = '#94a3b8';
+                if (!okS) { hL = 'Telemetry offline · Tap Sync above'; hC = '#fb7185'; }
+                else if (alerts.length) { hL = `Perimeter alert · ${alerts.join(', ')} open`; hC = '#fb7185'; }
+                else if (chg) { hL = `${isDc ? 'DC Fast' : 'Charging'}${isFinite(kw) && kw > 0 ? ' · ' + kw.toFixed(1) + ' kW' : ''}${eta}`; hC = chgCol; }
+                else if (climOn) { hL = `${thermal === 'warming' ? 'Warming cabin' : 'Cooling cabin'}${isFinite(cT) && cT > 0 ? ' to ' + Math.round(cT) + unit : ''}`; hC = tCol; }
+                else if (!locked && states['lock.ev9_door_lock'] && !['unavailable','unknown'].includes(S('lock.ev9_door_lock'))) { hL = 'Doors unlocked · Tap Lock or Car'; hC = '#fbbf24'; }
+                else if (isFinite(eL) && eL > 0) { hL = `${plug ? 'Plugged in · ' : ''}To ${acLim}% AC cap`; hR = `+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}`; }
+                const fill = okS ? soc : 0, same = acLim === dcLim;
+                const marks = same
+                  ? `<div style="position:absolute;left:calc(${acLim}% - 2px);top:-4px;bottom:-4px;width:4px;border-radius:3px;background:linear-gradient(180deg,#22c55e 50%,#38bdf8 50%);box-shadow:0 0 8px rgba(56,189,248,0.85);"></div>`
+                  : `<div style="position:absolute;left:calc(${acLim}% - 1.5px);top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,0.95);"></div><div style="position:absolute;left:calc(${dcLim}% - 1.5px);top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#38bdf8;box-shadow:0 0 8px rgba(56,189,248,0.95);"></div>`;
+                return `<div style="width:100%;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;width:100%;"><div style="display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;"><span style="font-size:40px;font-weight:900;letter-spacing:-0.035em;color:#fff;line-height:0.92;">${okR ? rng : '—'}</span><span style="font-size:13px;font-weight:700;color:#94a3b8;">mi</span></div><div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;font-variant-numeric:tabular-nums;"><div style="display:inline-flex;align-items:baseline;gap:1px;"><span style="font-size:21px;font-weight:900;color:${socCol};line-height:1;">${okS ? soc : '—'}</span><span style="font-size:12px;font-weight:800;color:${socCol};line-height:1;">%</span></div><span style="display:inline-flex;align-items:center;gap:3.5px;font-size:9px;font-weight:800;color:#86efac;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.38);padding:3px 6.5px;border-radius:999px;line-height:1;"><span style="width:5px;height:5px;border-radius:999px;background:#22c55e;"></span>AC ${acLim}%</span><span style="display:inline-flex;align-items:center;gap:3.5px;font-size:9px;font-weight:800;color:#7dd3fc;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.38);padding:3px 6.5px;border-radius:999px;line-height:1;"><span style="width:5px;height:5px;border-radius:999px;background:#38bdf8;"></span>DC ${dcLim}%</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div><div style="position:relative;width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,0.08);margin-top:11px;overflow:visible;"><div style="position:absolute;left:0;top:0;bottom:0;width:${dcLim}%;border-radius:999px;background:rgba(56,189,248,0.14);"></div><div style="position:absolute;left:0;top:0;bottom:0;width:${acLim}%;border-radius:999px;background:rgba(34,197,94,0.20);"></div><div class="${chg ? 'tr-p' : ''}" style="position:absolute;left:0;top:0;bottom:0;width:${fill}%;border-radius:999px;background:linear-gradient(90deg,${socCol}cc,${socCol});box-shadow:0 0 12px ${socCol}88;"></div>${marks}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;width:100%;"><span style="color:${hC};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${hL}</span>${hR ? `<span style="color:#cbd5e1;white-space:nowrap;flex-shrink:0;">${hR}</span>` : ''}</div></div><style>.tr-p{animation:tG 1.3s ease-in-out infinite alternate}@keyframes tG{from{opacity:.78}to{opacity:1}}</style>`;
               ]]]
   - type: grid
     columns: 5
@@ -954,40 +1509,274 @@ cards:
                       browser_mod:
                         service: browser_mod.popup
                         data:
-                          title: Energy & Charging Studio
+                          title: Charge Caps (AC & DC)
                           size: normal
                           dismissable: true
                           content:
                             type: vertical-stack
                             cards:
-                              - type: entities
-                                title: Charge Controls & Limits
-                                show_header_toggle: false
-                                entities:
-                                  - entity: switch.ev9_ev_charging
-                                    name: Charging Session
-                                    icon: "mdi:ev-station"
-                                  - entity: lock.ev9_charge_port
-                                    name: NACS Charge Port Lock
-                                    icon: "mdi:ev-plug-type1"
-                                  - entity: number.ev9_ac_charging_limit
-                                    name: AC Charge Cap
-                                    icon: "mdi:battery-charging-80"
-                                  - entity: number.ev9_dc_charging_limit
-                                    name: DC Fast Cap
-                                    icon: "mdi:lightning-bolt"
-                                card_mod:
-                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
-                              - type: history-graph
-                                title: 6-Hour Charging Curve
-                                hours_to_show: 6
-                                entities:
-                                  - entity: sensor.ev9_ev_charging_power
-                                    name: Power (kW)
-                                  - entity: sensor.ev9_ev_battery_level
-                                    name: Battery (%)
-                                card_mod:
-                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+                              - type: grid
+                                columns: 2
+                                square: false
+                                cards:
+                                  - type: "custom:button-card"
+                                    entity: number.ev9_ac_charging_limit
+                                    triggers_update:
+                                      - number.ev9_ac_charging_limit
+                                    show_name: false
+                                    show_icon: false
+                                    show_state: false
+                                    tap_action:
+                                      action: none
+                                    styles:
+                                      card:
+                                        - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                                        - border: "1px solid rgba(255, 255, 255, 0.10)"
+                                        - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                                        - border-radius: 20px
+                                        - padding: 14px
+                                        - text-align: left
+                                      grid:
+                                        - grid-template-areas: '"h h h" "m v p"'
+                                        - grid-template-columns: 34px 1fr 34px
+                                        - row-gap: 10px
+                                        - column-gap: 6px
+                                        - align-items: center
+                                        - width: 100%
+                                      custom_fields:
+                                        h:
+                                          - width: 100%
+                                          - justify-self: stretch
+                                    custom_fields:
+                                      h: |
+                                        [[[ const r = Number(states['number.ev9_ac_charging_limit']?.state), v = isFinite(r) ? Math.min(100, Math.max(50, Math.round(r))) : 80; return `<div style="width:100%;text-align:left;"><div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;"><span style="width:8px;height:8px;border-radius:999px;background:#22c55e;box-shadow:0 0 8px #22c55e;flex-shrink:0;"></span><span style="font-size:10px;font-weight:900;letter-spacing:0.09em;color:#4ade80;">AC HOME CAP</span></div><div style="position:relative;height:6px;border-radius:999px;background:rgba(255,255,255,0.08);width:100%;"><div style="position:absolute;left:0;top:0;bottom:0;width:${v}%;border-radius:999px;background:linear-gradient(90deg,#16a34a,#22c55e);box-shadow:0 0 10px #22c55eaa;"></div></div></div>`; ]]]
+                                      m:
+                                        card:
+                                          type: "custom:button-card"
+                                          entity: number.ev9_ac_charging_limit
+                                          icon: "mdi:minus"
+                                          show_name: false
+                                          tap_action:
+                                            action: call-service
+                                            haptic: light
+                                            service: script.ev9_safe_action
+                                            service_data:
+                                              target_action: number.set_value
+                                              target_entity: number.ev9_ac_charging_limit
+                                              action_data:
+                                                value: "[[[ const r = Number(states['number.ev9_ac_charging_limit']?.state), b = isFinite(r) ? Math.round(r) : 80; return Math.max(50, Math.min(100, b + (-10))); ]]]"
+                                          styles:
+                                            card:
+                                              - background: "rgba(255,255,255,0.08)"
+                                              - border: none
+                                              - box-shadow: none
+                                              - border-radius: 999px
+                                              - width: 34px
+                                              - height: 34px
+                                              - padding: 0
+                                              - cursor: pointer
+                                            icon:
+                                              - color: "#4ade80"
+                                              - width: 17px
+                                      v:
+                                        card:
+                                          type: "custom:button-card"
+                                          entity: number.ev9_ac_charging_limit
+                                          show_icon: false
+                                          show_name: false
+                                          show_label: true
+                                          tap_action:
+                                            action: none
+                                          label: "[[[ const r = Number(states['number.ev9_ac_charging_limit']?.state); return isFinite(r) ? Math.round(r) + '%' : '—'; ]]]"
+                                          styles:
+                                            card:
+                                              - background: "rgba(7,12,20,0.65)"
+                                              - border: "1px solid rgba(255,255,255,0.08)"
+                                              - border-radius: 999px
+                                              - height: 34px
+                                              - padding: 0
+                                              - box-shadow: none
+                                            label:
+                                              - font-size: 15px
+                                              - font-weight: 900
+                                              - color: "#4ade80"
+                                              - font-variant-numeric: tabular-nums
+                                      p:
+                                        card:
+                                          type: "custom:button-card"
+                                          entity: number.ev9_ac_charging_limit
+                                          icon: "mdi:plus"
+                                          show_name: false
+                                          tap_action:
+                                            action: call-service
+                                            haptic: light
+                                            service: script.ev9_safe_action
+                                            service_data:
+                                              target_action: number.set_value
+                                              target_entity: number.ev9_ac_charging_limit
+                                              action_data:
+                                                value: "[[[ const r = Number(states['number.ev9_ac_charging_limit']?.state), b = isFinite(r) ? Math.round(r) : 80; return Math.max(50, Math.min(100, b + (10))); ]]]"
+                                          styles:
+                                            card:
+                                              - background: "rgba(255,255,255,0.08)"
+                                              - border: none
+                                              - box-shadow: none
+                                              - border-radius: 999px
+                                              - width: 34px
+                                              - height: 34px
+                                              - padding: 0
+                                              - cursor: pointer
+                                            icon:
+                                              - color: "#4ade80"
+                                              - width: 17px
+                                  - type: "custom:button-card"
+                                    entity: number.ev9_dc_charging_limit
+                                    triggers_update:
+                                      - number.ev9_dc_charging_limit
+                                    show_name: false
+                                    show_icon: false
+                                    show_state: false
+                                    tap_action:
+                                      action: none
+                                    styles:
+                                      card:
+                                        - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                                        - border: "1px solid rgba(255, 255, 255, 0.10)"
+                                        - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                                        - border-radius: 20px
+                                        - padding: 14px
+                                        - text-align: left
+                                      grid:
+                                        - grid-template-areas: '"h h h" "m v p"'
+                                        - grid-template-columns: 34px 1fr 34px
+                                        - row-gap: 10px
+                                        - column-gap: 6px
+                                        - align-items: center
+                                        - width: 100%
+                                      custom_fields:
+                                        h:
+                                          - width: 100%
+                                          - justify-self: stretch
+                                    custom_fields:
+                                      h: |
+                                        [[[ const r = Number(states['number.ev9_dc_charging_limit']?.state), v = isFinite(r) ? Math.min(100, Math.max(50, Math.round(r))) : 80; return `<div style="width:100%;text-align:left;"><div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;"><span style="width:8px;height:8px;border-radius:999px;background:#38bdf8;box-shadow:0 0 8px #38bdf8;flex-shrink:0;"></span><span style="font-size:10px;font-weight:900;letter-spacing:0.09em;color:#7dd3fc;">DC FAST CAP</span></div><div style="position:relative;height:6px;border-radius:999px;background:rgba(255,255,255,0.08);width:100%;"><div style="position:absolute;left:0;top:0;bottom:0;width:${v}%;border-radius:999px;background:linear-gradient(90deg,#0284c7,#38bdf8);box-shadow:0 0 10px #38bdf8aa;"></div></div></div>`; ]]]
+                                      m:
+                                        card:
+                                          type: "custom:button-card"
+                                          entity: number.ev9_dc_charging_limit
+                                          icon: "mdi:minus"
+                                          show_name: false
+                                          tap_action:
+                                            action: call-service
+                                            haptic: light
+                                            service: script.ev9_safe_action
+                                            service_data:
+                                              target_action: number.set_value
+                                              target_entity: number.ev9_dc_charging_limit
+                                              action_data:
+                                                value: "[[[ const r = Number(states['number.ev9_dc_charging_limit']?.state), b = isFinite(r) ? Math.round(r) : 80; return Math.max(50, Math.min(100, b + (-10))); ]]]"
+                                          styles:
+                                            card:
+                                              - background: "rgba(255,255,255,0.08)"
+                                              - border: none
+                                              - box-shadow: none
+                                              - border-radius: 999px
+                                              - width: 34px
+                                              - height: 34px
+                                              - padding: 0
+                                              - cursor: pointer
+                                            icon:
+                                              - color: "#7dd3fc"
+                                              - width: 17px
+                                      v:
+                                        card:
+                                          type: "custom:button-card"
+                                          entity: number.ev9_dc_charging_limit
+                                          show_icon: false
+                                          show_name: false
+                                          show_label: true
+                                          tap_action:
+                                            action: none
+                                          label: "[[[ const r = Number(states['number.ev9_dc_charging_limit']?.state); return isFinite(r) ? Math.round(r) + '%' : '—'; ]]]"
+                                          styles:
+                                            card:
+                                              - background: "rgba(7,12,20,0.65)"
+                                              - border: "1px solid rgba(255,255,255,0.08)"
+                                              - border-radius: 999px
+                                              - height: 34px
+                                              - padding: 0
+                                              - box-shadow: none
+                                            label:
+                                              - font-size: 15px
+                                              - font-weight: 900
+                                              - color: "#7dd3fc"
+                                              - font-variant-numeric: tabular-nums
+                                      p:
+                                        card:
+                                          type: "custom:button-card"
+                                          entity: number.ev9_dc_charging_limit
+                                          icon: "mdi:plus"
+                                          show_name: false
+                                          tap_action:
+                                            action: call-service
+                                            haptic: light
+                                            service: script.ev9_safe_action
+                                            service_data:
+                                              target_action: number.set_value
+                                              target_entity: number.ev9_dc_charging_limit
+                                              action_data:
+                                                value: "[[[ const r = Number(states['number.ev9_dc_charging_limit']?.state), b = isFinite(r) ? Math.round(r) : 80; return Math.max(50, Math.min(100, b + (10))); ]]]"
+                                          styles:
+                                            card:
+                                              - background: "rgba(255,255,255,0.08)"
+                                              - border: none
+                                              - box-shadow: none
+                                              - border-radius: 999px
+                                              - width: 34px
+                                              - height: 34px
+                                              - padding: 0
+                                              - cursor: pointer
+                                            icon:
+                                              - color: "#7dd3fc"
+                                              - width: 17px
+                              - type: "custom:button-card"
+                                entity: lock.ev9_charge_port
+                                triggers_update:
+                                  - lock.ev9_charge_port
+                                show_name: false
+                                show_icon: false
+                                tap_action:
+                                  action: call-service
+                                  haptic: medium
+                                  service: script.ev9_safe_action
+                                  service_data:
+                                    target_action: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'lock.unlock' : 'lock.lock'; ]]]"
+                                    target_entity: lock.ev9_charge_port
+                                  confirmation:
+                                    text: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'Unlock NACS charge port?' : 'Lock NACS charge port?'; ]]]"
+                                styles:
+                                  card:
+                                    - background: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? 'rgba(15,24,38,0.88)' : 'linear-gradient(155deg, rgba(251,191,36,0.22) 0%, rgba(18,14,10,0.96) 100%)'; ]]]"
+                                    - border: "[[[ return states['lock.ev9_charge_port']?.state === 'locked' ? '1px solid rgba(255,255,255,0.10)' : '1.5px solid rgba(251,191,36,0.72)'; ]]]"
+                                    - border-radius: 999px
+                                    - height: 44px
+                                    - padding: 0 16px
+                                    - cursor: pointer
+                                  grid:
+                                    - grid-template-areas: '"c"'
+                                    - grid-template-columns: 1fr
+                                    - width: 100%
+                                    - height: 100%
+                                  custom_fields:
+                                    c:
+                                      - width: 100%
+                                      - height: 100%
+                                      - display: flex
+                                      - align-items: center
+                                      - justify-content: center
+                                custom_fields:
+                                  c: |
+                                    [[[ const lk = states['lock.ev9_charge_port']?.state === 'locked'; return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><span style="width:8px;height:8px;border-radius:999px;background:${lk ? '#22c55e' : '#fbbf24'};flex-shrink:0;"></span><span style="font-size:12px;font-weight:800;color:#fff;line-height:1;">${lk ? 'NACS Charge Port Locked · Tap to Unlock' : 'NACS Charge Port Open · Tap to Lock'}</span></div>`; ]]]
                     label: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25, v = Number(states[dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit']?.state); return (dc ? 'DC ' : 'AC ') + (isFinite(v) ? Math.round(v) + '%' : '—'); ]]]"
                     styles:
                       card:
@@ -1388,18 +2177,30 @@ cards:
                 type: vertical-stack
                 cards:
                   - type: "custom:button-card"
-                    entity: sensor.ev9_ev_battery_level
+                    entity: input_boolean.ev9_departure_enabled
+                    triggers_update:
+                      - input_boolean.ev9_departure_enabled
+                      - input_datetime.ev9_ready_by
+                      - input_boolean.ev9_departure_weekdays
+                      - input_number.ev9_departure_lead
+                      - input_number.ev9_departure_temp
                     show_name: false
                     show_icon: false
                     tap_action:
-                      action: none
+                      action: call-service
+                      haptic: medium
+                      service: input_boolean.toggle
+                      service_data:
+                        entity_id: input_boolean.ev9_departure_enabled
                     styles:
                       card:
-                        - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.22) 0%, rgba(10, 20, 18, 0.96) 100%)' : 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'; ]]]"
-                        - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+                        - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34,197,94,0.22) 0%, rgba(10,20,18,0.96) 100%)' : 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'; ]]]"
+                        - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34,197,94,0.52)' : '1px solid rgba(255,255,255,0.10)'; ]]]"
+                        - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
                         - border-radius: 20px
-                        - padding: 14px 16px
+                        - padding: 14px
                         - text-align: left
+                        - cursor: pointer
                       grid:
                         - grid-template-areas: '"c"'
                         - grid-template-columns: 1fr
@@ -1408,6 +2209,8 @@ cards:
                         c:
                           - width: 100%
                           - justify-self: stretch
+                          - white-space: normal
+                          - text-align: left
                     custom_fields:
                       c: |
                         [[[
@@ -1416,38 +2219,580 @@ cards:
                           if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
                           const u = hass.config.unit_system.temperature || '°F', lR = Number(states['input_number.ev9_departure_lead']?.state), tR = Number(states['input_number.ev9_departure_temp']?.state);
                           const lead = isFinite(lR) ? Math.round(lR) : 15, temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
-                          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;"><div style="min-width:0;"><div style="font-size:15px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;">${on ? 'Ready by ' + tt : 'Departure Inactive'}</div><div style="font-size:11px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;line-height:1.35;">${on ? `${wk ? 'Weekdays' : 'Daily'} · Precondition ${lead}m early to ${temp}` : 'Climate starts lead minutes early; NACS finishes charging before departure.'}</div></div><span style="font-size:9.5px;font-weight:800;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ACTIVE' : 'OFF'}</span></div>`;
+                          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;"><div style="display:flex;align-items:center;gap:11px;flex:1;min-width:0;"><div style="width:40px;height:40px;border-radius:13px;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(192,132,252,0.15)'};border:1px solid ${on ? 'rgba(34,197,94,0.52)' : 'rgba(192,132,252,0.34)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${on ? '#22c55e' : '#c084fc'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div style="min-width:0;flex:1;text-align:left;"><div style="font-size:15.5px;font-weight:900;color:#fff;line-height:1.15;font-variant-numeric:tabular-nums;">${on ? 'Ready by ' + tt : 'Departure Off'}</div><div style="font-size:11px;font-weight:600;color:${on ? '#86efac' : '#94a3b8'};margin-top:3px;line-height:1.3;white-space:normal;">${on ? `${wk ? 'Weekdays' : 'Every day'} · Warm ${lead}m early to ${temp}` : 'Tap here to arm climate & NACS finish'}</div></div></div><span style="font-size:10px;font-weight:900;letter-spacing:0.05em;color:${on ? '#052e16' : '#94a3b8'};background:${on ? '#22c55e' : 'rgba(255,255,255,0.08)'};border:1px solid ${on ? '#4ade80' : 'rgba(255,255,255,0.12)'};padding:5px 11px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div>`;
                         ]]]
+                  - type: "custom:button-card"
+                    entity: input_datetime.ev9_ready_by
                     triggers_update:
-                      - input_boolean.ev9_departure_enabled
                       - input_datetime.ev9_ready_by
                       - input_boolean.ev9_departure_weekdays
-                      - input_number.ev9_departure_lead
-                      - input_number.ev9_departure_temp
-                  - type: entities
-                    title: Schedule & Targets
-                    show_header_toggle: false
-                    entities:
-                      - entity: input_boolean.ev9_departure_enabled
-                        name: Enable Schedule
-                        icon: "mdi:clock-check-outline"
-                      - entity: input_datetime.ev9_ready_by
-                        name: Ready By Time
-                        icon: "mdi:clock-outline"
-                      - entity: input_boolean.ev9_departure_weekdays
-                        name: Weekdays Only
-                        icon: "mdi:calendar-week"
-                      - entity: input_number.ev9_departure_temp
-                        name: Cabin Target Temp
-                        icon: "mdi:thermometer"
-                      - entity: input_number.ev9_departure_lead
-                        name: Climate Lead Time
-                        icon: "mdi:fan-clock"
-                      - entity: input_number.ev9_departure_buffer
-                        name: Charge Finish Buffer
-                        icon: "mdi:battery-clock-outline"
-                    card_mod:
-                      style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+                      - input_boolean.ev9_departure_enabled
+                    show_name: false
+                    show_icon: false
+                    show_state: false
+                    tap_action:
+                      action: none
+                    styles:
+                      card:
+                        - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                        - border: "1px solid rgba(255, 255, 255, 0.10)"
+                        - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                        - border-radius: 20px
+                        - padding: 14px
+                        - text-align: left
+                      grid:
+                        - grid-template-areas: '"lbl lbl wk wk" "m v v p" "q0 q1 q2 q3"'
+                        - grid-template-columns: "repeat(4, 1fr)"
+                        - row-gap: 10px
+                        - column-gap: 6px
+                        - align-items: center
+                        - width: 100%
+                      custom_fields:
+                        lbl:
+                          - justify-self: start
+                          - text-align: left
+                        wk:
+                          - justify-self: end
+                    custom_fields:
+                      lbl: |
+                        [[[ return `<span style="font-size:10px;font-weight:900;letter-spacing:0.09em;color:#38bdf8;">READY BY TIME</span>`; ]]]
+                      wk:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_boolean.ev9_departure_weekdays
+                          show_name: false
+                          show_icon: false
+                          show_label: true
+                          label: "[[[ return states['input_boolean.ev9_departure_weekdays']?.state === 'on' ? 'Weekdays Only' : 'Every Day'; ]]]"
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_boolean.toggle
+                            service_data:
+                              entity_id: input_boolean.ev9_departure_weekdays
+                          styles:
+                            card:
+                              - background: "[[[ return states['input_boolean.ev9_departure_weekdays']?.state === 'on' ? 'rgba(192,132,252,0.15)' : 'rgba(56,189,248,0.14)'; ]]]"
+                              - border: "[[[ return states['input_boolean.ev9_departure_weekdays']?.state === 'on' ? '1px solid rgba(192,132,252,0.44)' : '1px solid rgba(56,189,248,0.40)'; ]]]"
+                              - border-radius: 999px
+                              - padding: 4px 10px
+                              - box-shadow: none
+                              - cursor: pointer
+                            label:
+                              - font-size: 10px
+                              - font-weight: 800
+                              - line-height: 1
+                              - color: "[[[ return states['input_boolean.ev9_departure_weekdays']?.state === 'on' ? '#c084fc' : '#7dd3fc'; ]]]"
+                      m:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_datetime.ev9_ready_by
+                          name: −15m
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_datetime.set_datetime
+                            service_data:
+                              entity_id: input_datetime.ev9_ready_by
+                              time: "[[[ const s = states['input_datetime.ev9_ready_by']?.state || '07:30:00', p = s.split(':').map(Number); let m = (isFinite(p[0]) ? p[0] : 7) * 60 + (isFinite(p[1]) ? p[1] : 30) + (-15); m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + ':00'; ]]]"
+                          styles:
+                            card:
+                              - background: "rgba(255,255,255,0.08)"
+                              - border: none
+                              - box-shadow: none
+                              - border-radius: 999px
+                              - height: 34px
+                              - padding: 0
+                              - cursor: pointer
+                            name:
+                              - font-size: 11.5px
+                              - font-weight: 800
+                              - color: "#e2e8f0"
+                      v:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_datetime.ev9_ready_by
+                          show_icon: false
+                          show_name: false
+                          show_label: true
+                          tap_action:
+                            action: more-info
+                          label: "[[[ const t = states['input_datetime.ev9_ready_by']?.state; if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } return '7:30 AM'; ]]]"
+                          styles:
+                            card:
+                              - background: "rgba(7,12,20,0.65)"
+                              - border: "1px solid rgba(255,255,255,0.08)"
+                              - border-radius: 999px
+                              - height: 34px
+                              - padding: 0
+                              - box-shadow: none
+                              - cursor: pointer
+                            label:
+                              - font-size: 19px
+                              - font-weight: 900
+                              - color: "#ffffff"
+                              - letter-spacing: "-0.02em"
+                              - font-variant-numeric: tabular-nums
+                      p:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_datetime.ev9_ready_by
+                          name: +15m
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_datetime.set_datetime
+                            service_data:
+                              entity_id: input_datetime.ev9_ready_by
+                              time: "[[[ const s = states['input_datetime.ev9_ready_by']?.state || '07:30:00', p = s.split(':').map(Number); let m = (isFinite(p[0]) ? p[0] : 7) * 60 + (isFinite(p[1]) ? p[1] : 30) + (15); m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + ':00'; ]]]"
+                          styles:
+                            card:
+                              - background: "rgba(255,255,255,0.08)"
+                              - border: none
+                              - box-shadow: none
+                              - border-radius: 999px
+                              - height: 34px
+                              - padding: 0
+                              - cursor: pointer
+                            name:
+                              - font-size: 11.5px
+                              - font-weight: 800
+                              - color: "#e2e8f0"
+                      q0:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_datetime.ev9_ready_by
+                          name: "6:30 AM"
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_datetime.set_datetime
+                            service_data:
+                              entity_id: input_datetime.ev9_ready_by
+                              time: "06:30:00"
+                          styles:
+                            card:
+                              - background: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('06:30'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? 'rgba(34,197,94,0.20)' : 'rgba(192,132,252,0.20)') : 'rgba(7,12,20,0.58)'; ]]]"
+                              - border: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('06:30'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '1px solid rgba(34,197,94,0.62)' : '1px solid rgba(192,132,252,0.62)') : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                              - border-radius: 999px
+                              - height: 28px
+                              - padding: 0
+                              - box-shadow: none
+                              - cursor: pointer
+                            name:
+                              - font-size: 10.5px
+                              - font-weight: 800
+                              - font-variant-numeric: tabular-nums
+                              - color: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('06:30'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '#86efac' : '#e9d5ff') : '#94a3b8'; ]]]"
+                      q1:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_datetime.ev9_ready_by
+                          name: "7:00 AM"
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_datetime.set_datetime
+                            service_data:
+                              entity_id: input_datetime.ev9_ready_by
+                              time: "07:00:00"
+                          styles:
+                            card:
+                              - background: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('07:00'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? 'rgba(34,197,94,0.20)' : 'rgba(192,132,252,0.20)') : 'rgba(7,12,20,0.58)'; ]]]"
+                              - border: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('07:00'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '1px solid rgba(34,197,94,0.62)' : '1px solid rgba(192,132,252,0.62)') : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                              - border-radius: 999px
+                              - height: 28px
+                              - padding: 0
+                              - box-shadow: none
+                              - cursor: pointer
+                            name:
+                              - font-size: 10.5px
+                              - font-weight: 800
+                              - font-variant-numeric: tabular-nums
+                              - color: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('07:00'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '#86efac' : '#e9d5ff') : '#94a3b8'; ]]]"
+                      q2:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_datetime.ev9_ready_by
+                          name: "7:30 AM"
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_datetime.set_datetime
+                            service_data:
+                              entity_id: input_datetime.ev9_ready_by
+                              time: "07:30:00"
+                          styles:
+                            card:
+                              - background: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('07:30'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? 'rgba(34,197,94,0.20)' : 'rgba(192,132,252,0.20)') : 'rgba(7,12,20,0.58)'; ]]]"
+                              - border: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('07:30'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '1px solid rgba(34,197,94,0.62)' : '1px solid rgba(192,132,252,0.62)') : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                              - border-radius: 999px
+                              - height: 28px
+                              - padding: 0
+                              - box-shadow: none
+                              - cursor: pointer
+                            name:
+                              - font-size: 10.5px
+                              - font-weight: 800
+                              - font-variant-numeric: tabular-nums
+                              - color: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('07:30'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '#86efac' : '#e9d5ff') : '#94a3b8'; ]]]"
+                      q3:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_datetime.ev9_ready_by
+                          name: "8:00 AM"
+                          show_icon: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_datetime.set_datetime
+                            service_data:
+                              entity_id: input_datetime.ev9_ready_by
+                              time: "08:00:00"
+                          styles:
+                            card:
+                              - background: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('08:00'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? 'rgba(34,197,94,0.20)' : 'rgba(192,132,252,0.20)') : 'rgba(7,12,20,0.58)'; ]]]"
+                              - border: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('08:00'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '1px solid rgba(34,197,94,0.62)' : '1px solid rgba(192,132,252,0.62)') : '1px solid rgba(255,255,255,0.08)'; ]]]"
+                              - border-radius: 999px
+                              - height: 28px
+                              - padding: 0
+                              - box-shadow: none
+                              - cursor: pointer
+                            name:
+                              - font-size: 10.5px
+                              - font-weight: 800
+                              - font-variant-numeric: tabular-nums
+                              - color: "[[[ const eq = (states['input_datetime.ev9_ready_by']?.state || '').startsWith('08:00'), on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return eq ? (on ? '#86efac' : '#e9d5ff') : '#94a3b8'; ]]]"
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: "custom:button-card"
+                        entity: input_number.ev9_departure_temp
+                        triggers_update:
+                          - input_number.ev9_departure_temp
+                        show_name: false
+                        show_icon: false
+                        show_state: false
+                        tap_action:
+                          action: none
+                        styles:
+                          card:
+                            - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                            - border: "1px solid rgba(255, 255, 255, 0.10)"
+                            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                            - border-radius: 20px
+                            - padding: 12px
+                            - text-align: left
+                          grid:
+                            - grid-template-areas: '"cap cap cap" "m v p"'
+                            - grid-template-columns: 32px 1fr 32px
+                            - row-gap: 8px
+                            - column-gap: 4px
+                            - align-items: center
+                            - width: 100%
+                          custom_fields:
+                            cap:
+                              - justify-self: start
+                              - text-align: left
+                        custom_fields:
+                          cap: |
+                            [[[ return `<span style="font-size:9px;font-weight:800;letter-spacing:0.08em;color:#94a3b8;">CABIN TARGET</span>`; ]]]
+                          m:
+                            card:
+                              type: "custom:button-card"
+                              entity: input_number.ev9_departure_temp
+                              icon: "mdi:minus"
+                              show_name: false
+                              tap_action:
+                                action: call-service
+                                haptic: light
+                                service: input_number.set_value
+                                service_data:
+                                  entity_id: input_number.ev9_departure_temp
+                                  value: "[[[ const r = Number(states['input_number.ev9_departure_temp']?.state), b = isFinite(r) ? Math.round(r) : 60; return Math.max(60, Math.min(85, b + (-1))); ]]]"
+                              styles:
+                                card:
+                                  - background: "rgba(255,255,255,0.08)"
+                                  - border: none
+                                  - box-shadow: none
+                                  - border-radius: 999px
+                                  - width: 32px
+                                  - height: 32px
+                                  - padding: 0
+                                  - cursor: pointer
+                                icon:
+                                  - color: "#e2e8f0"
+                                  - width: 16px
+                          v:
+                            card:
+                              type: "custom:button-card"
+                              entity: input_number.ev9_departure_temp
+                              show_icon: false
+                              show_name: false
+                              show_label: true
+                              tap_action:
+                                action: more-info
+                              label: "[[[ const u = hass.config.unit_system.temperature || '°F', r = Number(states['input_number.ev9_departure_temp']?.state); return (isFinite(r) ? Math.round(r) : 72) + u; ]]]"
+                              styles:
+                                card:
+                                  - background: "rgba(7,12,20,0.65)"
+                                  - border: "1px solid rgba(255,255,255,0.08)"
+                                  - border-radius: 999px
+                                  - height: 32px
+                                  - padding: 0
+                                  - box-shadow: none
+                                  - cursor: pointer
+                                label:
+                                  - font-size: 14px
+                                  - font-weight: 900
+                                  - color: "#ff7b29"
+                                  - font-variant-numeric: tabular-nums
+                          p:
+                            card:
+                              type: "custom:button-card"
+                              entity: input_number.ev9_departure_temp
+                              icon: "mdi:plus"
+                              show_name: false
+                              tap_action:
+                                action: call-service
+                                haptic: light
+                                service: input_number.set_value
+                                service_data:
+                                  entity_id: input_number.ev9_departure_temp
+                                  value: "[[[ const r = Number(states['input_number.ev9_departure_temp']?.state), b = isFinite(r) ? Math.round(r) : 60; return Math.max(60, Math.min(85, b + (1))); ]]]"
+                              styles:
+                                card:
+                                  - background: "rgba(255,255,255,0.08)"
+                                  - border: none
+                                  - box-shadow: none
+                                  - border-radius: 999px
+                                  - width: 32px
+                                  - height: 32px
+                                  - padding: 0
+                                  - cursor: pointer
+                                icon:
+                                  - color: "#e2e8f0"
+                                  - width: 16px
+                      - type: "custom:button-card"
+                        entity: input_number.ev9_departure_lead
+                        triggers_update:
+                          - input_number.ev9_departure_lead
+                        show_name: false
+                        show_icon: false
+                        show_state: false
+                        tap_action:
+                          action: none
+                        styles:
+                          card:
+                            - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                            - border: "1px solid rgba(255, 255, 255, 0.10)"
+                            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                            - border-radius: 20px
+                            - padding: 12px
+                            - text-align: left
+                          grid:
+                            - grid-template-areas: '"cap cap cap" "m v p"'
+                            - grid-template-columns: 32px 1fr 32px
+                            - row-gap: 8px
+                            - column-gap: 4px
+                            - align-items: center
+                            - width: 100%
+                          custom_fields:
+                            cap:
+                              - justify-self: start
+                              - text-align: left
+                        custom_fields:
+                          cap: |
+                            [[[ return `<span style="font-size:9px;font-weight:800;letter-spacing:0.08em;color:#94a3b8;">CLIMATE LEAD</span>`; ]]]
+                          m:
+                            card:
+                              type: "custom:button-card"
+                              entity: input_number.ev9_departure_lead
+                              icon: "mdi:minus"
+                              show_name: false
+                              tap_action:
+                                action: call-service
+                                haptic: light
+                                service: input_number.set_value
+                                service_data:
+                                  entity_id: input_number.ev9_departure_lead
+                                  value: "[[[ const r = Number(states['input_number.ev9_departure_lead']?.state), b = isFinite(r) ? Math.round(r) : 10; return Math.max(10, Math.min(45, b + (-5))); ]]]"
+                              styles:
+                                card:
+                                  - background: "rgba(255,255,255,0.08)"
+                                  - border: none
+                                  - box-shadow: none
+                                  - border-radius: 999px
+                                  - width: 32px
+                                  - height: 32px
+                                  - padding: 0
+                                  - cursor: pointer
+                                icon:
+                                  - color: "#e2e8f0"
+                                  - width: 16px
+                          v:
+                            card:
+                              type: "custom:button-card"
+                              entity: input_number.ev9_departure_lead
+                              show_icon: false
+                              show_name: false
+                              show_label: true
+                              tap_action:
+                                action: more-info
+                              label: "[[[ const r = Number(states['input_number.ev9_departure_lead']?.state); return (isFinite(r) ? Math.round(r) : 10) + 'm'; ]]]"
+                              styles:
+                                card:
+                                  - background: "rgba(7,12,20,0.65)"
+                                  - border: "1px solid rgba(255,255,255,0.08)"
+                                  - border-radius: 999px
+                                  - height: 32px
+                                  - padding: 0
+                                  - box-shadow: none
+                                  - cursor: pointer
+                                label:
+                                  - font-size: 14px
+                                  - font-weight: 900
+                                  - color: "#38bdf8"
+                                  - font-variant-numeric: tabular-nums
+                          p:
+                            card:
+                              type: "custom:button-card"
+                              entity: input_number.ev9_departure_lead
+                              icon: "mdi:plus"
+                              show_name: false
+                              tap_action:
+                                action: call-service
+                                haptic: light
+                                service: input_number.set_value
+                                service_data:
+                                  entity_id: input_number.ev9_departure_lead
+                                  value: "[[[ const r = Number(states['input_number.ev9_departure_lead']?.state), b = isFinite(r) ? Math.round(r) : 10; return Math.max(10, Math.min(45, b + (5))); ]]]"
+                              styles:
+                                card:
+                                  - background: "rgba(255,255,255,0.08)"
+                                  - border: none
+                                  - box-shadow: none
+                                  - border-radius: 999px
+                                  - width: 32px
+                                  - height: 32px
+                                  - padding: 0
+                                  - cursor: pointer
+                                icon:
+                                  - color: "#e2e8f0"
+                                  - width: 16px
+                  - type: "custom:button-card"
+                    entity: input_number.ev9_departure_buffer
+                    triggers_update:
+                      - input_number.ev9_departure_buffer
+                    show_name: false
+                    show_icon: false
+                    show_state: false
+                    tap_action:
+                      action: none
+                    styles:
+                      card:
+                        - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                        - border: "1px solid rgba(255, 255, 255, 0.10)"
+                        - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                        - border-radius: 20px
+                        - padding: 12px 14px
+                        - text-align: left
+                      grid:
+                        - grid-template-areas: '"txt m v p"'
+                        - grid-template-columns: 1fr 32px 54px 32px
+                        - column-gap: 6px
+                        - align-items: center
+                        - width: 100%
+                      custom_fields:
+                        txt:
+                          - justify-self: start
+                          - text-align: left
+                          - min-width: 0
+                    custom_fields:
+                      txt: |
+                        [[[ return `<div style="text-align:left;"><div style="font-size:12px;font-weight:800;color:#fff;line-height:1.2;">Charge Finish Buffer</div><div style="font-size:10px;font-weight:600;color:#94a3b8;margin-top:2px;">Complete NACS before ready-by</div></div>`; ]]]
+                      m:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_number.ev9_departure_buffer
+                          icon: "mdi:minus"
+                          show_name: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_number.set_value
+                            service_data:
+                              entity_id: input_number.ev9_departure_buffer
+                              value: "[[[ const r = Number(states['input_number.ev9_departure_buffer']?.state), b = isFinite(r) ? Math.round(r) : 15; return Math.max(15, Math.min(120, b + (-5))); ]]]"
+                          styles:
+                            card:
+                              - background: "rgba(255,255,255,0.08)"
+                              - border: none
+                              - box-shadow: none
+                              - border-radius: 999px
+                              - width: 32px
+                              - height: 32px
+                              - padding: 0
+                              - cursor: pointer
+                            icon:
+                              - color: "#e2e8f0"
+                              - width: 16px
+                      v:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_number.ev9_departure_buffer
+                          show_icon: false
+                          show_name: false
+                          show_label: true
+                          tap_action:
+                            action: more-info
+                          label: "[[[ const r = Number(states['input_number.ev9_departure_buffer']?.state); return (isFinite(r) ? Math.round(r) : 15) + 'm'; ]]]"
+                          styles:
+                            card:
+                              - background: "rgba(7,12,20,0.65)"
+                              - border: "1px solid rgba(255,255,255,0.08)"
+                              - border-radius: 999px
+                              - height: 32px
+                              - padding: 0
+                              - box-shadow: none
+                              - cursor: pointer
+                            label:
+                              - font-size: 13.5px
+                              - font-weight: 900
+                              - color: "#22c55e"
+                              - font-variant-numeric: tabular-nums
+                      p:
+                        card:
+                          type: "custom:button-card"
+                          entity: input_number.ev9_departure_buffer
+                          icon: "mdi:plus"
+                          show_name: false
+                          tap_action:
+                            action: call-service
+                            haptic: light
+                            service: input_number.set_value
+                            service_data:
+                              entity_id: input_number.ev9_departure_buffer
+                              value: "[[[ const r = Number(states['input_number.ev9_departure_buffer']?.state), b = isFinite(r) ? Math.round(r) : 15; return Math.max(15, Math.min(120, b + (5))); ]]]"
+                          styles:
+                            card:
+                              - background: "rgba(255,255,255,0.08)"
+                              - border: none
+                              - box-shadow: none
+                              - border-radius: 999px
+                              - width: 32px
+                              - height: 32px
+                              - padding: 0
+                              - cursor: pointer
+                            icon:
+                              - color: "#e2e8f0"
+                              - width: 16px
         styles:
           card:
             - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.20) 0%, rgba(10, 20, 18, 0.94) 100%)' : 'rgba(15, 24, 38, 0.82)'; ]]]"
