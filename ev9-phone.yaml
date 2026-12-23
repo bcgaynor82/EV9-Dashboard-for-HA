@@ -1,4 +1,4 @@
-# Version: v1.14.2 | Date: 2026-12-22 | Layout: Balanced Zero-Scroll Phone Cockpit — Midnight-Glass Spotlight, Calm Dock, Symmetric 3-Pill Climate & Charging Steppers
+# Version: v1.14.3 | Date: 2026-12-22 | Layout: Balanced Zero-Scroll Phone Cockpit — Midnight-Glass Spotlight, Self-Resolving Sync Pill, Symmetric 3-Pill Climate & Charging Steppers
 type: vertical-stack
 cards:
   # =========================================================================
@@ -101,6 +101,9 @@ cards:
         triggers_update:
           - button.ev9_force_refresh
           - sensor.ev9_last_updated_at
+          - sensor.ev9_data_last_updated_at
+          - sensor.ev9_ev_battery_level
+          - sensor.ev9_ev_range
           - sensor.ev9_car_battery_level
           - sensor.time
         show_name: false
@@ -138,14 +141,28 @@ cards:
             [[[
               const S = e => states[e]?.state;
               const num = e => Number(S(e));
+              const parseMs = v => {
+                if (!v || ['unavailable', 'unknown', ''].includes(String(v).toLowerCase())) return NaN;
+                const t = new Date(v).getTime();
+                return isNaN(t) ? NaN : t;
+              };
 
-              const syncRaw = S('sensor.ev9_last_updated_at');
-              const pressRaw = S('button.ev9_force_refresh');
-              const syncDate = (syncRaw && !['unavailable', 'unknown', ''].includes(syncRaw.toLowerCase())) ? new Date(syncRaw) : null;
-              const pressDate = (pressRaw && !['unavailable', 'unknown', ''].includes(pressRaw.toLowerCase())) ? new Date(pressRaw) : null;
-              const syncMs = syncDate && !isNaN(syncDate.getTime()) ? syncDate.getTime() : NaN;
-              const pressMs = pressDate && !isNaN(pressDate.getTime()) ? pressDate.getTime() : NaN;
-              const isSyncing = isFinite(pressMs) && (Date.now() - pressMs) < 30000 && (!isFinite(syncMs) || pressMs > syncMs);
+              const syncEntity = states['sensor.ev9_last_updated_at'];
+              const dataEntity = states['sensor.ev9_data_last_updated_at'];
+              const syncMs = parseMs(syncEntity?.state) || parseMs(dataEntity?.state);
+              const syncUpdMs = Math.max(
+                parseMs(syncEntity?.last_updated) || 0,
+                parseMs(dataEntity?.last_updated) || 0
+              ) || NaN;
+              const pressMs = parseMs(S('button.ev9_force_refresh'));
+
+              const windowMs = 15000;
+              const ageMs = isFinite(pressMs) ? (Date.now() - pressMs) : Infinity;
+              const syncResolved = isFinite(pressMs) && (
+                (isFinite(syncMs) && syncMs >= pressMs) ||
+                (isFinite(syncUpdMs) && syncUpdMs > pressMs + 500)
+              );
+              const isSyncing = isFinite(pressMs) && ageMs > -60000 && ageMs < windowMs && !syncResolved;
 
               let syncAge = '—';
               let syncMins = NaN;
@@ -153,11 +170,11 @@ cards:
                 syncMins = Math.max(0, Math.round((Date.now() - syncMs) / 60000));
                 syncAge = syncMins < 1 ? 'now' : syncMins < 60 ? `${syncMins}m` : syncMins < 1440 ? `${Math.floor(syncMins / 60)}h` : `${Math.floor(syncMins / 1440)}d`;
               }
-              const stale = !isSyncing && (!isFinite(syncMins) || syncMins >= 30);
-              const ageColor = isSyncing ? '#38bdf8' : stale ? '#fbbf24' : '#e2e8f0';
-              const pillBg = isSyncing ? 'rgba(56,189,248,0.16)' : stale ? 'rgba(251,191,36,0.14)' : 'rgba(192,132,252,0.16)';
-              const pillBdr = isSyncing ? 'rgba(56,189,248,0.48)' : stale ? 'rgba(251,191,36,0.42)' : 'rgba(192,132,252,0.4)';
-              const iconCol = isSyncing ? '#38bdf8' : stale ? '#fbbf24' : '#c084fc';
+              const stale = !isFinite(syncMins) || syncMins >= 30;
+              const ageColor = stale ? '#fbbf24' : '#e2e8f0';
+              const pillBg = stale ? 'rgba(251,191,36,0.14)' : 'rgba(192,132,252,0.16)';
+              const pillBdr = stale ? 'rgba(251,191,36,0.42)' : 'rgba(192,132,252,0.4)';
+              const iconCol = stale ? '#fbbf24' : '#c084fc';
 
               const auxRaw = num('sensor.ev9_car_battery_level');
               const auxOk = isFinite(auxRaw) && auxRaw > 0;
@@ -166,15 +183,40 @@ cards:
                 ? `<span style="font-size:10px;font-weight:900;color:#fbbf24;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);padding:3px 8px;border-radius:999px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;">12V ${aux}%</span>`
                 : '';
 
+              const idleInner = `
+                ${auxPill || `<span style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:#a3b3c6;text-transform:uppercase;line-height:1;">SYNC</span>`}
+                <div style="display:inline-flex;align-items:center;gap:5px;background:${pillBg};border:1px solid ${pillBdr};padding:4px 10px;border-radius:999px;line-height:1;">
+                  <ha-icon icon="mdi:cloud-sync-outline" style="--mdc-icon-size:13px;color:${iconCol};display:flex;"></ha-icon>
+                  <span style="font-size:11px;font-weight:800;color:${ageColor};white-space:nowrap;font-variant-numeric:tabular-nums;">${syncAge}</span>
+                </div>`;
+
+              if (!isSyncing) {
+                return `
+                  <div style="display:flex;flex-direction:row;align-items:center;gap:8px;width:100%;justify-content:space-between;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+                    ${idleInner}
+                  </div>`;
+              }
+
+              const remSec = Math.max(1, Math.min(15, Math.ceil((windowMs - Math.max(0, ageMs)) / 1000)));
+              const k = String(Math.floor(pressMs / 1000)).slice(-6);
               return `
-                <div style="display:flex;flex-direction:row;align-items:center;gap:8px;width:100%;justify-content:space-between;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                  ${auxPill || `<span style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:${isSyncing ? '#38bdf8' : '#a3b3c6'};text-transform:uppercase;line-height:1;">${isSyncing ? 'SYNCING…' : 'SYNC'}</span>`}
-                  <div style="display:inline-flex;align-items:center;gap:5px;background:${pillBg};border:1px solid ${pillBdr};padding:4px 10px;border-radius:999px;line-height:1;">
-                    <ha-icon icon="${isSyncing ? 'mdi:sync' : 'mdi:cloud-sync-outline'}" style="--mdc-icon-size:13px;color:${iconCol};display:flex;${isSyncing ? 'animation:ev9Spin 1s linear infinite;' : ''}"></ha-icon>
-                    <span style="font-size:11px;font-weight:800;color:${ageColor};white-space:nowrap;font-variant-numeric:tabular-nums;">${isSyncing ? '…' : syncAge}</span>
+                <div style="position:relative;width:100%;display:flex;align-items:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+                  <div style="display:flex;flex-direction:row;align-items:center;gap:8px;width:100%;justify-content:space-between;opacity:0;animation:ev9Show_${k} 0.25s ease ${remSec}s forwards;">
+                    ${idleInner}
+                  </div>
+                  <div style="position:absolute;inset:0;display:flex;flex-direction:row;align-items:center;gap:8px;width:100%;justify-content:space-between;opacity:1;animation:ev9Hide_${k} 0.25s ease ${remSec}s forwards;pointer-events:none;">
+                    <span style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:#38bdf8;text-transform:uppercase;line-height:1;">SYNCING…</span>
+                    <div style="display:inline-flex;align-items:center;gap:5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);padding:4px 10px;border-radius:999px;line-height:1;">
+                      <ha-icon icon="mdi:sync" style="--mdc-icon-size:13px;color:#38bdf8;display:flex;animation:ev9Spin_${k} 1s linear ${remSec};"></ha-icon>
+                      <span style="font-size:11px;font-weight:800;color:#38bdf8;white-space:nowrap;">…</span>
+                    </div>
                   </div>
                 </div>
-                <style>@keyframes ev9Spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }</style>`;
+                <style>
+                  @keyframes ev9Spin_${k} { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+                  @keyframes ev9Hide_${k} { to { opacity:0; visibility:hidden; } }
+                  @keyframes ev9Show_${k} { to { opacity:1; } }
+                </style>`;
             ]]]
 
   # =========================================================================
