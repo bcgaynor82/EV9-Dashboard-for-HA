@@ -181,12 +181,17 @@ def main() -> int:
             try:
                 payload = http_get(raw_url)
             except urllib.error.HTTPError as e:
-                # Allow older branches (e.g. main on v1.14.3) that don't yet have dashboards/ or ev9_sync.py
+                # Allow older branches that don't yet have dashboards/ or ev9_sync.py
                 if e.code == 404 and (src.startswith("dashboards/") or src == "ev9_sync.py"):
                     continue
                 raise
             if kind == "ha_scripts_package":
                 payload = wrap_scripts_for_package(payload)
+            if src.startswith("dashboards/") and src.endswith("-dashboard.yaml"):
+                # Stamp branch@sha so HA YAML-mode Lovelace always sees a changed file & mtime
+                # and re-parses `!include ev9-phone.yaml` / `ev9-tablet.yaml` immediately.
+                txt = payload.decode("utf-8").replace("\r\n", "\n")
+                payload = f"# synced: {branch}@{sha[:7]}\n{txt}".encode("utf-8")
             validate_payload(src, payload, kind)
             staged.append((config_dir / rel_dest, payload, kind == "python", rel_dest))
 
@@ -194,6 +199,8 @@ def main() -> int:
         unchanged = []
         for dest, payload, is_exec, rel_dest in staged:
             changed = atomic_write(dest, payload, executable=is_exec)
+            if rel_dest.startswith("dashboards/") and rel_dest.endswith("-dashboard.yaml") and dest.exists():
+                os.utime(dest, None)
             (updated if changed else unchanged).append(rel_dest)
 
         stamp = {

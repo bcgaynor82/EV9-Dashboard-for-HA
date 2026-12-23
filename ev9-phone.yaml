@@ -663,7 +663,7 @@ cards:
                                 - color: "#cbd5e1"
                                 - white-space: nowrap
                             state:
-                              - value: on
+                              - value: "on"
                                 spin: true
                                 styles:
                                   card:
@@ -817,7 +817,7 @@ cards:
                                 - color: "#ffffff"
                                 - white-space: nowrap
                             state:
-                              - value: on
+                              - value: "on"
                                 name: Syncing…
                                 icon: mdi:sync
                                 spin: true
@@ -937,7 +937,7 @@ cards:
                               - color: "#ffffff"
                               - white-space: nowrap
                           state:
-                            - value: on
+                            - value: "on"
                               name: Charging On
                               icon: mdi:stop-circle-outline
                               tap_action:
@@ -997,7 +997,7 @@ cards:
                               - color: "#ffffff"
                               - white-space: nowrap
                           state:
-                            - value: on
+                            - value: "on"
                               name: Plugged In
                               icon: mdi:power-plug
                               styles:
@@ -2274,7 +2274,7 @@ cards:
                                     - color: "#ffffff"
                                     - white-space: nowrap
                                 state:
-                                  - value: on
+                                  - value: "on"
                                     name: Charging Active · Tap to Stop
                                     icon: mdi:stop-circle-outline
                                     tap_action:
@@ -2784,7 +2784,7 @@ cards:
                         - border-radius: 999px
                         - line-height: "1"
                     state:
-                      - value: on
+                      - value: "on"
                         label: Active · Cabin & charge auto-scheduled
                         styles:
                           card:
@@ -2885,7 +2885,7 @@ cards:
                               - font-weight: 800
                               - color: "#94a3b8"
                           state:
-                            - value: on
+                            - value: "on"
                               styles:
                                 card:
                                   - background: rgba(192, 132, 252, 0.22)
@@ -2919,7 +2919,7 @@ cards:
                               - font-weight: 800
                               - color: "#94a3b8"
                           state:
-                            - value: off
+                            - value: "off"
                               styles:
                                 card:
                                   - background: rgba(56, 189, 248, 0.20)
