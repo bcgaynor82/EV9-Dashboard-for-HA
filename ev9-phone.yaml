@@ -1,10 +1,7 @@
-# Version: v2.1.0 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit — Panoramic Studio Hero w/ Horizon Insight, Fixed Icon Geometry, Plush 2-Col Climate/Charging Bento, Aligned 60/40 Footer & Bespoke Midnight-Glass Sheets
+# Version: v2.1.1 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit (Lean Mobile Build) — Panoramic Studio Hero w/ Horizon Insight, Fixed Icon Geometry, Plush 2-Col Climate/Charging Bento, Aligned 60/40 Footer & Bespoke Midnight-Glass Sheets
 type: vertical-stack
 cards:
-  # =========================================================================
-  # 1. PANORAMIC STUDIO HERO STAGE (FRAMELESS HEADER + HORIZON INSIGHT BAR)
-  # =========================================================================
-  - type: custom:button-card
+  - type: "custom:button-card"
     entity: sensor.ev9_ev_battery_level
     triggers_update:
       - device_tracker.ev9_location
@@ -77,13 +74,10 @@ cards:
           - width: 100%
           - justify-self: stretch
     custom_fields:
-      # --- FRAMELESS FLOATING LEFT: EV9 WORDMARK + ZONE PILL (LOCATE MAP SHEET) ---
       hdr_l:
         card:
-          type: custom:button-card
+          type: "custom:button-card"
           entity: device_tracker.ev9_location
-          triggers_update:
-            - device_tracker.ev9_location
           show_name: false
           show_icon: false
           tap_action:
@@ -101,18 +95,12 @@ cards:
                     - type: map
                       dark_mode: true
                       default_zoom: 16
-                      aspect_ratio: "4:5"
+                      aspect_ratio: "4:3"
                       entities:
                         - entity: device_tracker.ev9_location
                       card_mod:
-                        style: |
-                          ha-card {
-                            border-radius: 20px;
-                            border: 1px solid rgba(255, 255, 255, 0.10);
-                            overflow: hidden;
-                            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-                          }
-                    - type: custom:button-card
+                        style: "ha-card { border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); overflow: hidden; }"
+                    - type: "custom:button-card"
                       entity: device_tracker.ev9_location
                       show_name: false
                       show_icon: false
@@ -139,24 +127,20 @@ cards:
                             const loc = states['device_tracker.ev9_location'];
                             const raw = (loc?.state || '').trim();
                             const attr = loc?.attributes || {};
-                            const offline = !loc || ['unavailable', 'unknown', ''].includes(raw.toLowerCase());
-                            const zone = offline ? 'Location Offline' : (raw.toLowerCase() === 'home' ? 'Parked at Home' : raw.toLowerCase() === 'not_home' ? 'Away' : raw.replace(/\b\w/g, c => c.toUpperCase()));
+                            const off = !loc || ['unavailable','unknown',''].includes(raw.toLowerCase());
+                            const zone = off ? 'Location Offline' : (raw.toLowerCase() === 'home' ? 'Parked at Home' : raw.toLowerCase() === 'not_home' ? 'Away' : raw.replace(/\b\w/g, c => c.toUpperCase()));
                             const addr = attr.address ? String(attr.address) : (attr.city && attr.state ? `${attr.city}, ${attr.state}` : (isFinite(Number(attr.latitude)) ? `${Number(attr.latitude).toFixed(4)}, ${Number(attr.longitude).toFixed(4)}` : 'GPS telemetry active'));
-                            const locked = states['lock.ev9_door_lock']?.state === 'locked';
-                            return `
-                              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                                <div style="min-width:0;">
-                                  <div style="font-size:13.5px;font-weight:800;color:#ffffff;">${zone}</div>
-                                  <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${addr}</div>
-                                </div>
-                                <span style="display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;color:${locked ? '#22c55e' : '#fbbf24'};background:${locked ? 'rgba(34,197,94,0.14)' : 'rgba(251,191,36,0.16)'};border:1px solid ${locked ? 'rgba(34,197,94,0.38)' : 'rgba(251,191,36,0.45)'};padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">${locked ? 'SECURED' : 'UNLOCKED'}</span>
-                              </div>`;
+                            const lk = states['lock.ev9_door_lock']?.state === 'locked';
+                            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;"><div style="min-width:0;"><div style="font-size:13.5px;font-weight:800;color:#fff;">${zone}</div><div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${addr}</div></div><span style="font-size:9.5px;font-weight:800;color:${lk ? '#22c55e' : '#fbbf24'};background:${lk ? 'rgba(34,197,94,0.14)' : 'rgba(251,191,36,0.16)'};border:1px solid ${lk ? 'rgba(34,197,94,0.38)' : 'rgba(251,191,36,0.45)'};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${lk ? 'SECURED' : 'UNLOCKED'}</span></div>`;
                           ]]]
+                      triggers_update:
+                        - device_tracker.ev9_location
+                        - lock.ev9_door_lock
                     - type: grid
                       columns: 2
                       square: false
                       cards:
-                        - type: custom:button-card
+                        - type: "custom:button-card"
                           entity: button.ev9_start_hazard_lights
                           show_name: false
                           show_icon: false
@@ -188,14 +172,8 @@ cards:
                                 - justify-content: center
                           custom_fields:
                             c: |
-                              [[[
-                                return `
-                                  <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                                    <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:#38bdf8;display:flex;flex-shrink:0;"></ha-icon>
-                                    <span style="font-size:12.5px;font-weight:800;color:#ffffff;line-height:1;">Flash Lights</span>
-                                  </div>`;
-                              ]]]
-                        - type: custom:button-card
+                              [[[ return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:#38bdf8;display:flex;flex-shrink:0;"></ha-icon><span style="font-size:12.5px;font-weight:800;color:#fff;line-height:1;">Flash Lights</span></div>`; ]]]
+                        - type: "custom:button-card"
                           entity: button.ev9_start_horn_and_lights
                           show_name: false
                           show_icon: false
@@ -229,13 +207,7 @@ cards:
                                 - justify-content: center
                           custom_fields:
                             c: |
-                              [[[
-                                return `
-                                  <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                                    <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:#fbbf24;display:flex;flex-shrink:0;"></ha-icon>
-                                    <span style="font-size:12.5px;font-weight:800;color:#ffffff;line-height:1;">Horn &amp; Lights</span>
-                                  </div>`;
-                              ]]]
+                              [[[ return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:#fbbf24;display:flex;flex-shrink:0;"></ha-icon><span style="font-size:12.5px;font-weight:800;color:#fff;line-height:1;">Horn &amp; Lights</span></div>`; ]]]
           styles:
             card:
               - background: transparent
@@ -255,63 +227,30 @@ cards:
           custom_fields:
             z: |
               [[[
-                const locEntity = states['device_tracker.ev9_location'];
-                const rawLoc = (locEntity?.state || '').trim();
-                const locLower = rawLoc.toLowerCase();
-                const attr = locEntity?.attributes || {};
-                const offline = !locEntity || ['unavailable', 'unknown', ''].includes(locLower);
-                let zoneLabel = offline ? 'Offline' : 'Away';
-                let zoneColor = offline ? '#f43f5e' : '#a3b3c6';
-                let zoneBg = offline ? 'rgba(244, 63, 94, 0.16)' : 'rgba(148, 163, 184, 0.12)';
-                let zoneBorder = offline ? 'rgba(244, 63, 94, 0.42)' : 'rgba(148, 163, 184, 0.28)';
-
-                if (!offline && !['not_home', 'away', 'none'].includes(locLower)) {
-                  zoneLabel = rawLoc.replace(/\b\w/g, ch => ch.toUpperCase());
-                  if (locLower === 'home') {
-                    zoneLabel = 'Home';
-                    zoneColor = '#7dd3fc';
-                    zoneBg = 'rgba(56, 189, 248, 0.14)';
-                    zoneBorder = 'rgba(56, 189, 248, 0.34)';
-                  } else if (['work', 'office'].includes(locLower)) {
-                    zoneColor = '#c084fc';
-                    zoneBg = 'rgba(192, 132, 252, 0.14)';
-                    zoneBorder = 'rgba(192, 132, 252, 0.38)';
-                  } else {
-                    zoneColor = '#fbbf24';
-                    zoneBg = 'rgba(251, 191, 36, 0.14)';
-                    zoneBorder = 'rgba(251, 191, 36, 0.38)';
-                  }
-                } else if (!offline) {
+                const le = states['device_tracker.ev9_location'];
+                const raw = (le?.state || '').trim();
+                const low = raw.toLowerCase();
+                const attr = le?.attributes || {};
+                const off = !le || ['unavailable','unknown',''].includes(low);
+                let lbl = off ? 'Offline' : 'Away', col = off ? '#f43f5e' : '#a3b3c6', bg = off ? 'rgba(244,63,94,0.16)' : 'rgba(148,163,184,0.12)', bdr = off ? 'rgba(244,63,94,0.42)' : 'rgba(148,163,184,0.28)';
+                if (!off && !['not_home','away','none'].includes(low)) {
+                  lbl = raw.replace(/\b\w/g, c => c.toUpperCase());
+                  if (low === 'home') { lbl = 'Home'; col = '#7dd3fc'; bg = 'rgba(56,189,248,0.14)'; bdr = 'rgba(56,189,248,0.34)'; }
+                  else if (['work','office'].includes(low)) { col = '#c084fc'; bg = 'rgba(192,132,252,0.14)'; bdr = 'rgba(192,132,252,0.38)'; }
+                  else { col = '#fbbf24'; bg = 'rgba(251,191,36,0.14)'; bdr = 'rgba(251,191,36,0.38)'; }
+                } else if (!off) {
                   const city = (attr.city || attr.locality || attr.town || attr.suburb || '').trim();
                   const st = (attr.state || attr.region || attr.state_code || '').trim();
-                  if (city && st) zoneLabel = `${city}, ${st}`;
-                  else if (city) zoneLabel = city;
-                  else if (attr.address) zoneLabel = String(attr.address).split(',')[0].trim();
+                  if (city && st) lbl = `${city}, ${st}`;
+                  else if (city) lbl = city;
+                  else if (attr.address) lbl = String(attr.address).split(',')[0].trim();
                 }
-
-                return `
-                  <div style="display:inline-flex;align-items:center;gap:8px;max-width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <span style="font-size:16px;font-weight:900;letter-spacing:0.06em;color:#ffffff;line-height:1;white-space:nowrap;">EV9</span>
-                    <div style="display:inline-flex;align-items:center;gap:5px;background:${zoneBg};border:1px solid ${zoneBorder};color:${zoneColor};font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;max-width:155px;overflow:hidden;text-overflow:ellipsis;">
-                      <span style="width:6px;height:6px;border-radius:999px;background:${zoneColor};flex-shrink:0;box-shadow:0 0 6px ${zoneColor}aa;"></span>
-                      <span style="overflow:hidden;text-overflow:ellipsis;">${zoneLabel}</span>
-                    </div>
-                  </div>`;
+                return `<div style="display:inline-flex;align-items:center;gap:8px;max-width:100%;"><span style="font-size:16px;font-weight:900;letter-spacing:0.06em;color:#fff;line-height:1;">EV9</span><div style="display:inline-flex;align-items:center;gap:5px;background:${bg};border:1px solid ${bdr};color:${col};font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;max-width:155px;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:999px;background:${col};flex-shrink:0;box-shadow:0 0 6px ${col}aa;"></span><span style="overflow:hidden;text-overflow:ellipsis;">${lbl}</span></div></div>`;
               ]]]
-
-      # --- FRAMELESS FLOATING RIGHT: SELF-RESOLVING 15S SYNC GHOST CHIP ---
       hdr_r:
         card:
-          type: custom:button-card
+          type: "custom:button-card"
           entity: button.ev9_force_refresh
-          triggers_update:
-            - button.ev9_force_refresh
-            - sensor.ev9_last_updated_at
-            - sensor.ev9_data_last_updated_at
-            - sensor.ev9_ev_battery_level
-            - sensor.ev9_ev_range
-            - sensor.ev9_car_battery_level
-            - sensor.time
           show_name: false
           show_icon: false
           tap_action:
@@ -340,112 +279,32 @@ cards:
             r: |
               [[[
                 const S = e => states[e]?.state;
-                const num = e => Number(S(e));
-                const parseMs = v => {
-                  if (!v || ['unavailable', 'unknown', ''].includes(String(v).toLowerCase())) return NaN;
-                  const t = new Date(v).getTime();
-                  return isNaN(t) ? NaN : t;
-                };
-
-                const syncEntity = states['sensor.ev9_last_updated_at'];
-                const dataEntity = states['sensor.ev9_data_last_updated_at'];
-                const syncMs = parseMs(syncEntity?.state) || parseMs(dataEntity?.state);
-                const syncUpdMs = Math.max(
-                  parseMs(syncEntity?.last_updated) || 0,
-                  parseMs(dataEntity?.last_updated) || 0
-                ) || NaN;
-                const pressMs = parseMs(S('button.ev9_force_refresh'));
-
-                const windowMs = 15000;
-                const ageMs = isFinite(pressMs) ? (Date.now() - pressMs) : Infinity;
-                const syncResolved = isFinite(pressMs) && (
-                  (isFinite(syncMs) && syncMs >= pressMs) ||
-                  (isFinite(syncUpdMs) && syncUpdMs > pressMs + 500)
-                );
-                const isSyncing = isFinite(pressMs) && ageMs > -60000 && ageMs < windowMs && !syncResolved;
-
-                let syncAge = '—';
-                let syncMins = NaN;
-                if (isFinite(syncMs)) {
-                  syncMins = Math.max(0, Math.round((Date.now() - syncMs) / 60000));
-                  syncAge = syncMins < 1 ? 'now' : syncMins < 60 ? `${syncMins}m` : syncMins < 1440 ? `${Math.floor(syncMins / 60)}h` : `${Math.floor(syncMins / 1440)}d`;
+                const pMs = v => { if (!v || ['unavailable','unknown',''].includes(String(v).toLowerCase())) return NaN; const t = new Date(v).getTime(); return isNaN(t) ? NaN : t; };
+                const se = states['sensor.ev9_last_updated_at'], de = states['sensor.ev9_data_last_updated_at'];
+                const sMs = pMs(se?.state) || pMs(de?.state);
+                const uMs = Math.max(pMs(se?.last_updated) || 0, pMs(de?.last_updated) || 0) || NaN;
+                const bMs = pMs(S('button.ev9_force_refresh'));
+                const win = 15000, age = isFinite(bMs) ? (Date.now() - bMs) : Infinity;
+                const done = isFinite(bMs) && ((isFinite(sMs) && sMs >= bMs) || (isFinite(uMs) && uMs > bMs + 500));
+                const syncing = isFinite(bMs) && age > -60000 && age < win && !done;
+                let sAge = '—', sMin = NaN;
+                if (isFinite(sMs)) {
+                  sMin = Math.max(0, Math.round((Date.now() - sMs) / 60000));
+                  sAge = sMin < 1 ? 'now' : sMin < 60 ? `${sMin}m` : sMin < 1440 ? `${Math.floor(sMin/60)}h` : `${Math.floor(sMin/1440)}d`;
                 }
-                const stale = !isFinite(syncMins) || syncMins >= 30;
-                const ageColor = stale ? '#fbbf24' : '#cbd5e1';
-                const pillBg = stale ? 'rgba(251,191,36,0.14)' : 'rgba(255,255,255,0.06)';
-                const pillBdr = stale ? 'rgba(251,191,36,0.42)' : 'rgba(255,255,255,0.11)';
-                const iconCol = stale ? '#fbbf24' : '#c084fc';
-
-                const auxRaw = num('sensor.ev9_car_battery_level');
-                const auxOk = isFinite(auxRaw) && auxRaw > 0;
-                const aux = auxOk ? Math.round(auxRaw) : NaN;
-                const auxPill = auxOk && aux < 65
-                  ? `<span style="font-size:10px;font-weight:900;color:#fbbf24;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);padding:4px 8px;border-radius:999px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;">12V ${aux}%</span>`
-                  : '';
-
-                const idleChip = `
-                  <div style="display:inline-flex;align-items:center;gap:6px;">
-                    ${auxPill}
-                    <div style="display:inline-flex;align-items:center;gap:5px;background:${pillBg};border:1px solid ${pillBdr};padding:4.5px 10px;border-radius:999px;line-height:1;">
-                      <ha-icon icon="mdi:cloud-sync-outline" style="--mdc-icon-size:13px;width:13px;height:13px;color:${iconCol};display:flex;flex-shrink:0;"></ha-icon>
-                      <span style="font-size:11px;font-weight:800;color:${ageColor};white-space:nowrap;font-variant-numeric:tabular-nums;">${syncAge}</span>
-                    </div>
-                  </div>`;
-
-                if (!isSyncing) {
-                  return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">${idleChip}</div>`;
-                }
-
-                const remSec = Math.max(1, Math.min(15, Math.ceil((windowMs - Math.max(0, ageMs)) / 1000)));
-                const k = String(Math.floor(pressMs / 1000)).slice(-6);
-                return `
-                  <div style="position:relative;display:inline-flex;align-items:center;justify-content:flex-end;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <div style="opacity:0;animation:ev9ShowS_${k} 0.25s ease ${remSec}s forwards;">
-                      ${idleChip}
-                    </div>
-                    <div style="position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);padding:4.5px 10px;border-radius:999px;line-height:1;opacity:1;animation:ev9HideS_${k} 0.25s ease ${remSec}s forwards;pointer-events:none;white-space:nowrap;">
-                      <ha-icon icon="mdi:sync" style="--mdc-icon-size:13px;width:13px;height:13px;color:#38bdf8;display:flex;flex-shrink:0;animation:ev9SpinS_${k} 1s linear ${remSec};"></ha-icon>
-                      <span style="font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.04em;">SYNCING…</span>
-                    </div>
-                  </div>
-                  <style>
-                    @keyframes ev9SpinS_${k} { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
-                    @keyframes ev9HideS_${k} { to { opacity:0; visibility:hidden; } }
-                    @keyframes ev9ShowS_${k} { to { opacity:1; } }
-                  </style>`;
+                const stale = !isFinite(sMin) || sMin >= 30;
+                const auxRaw = Number(S('sensor.ev9_car_battery_level'));
+                const auxPill = isFinite(auxRaw) && auxRaw > 0 && auxRaw < 65 ? `<span style="font-size:10px;font-weight:900;color:#fbbf24;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);padding:4px 8px;border-radius:999px;line-height:1;font-variant-numeric:tabular-nums;">12V ${Math.round(auxRaw)}%</span>` : '';
+                const idle = `<div style="display:inline-flex;align-items:center;gap:6px;">${auxPill}<div style="display:inline-flex;align-items:center;gap:5px;background:${stale ? 'rgba(251,191,36,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${stale ? 'rgba(251,191,36,0.42)' : 'rgba(255,255,255,0.11)'};padding:4.5px 10px;border-radius:999px;line-height:1;"><ha-icon icon="mdi:cloud-sync-outline" style="--mdc-icon-size:13px;width:13px;height:13px;color:${stale ? '#fbbf24' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11px;font-weight:800;color:${stale ? '#fbbf24' : '#cbd5e1'};font-variant-numeric:tabular-nums;">${sAge}</span></div></div>`;
+                if (!syncing) return idle;
+                const rem = Math.max(1, Math.min(15, Math.ceil((win - Math.max(0, age)) / 1000)));
+                const k = String(Math.floor(bMs / 1000)).slice(-6);
+                return `<div style="position:relative;display:inline-flex;align-items:center;justify-content:flex-end;"><div style="opacity:0;animation:ev9Sh_${k} 0.25s ease ${rem}s forwards;">${idle}</div><div style="position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);padding:4.5px 10px;border-radius:999px;line-height:1;opacity:1;animation:ev9Hi_${k} 0.25s ease ${rem}s forwards;pointer-events:none;white-space:nowrap;"><ha-icon icon="mdi:sync" style="--mdc-icon-size:13px;width:13px;height:13px;color:#38bdf8;display:flex;flex-shrink:0;animation:ev9Sp_${k} 1s linear ${rem};"></ha-icon><span style="font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.04em;">SYNCING…</span></div></div><style>@keyframes ev9Sp_${k}{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes ev9Hi_${k}{to{opacity:0;visibility:hidden}}@keyframes ev9Sh_${k}{to{opacity:1}}</style>`;
               ]]]
-
-      # --- MAIN HERO STAGE: EV9 SILHOUETTE, PINS, CABLE & EDITORIAL HORIZON GAUGE ---
       stage:
         card:
-          type: custom:button-card
+          type: "custom:button-card"
           entity: sensor.ev9_ev_battery_level
-          triggers_update:
-            - sensor.ev9_ev_battery_level
-            - sensor.ev9_ev_range
-            - binary_sensor.ev9_ev_battery_charge
-            - binary_sensor.ev9_ev_battery_plug
-            - sensor.ev9_ev_charging_power
-            - sensor.ev9_ev_battery_charge_remaining_time
-            - sensor.ev9_charging_time_left
-            - sensor.ev9_ev_time_to_full_charge
-            - sensor.ev9_car_battery_level
-            - number.ev9_ac_charging_limit
-            - number.ev9_dc_charging_limit
-            - lock.ev9_door_lock
-            - lock.ev9_charge_port
-            - switch.ev9_climate
-            - climate.ev9_climate_control
-            - sensor.ev9_energy_to_limit
-            - sensor.ev9_cost_to_limit
-            - binary_sensor.ev9_front_left_door
-            - binary_sensor.ev9_front_right_door
-            - binary_sensor.ev9_back_left_door
-            - binary_sensor.ev9_back_right_door
-            - binary_sensor.ev9_hood
-            - binary_sensor.ev9_trunk
-            - binary_sensor.ev9_sunroof
-            - binary_sensor.ev9_tire_pressure_all
           show_name: false
           show_icon: false
           tap_action:
@@ -464,7 +323,7 @@ cards:
                       columns: 2
                       square: false
                       cards:
-                        - type: custom:button-card
+                        - type: "custom:button-card"
                           entity: lock.ev9_door_lock
                           show_name: false
                           show_icon: false
@@ -481,7 +340,6 @@ cards:
                               - border-radius: 999px
                               - height: 42px
                               - padding: 0 14px
-                              - box-sizing: border-box
                               - cursor: pointer
                             grid:
                               - grid-template-areas: '"c"'
@@ -497,15 +355,8 @@ cards:
                                 - justify-content: center
                           custom_fields:
                             c: |
-                              [[[
-                                const active = states['lock.ev9_door_lock']?.state === 'locked';
-                                return `
-                                  <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                                    <ha-icon icon="mdi:lock" style="--mdc-icon-size:17px;width:17px;height:17px;color:${active ? '#34d399' : '#a3b3c6'};display:flex;flex-shrink:0;"></ha-icon>
-                                    <span style="font-size:12.5px;font-weight:800;color:#ffffff;line-height:1;">Lock Doors</span>
-                                  </div>`;
-                              ]]]
-                        - type: custom:button-card
+                              [[[ const a = states['lock.ev9_door_lock']?.state === 'locked'; return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><ha-icon icon="mdi:lock" style="--mdc-icon-size:17px;width:17px;height:17px;color:${a ? '#34d399' : '#a3b3c6'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:12.5px;font-weight:800;color:#fff;line-height:1;">Lock Doors</span></div>`; ]]]
+                        - type: "custom:button-card"
                           entity: lock.ev9_door_lock
                           show_name: false
                           show_icon: false
@@ -524,7 +375,6 @@ cards:
                               - border-radius: 999px
                               - height: 42px
                               - padding: 0 14px
-                              - box-sizing: border-box
                               - cursor: pointer
                             grid:
                               - grid-template-areas: '"c"'
@@ -540,16 +390,44 @@ cards:
                                 - justify-content: center
                           custom_fields:
                             c: |
-                              [[[
-                                const active = states['lock.ev9_door_lock']?.state !== 'locked';
-                                return `
-                                  <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                                    <ha-icon icon="mdi:lock-open-variant" style="--mdc-icon-size:17px;width:17px;height:17px;color:${active ? '#fbbf24' : '#a3b3c6'};display:flex;flex-shrink:0;"></ha-icon>
-                                    <span style="font-size:12.5px;font-weight:800;color:#ffffff;line-height:1;">Unlock Doors</span>
-                                  </div>`;
-                              ]]]
-                    - type: custom:button-card
+                              [[[ const a = states['lock.ev9_door_lock']?.state !== 'locked'; return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><ha-icon icon="mdi:lock-open-variant" style="--mdc-icon-size:17px;width:17px;height:17px;color:${a ? '#fbbf24' : '#a3b3c6'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:12.5px;font-weight:800;color:#fff;line-height:1;">Unlock Doors</span></div>`; ]]]
+                    - type: "custom:button-card"
                       entity: sensor.ev9_ev_battery_level
+                      show_name: false
+                      show_icon: false
+                      tap_action:
+                        action: none
+                      styles:
+                        card:
+                          - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                          - border: "1px solid rgba(255, 255, 255, 0.09)"
+                          - border-radius: 18px
+                          - padding: 14px 16px
+                          - text-align: left
+                        grid:
+                          - grid-template-areas: '"c"'
+                          - grid-template-columns: 1fr
+                          - width: 100%
+                        custom_fields:
+                          c:
+                            - width: 100%
+                            - justify-self: stretch
+                      custom_fields:
+                        c: |
+                          [[[
+                            const num = e => Number(states[e]?.state);
+                            const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
+                            const okS = isFinite(socR) && socR > 0, okR = isFinite(rngR) && rngR >= 0;
+                            const soc = okS ? Math.min(100, Math.max(1, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
+                            const dc = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' && isFinite(num('sensor.ev9_ev_charging_power')) && num('sensor.ev9_ev_charging_power') > 25;
+                            const lR = num(dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
+                            const lim = Math.min(100, Math.max(10, isFinite(lR) ? Math.round(lR) : 80));
+                            const fullMi = (okS && okR) ? Math.max(rng, Math.round(rng * (100 / soc))) : NaN;
+                            const capMi = isFinite(fullMi) ? Math.round(fullMi * (lim / 100)) : NaN;
+                            const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
+                            const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Needed to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}</span></div>` : '';
+                            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">RANGE &amp; LIMIT PROJECTIONS</span><span style="font-size:9.5px;font-weight:800;color:#22c55e;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.4);padding:3px 9px;border-radius:999px;line-height:1;">CAP ${lim}%</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-variant-numeric:tabular-nums;"><div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:13px;padding:10px;text-align:center;"><div style="font-size:9px;font-weight:800;color:#94a3b8;">TARGET (${lim}%)</div><div style="font-size:19px;font-weight:900;color:#22c55e;margin-top:3px;">${isFinite(capMi) ? capMi : '—'} <span style="font-size:11px;font-weight:600;color:#94a3b8;">mi</span></div></div><div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:13px;padding:10px;text-align:center;"><div style="font-size:9px;font-weight:800;color:#94a3b8;">FULL CAPACITY</div><div style="font-size:19px;font-weight:900;color:#fff;margin-top:3px;">${isFinite(fullMi) ? fullMi : '—'} <span style="font-size:11px;font-weight:600;color:#94a3b8;">mi</span></div></div></div>${ftr}</div>`;
+                          ]]]
                       triggers_update:
                         - sensor.ev9_ev_battery_level
                         - sensor.ev9_ev_range
@@ -559,6 +437,8 @@ cards:
                         - number.ev9_dc_charging_limit
                         - sensor.ev9_energy_to_limit
                         - sensor.ev9_cost_to_limit
+                    - type: "custom:button-card"
+                      entity: sensor.ev9_ev_battery_level
                       show_name: false
                       show_icon: false
                       tap_action:
@@ -569,8 +449,6 @@ cards:
                           - border: "1px solid rgba(255, 255, 255, 0.09)"
                           - border-radius: 18px
                           - padding: 14px 16px
-                          - box-sizing: border-box
-                          - overflow: hidden
                           - text-align: left
                         grid:
                           - grid-template-areas: '"c"'
@@ -580,52 +458,24 @@ cards:
                           c:
                             - width: 100%
                             - justify-self: stretch
-                            - box-sizing: border-box
                       custom_fields:
                         c: |
                           [[[
-                            const S = e => states[e]?.state;
-                            const num = e => Number(S(e));
-                            const on = e => S(e) === 'on';
-                            const socRaw = num('sensor.ev9_ev_battery_level');
-                            const rngRaw = num('sensor.ev9_ev_range');
-                            const hasSoc = isFinite(socRaw) && socRaw > 0;
-                            const hasRng = isFinite(rngRaw) && rngRaw >= 0;
-                            const soc = hasSoc ? Math.min(100, Math.max(1, Math.round(socRaw))) : NaN;
-                            const rng = hasRng ? Math.max(0, Math.round(rngRaw)) : NaN;
-                            const chg = on('binary_sensor.ev9_ev_battery_charge');
-                            const kw = num('sensor.ev9_ev_charging_power');
-                            const dc = chg && isFinite(kw) && kw > 25;
-                            const limRaw = num(dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
-                            const lim = Math.min(100, Math.max(10, isFinite(limRaw) ? Math.round(limRaw) : 80));
-                            const fullMi = (hasSoc && hasRng) ? Math.max(rng, Math.round(rng * (100 / soc))) : NaN;
-                            const capMi = isFinite(fullMi) ? Math.round(fullMi * (lim / 100)) : NaN;
-                            const eToLim = num('sensor.ev9_energy_to_limit');
-                            const cToLim = num('sensor.ev9_cost_to_limit');
-                            const toLimFooter = (isFinite(eToLim) && eToLim > 0)
-                              ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Needed to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eToLim.toFixed(1)} kWh${isFinite(cToLim) ? ' · $' + cToLim.toFixed(2) : ''}</span></div>`
-                              : '';
-                            return `
-                              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;width:100%;text-align:left;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-                                  <span style="font-size:10px;font-weight:900;letter-spacing:0.10em;text-transform:uppercase;color:#38bdf8;">RANGE &amp; LIMIT PROJECTIONS</span>
-                                  <span style="font-size:9.5px;font-weight:800;color:#22c55e;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.4);padding:3px 9px;border-radius:999px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;">CAP ${lim}%</span>
-                                </div>
-                                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
-                                  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:13px;padding:10px 12px;box-sizing:border-box;min-width:0;text-align:center;">
-                                    <div style="font-size:9px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#94a3b8;">TARGET (${lim}%)</div>
-                                    <div style="font-size:19px;font-weight:900;color:#22c55e;margin-top:3px;font-variant-numeric:tabular-nums;">${isFinite(capMi) ? capMi : '—'} <span style="font-size:11px;font-weight:600;color:#94a3b8;">mi</span></div>
-                                  </div>
-                                  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:13px;padding:10px 12px;box-sizing:border-box;min-width:0;text-align:center;">
-                                    <div style="font-size:9px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#94a3b8;">FULL CAPACITY</div>
-                                    <div style="font-size:19px;font-weight:900;color:#ffffff;margin-top:3px;font-variant-numeric:tabular-nums;">${isFinite(fullMi) ? fullMi : '—'} <span style="font-size:11px;font-weight:600;color:#94a3b8;">mi</span></div>
-                                  </div>
-                                </div>
-                                ${toLimFooter}
-                              </div>`;
+                            const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state);
+                            const ago = s => { const d = new Date(s); if (isNaN(d)) return '—'; const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); return m < 1 ? 'Just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m/60) + 'h ago' : Math.floor(m/1440) + 'd ago'; };
+                            const tile = (cap, val, sub, acc, warn, pill) => { const c = warn ? '#f43f5e' : acc; const sh = pill ? `<div style="display:inline-flex;font-size:8.5px;font-weight:800;color:${c};background:${c}22;border:1px solid ${c}55;padding:2.5px 7px;border-radius:999px;line-height:1;margin-top:5px;">${sub.toUpperCase()}</div>` : `<div style="font-size:9px;font-weight:600;color:#94a3b8;margin-top:3px;">${sub}</div>`; return `<div style="background:rgba(255,255,255,0.03);border:1px solid ${warn ? 'rgba(244,63,94,0.45)' : 'rgba(255,255,255,0.07)'};border-radius:13px;padding:9px 6px;text-align:center;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:14.5px;font-weight:900;color:${c};margin-top:3px;font-variant-numeric:tabular-nums;">${val}</div>${sh}</div>`; };
+                            const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
+                            const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' mi' : '—';
+                            const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level')), aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
+                            const hasSoh = ok('sensor.ev9_ev_state_of_health_battery') && isFinite(n('sensor.ev9_ev_state_of_health_battery'));
+                            const pLk = S('lock.ev9_charge_port')?.state === 'locked';
+                            const t3 = hasSoh ? tile('PACK SOH', Math.round(n('sensor.ev9_ev_state_of_health_battery')) + '%', 'Battery Health', '#38bdf8', false, false) : tile('NACS PORT', ok('lock.ev9_charge_port') ? (pLk ? 'Locked' : 'Open') : '—', ok('lock.ev9_charge_port') ? (pLk ? 'Secured' : 'Unlocked') : 'Port Status', pLk ? '#22c55e' : '#fbbf24', false, ok('lock.ev9_charge_port'));
+                            const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' mi' : S('sensor.ev9_next_service').state) : '—';
+                            const sync = ok('sensor.ev9_last_updated_at') ? ago(S('sensor.ev9_last_updated_at').state) : 'Offline';
+                            const warn = (dtcOk && dtc > 0) || (auxOk && aux < 65);
+                            const bdg = `<span style="font-size:9.5px;font-weight:800;color:${warn ? '#fbbf24' : '#22c55e'};background:${warn ? 'rgba(251,191,36,0.16)' : 'rgba(34,197,94,0.14)'};border:1px solid ${warn ? 'rgba(251,191,36,0.45)' : 'rgba(34,197,94,0.4)'};padding:3px 9px;border-radius:999px;line-height:1;">${warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
+                            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">VEHICLE VITALS</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">${tile('ODOMETER', odo, 'Cumulative', '#fff', false, false)}${tile('12V AUX', auxOk ? aux + '%' : '—', !auxOk ? 'Offline' : aux < 65 ? 'Check' : 'Nominal', !auxOk ? '#94a3b8' : aux < 65 ? '#fbbf24' : '#22c55e', auxOk && aux < 55, true)}${t3}${tile('SERVICE', svc, 'Upcoming', '#fff', false, false)}${tile('DTC CODES', dtcOk ? String(dtc) : '—', !dtcOk ? 'N/A' : dtc > 0 ? 'Fault' : 'Clear', !dtcOk ? '#94a3b8' : dtc > 0 ? '#f43f5e' : '#22c55e', dtcOk && dtc > 0, true)}${tile('SYNC', sync, 'Telemetry', '#c084fc', false, false)}</div></div>`;
                           ]]]
-                    - type: custom:button-card
-                      entity: sensor.ev9_ev_battery_level
                       triggers_update:
                         - sensor.ev9_odometer
                         - sensor.ev9_car_battery_level
@@ -634,7 +484,8 @@ cards:
                         - sensor.ev9_next_service
                         - sensor.ev9_dtc_count
                         - sensor.ev9_last_updated_at
-                        - sensor.time
+                    - type: "custom:button-card"
+                      entity: lock.ev9_door_lock
                       show_name: false
                       show_icon: false
                       tap_action:
@@ -645,8 +496,6 @@ cards:
                           - border: "1px solid rgba(255, 255, 255, 0.09)"
                           - border-radius: 18px
                           - padding: 14px 16px
-                          - box-sizing: border-box
-                          - overflow: hidden
                           - text-align: left
                         grid:
                           - grid-template-areas: '"c"'
@@ -656,57 +505,16 @@ cards:
                           c:
                             - width: 100%
                             - justify-self: stretch
-                            - box-sizing: border-box
                       custom_fields:
                         c: |
                           [[[
-                            const S = e => states[e];
-                            const ok = e => S(e) && !['unavailable', 'unknown', ''].includes(String(S(e).state).toLowerCase());
-                            const n = e => Number(S(e)?.state);
-                            const ago = s => {
-                              const d = new Date(s);
-                              if (isNaN(d)) return '—';
-                              const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
-                              if (m < 1) return 'Just now';
-                              if (m < 60) return m + 'm ago';
-                              if (m < 1440) return Math.floor(m / 60) + 'h ago';
-                              return Math.floor(m / 1440) + 'd ago';
-                            };
-                            const tile = (cap, val, sub, accent, warn, pillSub) => {
-                              const bdr = warn ? 'rgba(244,63,94,0.45)' : 'rgba(255,255,255,0.07)';
-                              const col = warn ? '#f43f5e' : accent;
-                              const subHtml = pillSub
-                                ? '<div style="display:inline-flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;color:' + col + ';background:' + col + '22;border:1px solid ' + col + '55;padding:2.5px 7px;border-radius:999px;line-height:1;margin-top:5px;letter-spacing:0.04em;">' + sub.toUpperCase() + '</div>'
-                                : '<div style="font-size:9px;font-weight:600;color:#94a3b8;margin-top:3px;">' + sub + '</div>';
-                              return '<div style="background:rgba(255,255,255,0.03);border:1px solid ' + bdr + ';border-radius:13px;padding:9px 6px;box-sizing:border-box;min-width:0;text-align:center;"><div style="font-size:8.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#94a3b8;">' + cap + '</div><div style="font-size:14.5px;font-weight:900;color:' + col + ';margin-top:3px;line-height:1.15;font-variant-numeric:tabular-nums;">' + val + '</div>' + subHtml + '</div>';
-                            };
-                            const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count'));
-                            const dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
-                            const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' mi' : '—';
-                            const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level'));
-                            const aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
-                            const hasSoh = ok('sensor.ev9_ev_state_of_health_battery') && isFinite(n('sensor.ev9_ev_state_of_health_battery'));
-                            const portState = S('lock.ev9_charge_port')?.state;
-                            const portLocked = portState === 'locked';
-                            const thirdTile = hasSoh
-                              ? tile('PACK SOH', Math.round(n('sensor.ev9_ev_state_of_health_battery')) + '%', 'Battery Health', '#38bdf8', false, false)
-                              : tile('NACS PORT', ok('lock.ev9_charge_port') ? (portLocked ? 'Locked' : 'Open') : '—', ok('lock.ev9_charge_port') ? (portLocked ? 'Secured' : 'Unlocked') : 'Port Status', portLocked ? '#22c55e' : '#fbbf24', false, ok('lock.ev9_charge_port'));
-                            const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' mi' : S('sensor.ev9_next_service').state) : '—';
-                            const sync = ok('sensor.ev9_last_updated_at') ? ago(S('sensor.ev9_last_updated_at').state) : 'Offline';
-                            const dtcVal = dtcOk ? String(dtc) : '—';
-                            const dtcSub = !dtcOk ? 'Unavailable' : dtc > 0 ? 'Active Fault' : 'Clear';
-                            const dtcCol = !dtcOk ? '#94a3b8' : dtc > 0 ? '#f43f5e' : '#22c55e';
-                            const auxVal = auxOk ? aux + '%' : '—';
-                            const auxSub = !auxOk ? 'Offline' : aux < 65 ? 'Check' : 'Nominal';
-                            const auxCol = !auxOk ? '#94a3b8' : aux < 65 ? '#fbbf24' : '#22c55e';
-                            const healthWarn = (dtcOk && dtc > 0) || (auxOk && aux < 65);
-                            const healthBadge = healthWarn
-                              ? '<span style="font-size:9.5px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);padding:3px 9px;border-radius:999px;line-height:1;">CHECK</span>'
-                              : '<span style="font-size:9.5px;font-weight:800;color:#22c55e;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.4);padding:3px 9px;border-radius:999px;line-height:1;">ALL CLEAR</span>';
-                            return '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;box-sizing:border-box;width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;text-transform:uppercase;color:#38bdf8;">VEHICLE VITALS</span>' + healthBadge + '</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">' + tile('ODOMETER', odo, 'Cumulative', '#ffffff', false, false) + tile('12V AUX', auxVal, auxSub, auxCol, auxOk && aux < 55, true) + thirdTile + tile('SERVICE', svc, 'Upcoming', '#ffffff', false, false) + tile('DTC CODES', dtcVal, dtcSub, dtcCol, dtcOk && dtc > 0, true) + tile('SYNC', sync, 'Telemetry', '#c084fc', false, false) + '</div></div>';
+                            const on = e => states[e]?.state === 'on';
+                            const items = [['Front Left', on('binary_sensor.ev9_front_left_door'), 'mdi:car-door'],['Front Right', on('binary_sensor.ev9_front_right_door'), 'mdi:car-door'],['Rear Left', on('binary_sensor.ev9_back_left_door'), 'mdi:car-door'],['Rear Right', on('binary_sensor.ev9_back_right_door'), 'mdi:car-door'],['Frunk Hood', on('binary_sensor.ev9_hood'), 'mdi:car'],['Trunk', on('binary_sensor.ev9_trunk'), 'mdi:car'],['Sunroof', on('binary_sensor.ev9_sunroof'), 'mdi:window-closed-variant'],['TPMS (4)', on('binary_sensor.ev9_tire_pressure_all'), 'mdi:tire']];
+                            const cnt = items.filter(i => i[1]).length;
+                            const bdg = `<span style="font-size:9.5px;font-weight:800;color:${cnt ? '#f43f5e' : '#22c55e'};background:${cnt ? 'rgba(244,63,94,0.16)' : 'rgba(34,197,94,0.14)'};border:1px solid ${cnt ? 'rgba(244,63,94,0.45)' : 'rgba(34,197,94,0.4)'};padding:3px 9px;border-radius:999px;line-height:1;">${cnt ? cnt + ' ALERT' : 'ALL SECURED'}</span>`;
+                            const cell = ([l, a, ic]) => { const c = a ? (ic === 'mdi:tire' ? '#fbbf24' : '#f43f5e') : '#22c55e'; return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(255,255,255,0.03);border:1px solid ${a ? c + '66' : 'rgba(255,255,255,0.07)'};border-radius:11px;padding:8px 10px;min-width:0;"><div style="display:flex;align-items:center;gap:7px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:15px;width:15px;height:15px;color:${a ? c : '#94a3b8'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:9px;font-weight:900;color:${c};flex-shrink:0;">${a ? (ic === 'mdi:tire' ? 'LOW' : 'OPEN') : 'OK'}</span></div>`; };
+                            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">PERIMETER &amp; TPMS</span>${bdg}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">${items.map(cell).join('')}</div></div>`;
                           ]]]
-                    - type: custom:button-card
-                      entity: lock.ev9_door_lock
                       triggers_update:
                         - binary_sensor.ev9_front_left_door
                         - binary_sensor.ev9_front_right_door
@@ -716,69 +524,6 @@ cards:
                         - binary_sensor.ev9_trunk
                         - binary_sensor.ev9_sunroof
                         - binary_sensor.ev9_tire_pressure_all
-                      show_name: false
-                      show_icon: false
-                      tap_action:
-                        action: none
-                      styles:
-                        card:
-                          - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
-                          - border: "1px solid rgba(255, 255, 255, 0.09)"
-                          - border-radius: 18px
-                          - padding: 14px 16px
-                          - box-sizing: border-box
-                          - overflow: hidden
-                          - text-align: left
-                        grid:
-                          - grid-template-areas: '"c"'
-                          - grid-template-columns: 1fr
-                          - width: 100%
-                        custom_fields:
-                          c:
-                            - width: 100%
-                            - justify-self: stretch
-                            - box-sizing: border-box
-                      custom_fields:
-                        c: |
-                          [[[
-                            const on = e => states[e]?.state === 'on';
-                            const items = [
-                              ['Front Left', on('binary_sensor.ev9_front_left_door'), 'mdi:car-door'],
-                              ['Front Right', on('binary_sensor.ev9_front_right_door'), 'mdi:car-door'],
-                              ['Rear Left', on('binary_sensor.ev9_back_left_door'), 'mdi:car-door'],
-                              ['Rear Right', on('binary_sensor.ev9_back_right_door'), 'mdi:car-door'],
-                              ['Frunk Hood', on('binary_sensor.ev9_hood'), 'mdi:car'],
-                              ['Trunk', on('binary_sensor.ev9_trunk'), 'mdi:car'],
-                              ['Sunroof', on('binary_sensor.ev9_sunroof'), 'mdi:window-closed-variant'],
-                              ['TPMS (4)', on('binary_sensor.ev9_tire_pressure_all'), 'mdi:tire']
-                            ];
-                            const openCount = items.filter(i => i[1]).length;
-                            const hdrBadge = openCount > 0
-                              ? `<span style="font-size:9.5px;font-weight:800;color:#f43f5e;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.45);padding:3px 9px;border-radius:999px;line-height:1;">${openCount} ALERT</span>`
-                              : `<span style="font-size:9.5px;font-weight:800;color:#22c55e;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.4);padding:3px 9px;border-radius:999px;line-height:1;">ALL SECURED</span>`;
-                            const cell = (label, alert, icon) => {
-                              const col = alert ? (icon === 'mdi:tire' ? '#fbbf24' : '#f43f5e') : '#22c55e';
-                              const txt = alert ? (icon === 'mdi:tire' ? 'LOW' : 'OPEN') : 'OK';
-                              return `
-                                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(255,255,255,0.03);border:1px solid ${alert ? col + '66' : 'rgba(255,255,255,0.07)'};border-radius:11px;padding:8px 10px;min-width:0;box-sizing:border-box;">
-                                  <div style="display:flex;align-items:center;gap:7px;min-width:0;">
-                                    <ha-icon icon="${icon}" style="--mdc-icon-size:15px;width:15px;height:15px;color:${alert ? col : '#94a3b8'};display:flex;flex-shrink:0;"></ha-icon>
-                                    <span style="font-size:11.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${label}</span>
-                                  </div>
-                                  <span style="font-size:9px;font-weight:900;color:${col};letter-spacing:0.05em;flex-shrink:0;">${txt}</span>
-                                </div>`;
-                            };
-                            return `
-                              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;width:100%;text-align:left;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-                                  <span style="font-size:10px;font-weight:900;letter-spacing:0.10em;text-transform:uppercase;color:#38bdf8;">PERIMETER &amp; TPMS</span>
-                                  ${hdrBadge}
-                                </div>
-                                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
-                                  ${items.map(i => cell(i[0], i[1], i[2])).join('')}
-                                </div>
-                              </div>`;
-                          ]]]
           styles:
             card:
               - background: transparent
@@ -800,264 +545,59 @@ cards:
           custom_fields:
             c: |
               [[[
-                const S = e => states[e]?.state;
-                const num = e => Number(S(e));
-                const on = e => S(e) === 'on';
-
-                const socRaw = num('sensor.ev9_ev_battery_level');
-                const rngRaw = num('sensor.ev9_ev_range');
-                const hasSoc = isFinite(socRaw) && socRaw >= 0;
-                const hasRng = isFinite(rngRaw) && rngRaw >= 0;
-                const soc = hasSoc ? Math.min(100, Math.max(0, Math.round(socRaw))) : NaN;
-                const rng = hasRng ? Math.max(0, Math.round(rngRaw)) : NaN;
-
-                const chg = on('binary_sensor.ev9_ev_battery_charge');
-                const plug = on('binary_sensor.ev9_ev_battery_plug');
-                const kw = num('sensor.ev9_ev_charging_power');
-                const locked = S('lock.ev9_door_lock') === 'locked';
-                const climOn = on('switch.ev9_climate');
-
-                const cAttr = states['climate.ev9_climate_control']?.attributes || {};
-                const cTarget = Number(cAttr.temperature);
-                const cCur = Number(cAttr.current_temperature);
-                const unit = hass.config.unit_system.temperature || '°F';
-                const isF = unit === '°F';
-
-                let thermal = 'none';
-                if (climOn) {
-                  if (isFinite(cCur) && isFinite(cTarget)) {
-                    thermal = cTarget >= cCur + 0.5 ? 'warming' : 'cooling';
-                  } else if (isFinite(cTarget)) {
-                    thermal = cTarget >= (isF ? 72 : 22) ? 'warming' : 'cooling';
-                  } else {
-                    thermal = 'cooling';
-                  }
+                const S = e => states[e]?.state, num = e => Number(S(e)), on = e => S(e) === 'on';
+                const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
+                const okS = isFinite(socR) && socR >= 0, okR = isFinite(rngR) && rngR >= 0;
+                const soc = okS ? Math.min(100, Math.max(0, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
+                const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
+                const locked = S('lock.ev9_door_lock') === 'locked', climOn = on('switch.ev9_climate');
+                const cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
+                const unit = hass.config.unit_system.temperature || '°F', isF = unit === '°F';
+                const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
+                const isDc = chg && isFinite(kw) && kw > 25, chgCol = isDc ? '#38bdf8' : '#22c55e';
+                const lR = num(isDc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
+                const lim = Math.min(100, Math.max(10, isFinite(lR) ? Math.round(lR) : 80));
+                const rawM = Number(states['sensor.ev9_ev_battery_charge_remaining_time']?.state ?? states['sensor.ev9_charging_time_left']?.state ?? states['sensor.ev9_ev_time_to_full_charge']?.state ?? states['sensor.ev9_ev_battery_level']?.attributes?.time_to_full_charge ?? NaN);
+                let mins = (isFinite(rawM) && rawM > 0) ? Math.round(rawM) : (chg && okS && isFinite(kw) && kw > 0.5 && lim > soc ? Math.round(((99.8 * ((lim - soc) / 100)) / (isDc ? 0.92 : 0.88) / kw) * 60) : NaN);
+                let eta = '';
+                if (chg && isFinite(mins) && mins > 0) {
+                  const h = Math.floor(mins / 60), m = mins % 60;
+                  const rt = new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                  eta = ` · ${h > 0 ? h + 'h ' + m + 'm' : m + 'm'} to ${lim}% (${rt})`;
                 }
-
-                const isDc = chg && isFinite(kw) && kw > 25;
-                const chgCol = isDc ? '#38bdf8' : '#22c55e';
-                const limRaw = num(isDc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
-                const lim = Math.min(100, Math.max(10, isFinite(limRaw) ? Math.round(limRaw) : 80));
-
-                const rawMins = Number(
-                  states['sensor.ev9_ev_battery_charge_remaining_time']?.state ??
-                  states['sensor.ev9_charging_time_left']?.state ??
-                  states['sensor.ev9_ev_time_to_full_charge']?.state ??
-                  states['sensor.ev9_ev_battery_level']?.attributes?.time_to_full_charge ??
-                  NaN
-                );
-
-                let targetMins = NaN;
-                if (isFinite(rawMins) && rawMins > 0) {
-                  targetMins = Math.round(rawMins);
-                } else if (chg && hasSoc && isFinite(kw) && kw > 0.5 && lim > soc) {
-                  const eff = isDc ? 0.92 : 0.88;
-                  const neededKwh = (99.8 * ((lim - soc) / 100)) / eff;
-                  targetMins = Math.round((neededKwh / kw) * 60);
-                }
-
-                let targetEtaTxt = '';
-                if (chg && isFinite(targetMins) && targetMins > 0) {
-                  const h = Math.floor(targetMins / 60);
-                  const m = targetMins % 60;
-                  const durStr = h > 0 ? `${h}h ${m}m` : `${m}m`;
-                  const readyTime = new Date(Date.now() + targetMins * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-                  targetEtaTxt = ` · ${durStr} to ${lim}% (${readyTime})`;
-                }
-
-                const thermalCol = thermal === 'warming' ? '#ff7b29' : '#38bdf8';
-                const socCol = !hasSoc ? '#a3b3c6' : soc <= 20 ? '#ef4444' : soc <= 40 ? '#f59e0b' : soc <= 70 ? '#38bdf8' : '#22c55e';
-
-                const flDoor = on('binary_sensor.ev9_front_left_door');
-                const frDoor = on('binary_sensor.ev9_front_right_door');
-                const rlDoor = on('binary_sensor.ev9_back_left_door');
-                const rrDoor = on('binary_sensor.ev9_back_right_door');
-                const hoodOpen = on('binary_sensor.ev9_hood');
-                const trunkOpen = on('binary_sensor.ev9_trunk');
-                const roofOpen = on('binary_sensor.ev9_sunroof');
-
+                const tCol = thermal === 'warming' ? '#ff7b29' : '#38bdf8';
+                const socCol = !okS ? '#a3b3c6' : soc <= 20 ? '#ef4444' : soc <= 40 ? '#f59e0b' : soc <= 70 ? '#38bdf8' : '#22c55e';
                 const pins = [];
-                if (roofOpen)  pins.push({ ax: 46,   ay: 25, px: 40, py: 11, dir: 'up',   label: 'SUNROOF', col: '#fbbf24' });
-                if (rlDoor)    pins.push({ ax: 53,   ay: 25, px: 58, py: 11, dir: 'up',   label: 'RL DOOR', col: '#f43f5e' });
-                if (flDoor)    pins.push({ ax: 61,   ay: 29, px: 75, py: 18, dir: 'up',   label: 'FL DOOR', col: '#f43f5e' });
-                if (hoodOpen)  pins.push({ ax: 77,   ay: 45, px: 90, py: 38, dir: 'up',   label: 'FRUNK',   col: '#f43f5e' });
-                if (frDoor)    pins.push({ ax: 42,   ay: 74, px: 44, py: 89, dir: 'down', label: 'FR DOOR', col: '#f43f5e' });
-                if (rrDoor)    pins.push({ ax: 35,   ay: 72, px: 24, py: 86, dir: 'down', label: 'RR DOOR', col: '#f43f5e' });
-                if (trunkOpen) pins.push({ ax: 28.5, ay: 42, px: 15, py: 31, dir: 'up',   label: 'TRUNK',   col: '#f43f5e' });
-
-                const hasUpperPin = pins.some(p => p.dir === 'up');
-                const hasLowerPin = pins.some(p => p.dir === 'down');
-                const heroMargin = `${hasUpperPin ? '8px' : '-8px'} 0 ${hasLowerPin ? '8px' : '-2px'} 0`;
-
-                const statusCol = pins.length > 0 ? '#f43f5e' : chg ? chgCol : climOn ? thermalCol : '#38bdf8';
-                const glowAura = pins.length > 0
-                  ? 'rgba(244, 63, 94, 0.40)'
-                  : chg
-                    ? (isDc ? 'rgba(56, 189, 248, 0.48)' : 'rgba(34, 197, 94, 0.45)')
-                    : climOn
-                      ? (thermal === 'warming' ? 'rgba(255, 123, 41, 0.44)' : 'rgba(56, 189, 248, 0.42)')
-                      : 'rgba(56, 189, 248, 0.30)';
-
-                // Dynamic Contextual Horizon Line beneath the track (always shows the #1 live insight)
-                const eToLim = num('sensor.ev9_energy_to_limit');
-                const cToLim = num('sensor.ev9_cost_to_limit');
-                let horizonLeft = 'All systems nominal · Tap for Diagnostics';
-                let horizonRight = '';
-                let horizonCol = '#94a3b8';
-
-                if (!hasSoc) {
-                  horizonLeft = 'Telemetry offline · Tap Sync above';
-                  horizonCol = '#fb7185';
-                } else if (pins.length > 0) {
-                  horizonLeft = `Perimeter alert · ${pins.map(p => p.label).join(', ')} open`;
-                  horizonCol = '#fb7185';
-                } else if (chg) {
-                  horizonLeft = `${isDc ? 'DC Fast' : 'Charging'}${isFinite(kw) && kw > 0 ? ` · ${kw.toFixed(1)} kW` : ''}${targetEtaTxt}`;
-                  horizonCol = chgCol;
-                } else if (climOn) {
-                  const tShow = isFinite(cTarget) && cTarget > 0 ? `${Math.round(cTarget)}${unit}` : '';
-                  horizonLeft = `${thermal === 'warming' ? 'Warming cabin' : 'Cooling cabin'}${tShow ? ` to ${tShow}` : ''}`;
-                  horizonCol = thermalCol;
-                } else if (!locked && states['lock.ev9_door_lock'] && !['unavailable', 'unknown'].includes(S('lock.ev9_door_lock'))) {
-                  horizonLeft = 'Doors unlocked · Tap Lock or Diagnostics';
-                  horizonCol = '#fbbf24';
-                } else if (isFinite(eToLim) && eToLim > 0) {
-                  horizonLeft = `${plug ? 'Plugged in · ' : ''}To ${lim}% cap`;
-                  horizonRight = `+${eToLim.toFixed(1)} kWh${isFinite(cToLim) ? ' · $' + cToLim.toFixed(2) : ''}`;
-                }
-
-                const perimeterPinsHtml = pins.length > 0 ? `
-                  <div style="position:absolute;inset:0;pointer-events:none;z-index:3;">
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">
-                      ${pins.map(p => `
-                        <line x1="${p.ax}" y1="${p.ay}" x2="${p.px}" y2="${p.py}" stroke="${p.col}" stroke-width="0.6" stroke-linecap="round" opacity="0.9" />
-                        <circle cx="${p.ax}" cy="${p.ay}" r="1.2" fill="${p.col}" />
-                      `).join('')}
-                    </svg>
-                    ${pins.map(p => `
-                      <div class="pin-pulse" style="position:absolute;left:${p.px}%;top:${p.py}%;transform:${p.dir === 'down' ? 'translate(-50%, 0%)' : 'translate(-50%, -100%)'};">
-                        <div style="background:rgba(10,15,24,0.94);border:1px solid ${p.col};box-shadow:0 4px 12px rgba(0,0,0,0.75),0 0 8px ${p.col}55;color:#ffffff;font-size:9.5px;font-weight:900;letter-spacing:0.05em;padding:2.5px 7px;border-radius:999px;line-height:1;white-space:nowrap;backdrop-filter:blur(6px);">
-                          ${p.label}
-                        </div>
-                      </div>
-                    `).join('')}
-                  </div>` : '';
-
-                const cable = chg ? `
-                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;opacity:1;">
-                    <defs>
-                      <linearGradient id="evseBodyS2" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#64748b" />
-                        <stop offset="45%" stop-color="#334155" />
-                        <stop offset="100%" stop-color="#0f172a" />
-                      </linearGradient>
-                    </defs>
-                    <ellipse cx="9" cy="87.5" rx="5.5" ry="1.8" fill="rgba(148, 163, 184, 0.35)" />
-                    <rect x="5.2" y="86" width="7.6" height="2.2" rx="0.8" fill="#64748b" stroke="rgba(255,255,255,0.28)" stroke-width="0.5" />
-                    <rect x="7.5" y="55" width="3.0" height="31" rx="0.7" fill="url(#evseBodyS2)" stroke="rgba(255,255,255,0.22)" stroke-width="0.45" />
-                    <rect x="5.5" y="38" width="7.0" height="18" rx="1.6" fill="#0f172a" stroke="rgba(255,255,255,0.32)" stroke-width="0.6" />
-                    <rect x="6.6" y="40.5" width="4.8" height="12.5" rx="1.0" fill="rgba(15, 23, 42, 0.9)" stroke="rgba(255,255,255,0.16)" stroke-width="0.4" />
-                    <rect x="7.3" y="42.5" width="3.4" height="3.2" rx="0.6" fill="${chgCol}" opacity="0.95" />
-                    <line x1="7.3" y1="48.5" x2="10.7" y2="48.5" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round" />
-                    <path class="spatial-cable-flow" d="M12.5 52 C 14 76, 24 75, 28 53" fill="none" stroke="${chgCol}" stroke-width="2.75" stroke-dasharray="3 3" stroke-linecap="round" vector-effect="non-scaling-stroke" style="animation-duration:${isDc ? '0.8s' : '1.3s'};"></path>
-                    <circle cx="28" cy="53" r="1.45" fill="${chgCol}" />
-                  </svg>` : plug ? `
-                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;opacity:1;">
-                    <defs>
-                      <linearGradient id="evseBodyPlugS2" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#64748b" />
-                        <stop offset="45%" stop-color="#334155" />
-                        <stop offset="100%" stop-color="#0f172a" />
-                      </linearGradient>
-                    </defs>
-                    <ellipse cx="9" cy="87.5" rx="5.5" ry="1.8" fill="rgba(148, 163, 184, 0.35)" />
-                    <rect x="5.2" y="86" width="7.6" height="2.2" rx="0.8" fill="#64748b" stroke="rgba(255,255,255,0.28)" stroke-width="0.5" />
-                    <rect x="7.5" y="55" width="3.0" height="31" rx="0.7" fill="url(#evseBodyPlugS2)" stroke="rgba(255,255,255,0.22)" stroke-width="0.45" />
-                    <rect x="5.5" y="38" width="7.0" height="18" rx="1.6" fill="#0f172a" stroke="rgba(255,255,255,0.32)" stroke-width="0.6" />
-                    <rect x="6.6" y="40.5" width="4.8" height="12.5" rx="1.0" fill="rgba(15, 23, 42, 0.9)" stroke="rgba(255,255,255,0.16)" stroke-width="0.4" />
-                    <rect x="7.3" y="42.5" width="3.4" height="3.2" rx="0.6" fill="#38bdf8" opacity="0.65" />
-                    <line x1="7.3" y1="48.5" x2="10.7" y2="48.5" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round" opacity="0.7" />
-                    <path d="M12.5 52 C 14 76, 24 75, 28 53" fill="none" stroke="#38bdf8" stroke-width="2.75" stroke-linecap="round" opacity="0.55" vector-effect="non-scaling-stroke" />
-                    <circle cx="28" cy="53" r="1.35" fill="#38bdf8" opacity="0.65" />
-                  </svg>` : '';
-
-                const heroThermalFx = climOn ? `
-                  <div style="position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,${thermal === 'warming' ? 'rgba(255,123,41,0.28)' : 'rgba(56,189,248,0.26)'} 0%,transparent 70%);animation:heroBreath 2.4s ease-in-out infinite alternate;"></div>` : '';
-
-                const fillPct = hasSoc ? soc : 0;
-                const targetZoneColor = chg ? (isDc ? 'rgba(56,189,248,0.28)' : 'rgba(34,197,94,0.26)') : 'rgba(56,189,248,0.18)';
-
-                return `
-                  <div style="display:flex;flex-direction:column;gap:10px;width:100%;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;">
-                      <div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${glowAura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div>
-                      <div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${statusCol},transparent);opacity:0.65;z-index:1;"></div>
-                      ${heroThermalFx}
-                      <div style="position:relative;z-index:2;width:100%;max-width:375px;margin:${heroMargin};">
-                        <img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${thermalCol}66)` : ''};transition:filter 0.35s ease;" />
-                        ${cable}
-                        ${perimeterPinsHtml}
-                      </div>
-                    </div>
-
-                    <!-- Editorial Horizon Telemetry + Live Micro-Insight -->
-                    <div style="padding:2px 2px 0 2px;box-sizing:border-box;width:100%;">
-                      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;">
-                        <div style="display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;">
-                          <span style="font-size:42px;font-weight:900;letter-spacing:-0.035em;color:#ffffff;line-height:0.92;">${hasRng ? rng : '—'}</span>
-                          <span style="font-size:13px;font-weight:700;color:#94a3b8;letter-spacing:0.02em;">mi</span>
-                        </div>
-                        <div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;font-variant-numeric:tabular-nums;">
-                          <div style="display:inline-flex;align-items:baseline;gap:1px;">
-                            <span style="font-size:22px;font-weight:900;color:${socCol};line-height:1;">${hasSoc ? soc : '—'}</span>
-                            <span style="font-size:12px;font-weight:800;color:${socCol};line-height:1;">%</span>
-                          </div>
-                          <span style="display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;color:#cbd5e1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.11);padding:3.5px 9px;border-radius:999px;line-height:1;letter-spacing:0.05em;white-space:nowrap;">CAP ${lim}%</span>
-                          <ha-icon icon="mdi:chevron-right" style="--mdc-icon-size:16px;width:16px;height:16px;color:#94a3b8;display:flex;flex-shrink:0;"></ha-icon>
-                        </div>
-                      </div>
-
-                      <!-- Continuous 8px Luminous Track -->
-                      <div style="position:relative;width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,0.08);margin-top:11px;overflow:visible;">
-                        <div style="position:absolute;left:0;top:0;bottom:0;width:${lim}%;border-radius:999px;background:${targetZoneColor};"></div>
-                        <div class="${chg ? 'track-pulse' : ''}" style="position:absolute;left:0;top:0;bottom:0;width:${fillPct}%;border-radius:999px;background:linear-gradient(90deg,${socCol}cc,${socCol});box-shadow:0 0 12px ${socCol}88;transition:width 0.45s ease;"></div>
-                        <div style="position:absolute;left:calc(${lim}% - 1px);top:-2.5px;bottom:-2.5px;width:2.5px;border-radius:2px;background:#ffffff;box-shadow:0 0 7px rgba(255,255,255,0.9);"></div>
-                      </div>
-
-                      <!-- Whisper-Quiet Live Horizon Insight Strip -->
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;width:100%;">
-                        <span style="color:${horizonCol};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${horizonLeft}</span>
-                        ${horizonRight ? `<span style="color:#cbd5e1;white-space:nowrap;flex-shrink:0;">${horizonRight}</span>` : ''}
-                      </div>
-                    </div>
-                  </div>
-                  <style>
-                    .pin-pulse { animation: pinBreath 2s ease-in-out infinite alternate; }
-                    @keyframes pinBreath { from { opacity: 0.82; } to { opacity: 1; } }
-                    .track-pulse { animation: trackGlow 1.3s ease-in-out infinite alternate; }
-                    @keyframes trackGlow { from { opacity: 0.78; } to { opacity: 1; } }
-                    .spatial-cable-flow {
-                      animation-name: spatialCableDash;
-                      animation-timing-function: linear;
-                      animation-iteration-count: infinite;
-                      will-change: stroke-dashoffset;
-                    }
-                    @keyframes spatialCableDash {
-                      from { stroke-dashoffset: 0; }
-                      to { stroke-dashoffset: -18; }
-                    }
-                    @keyframes heroBreath { from { opacity: 0.65; } to { opacity: 1; } }
-                  </style>`;
+                if (on('binary_sensor.ev9_sunroof')) pins.push({ ax: 46, ay: 25, px: 40, py: 11, dir: 'up', label: 'SUNROOF', col: '#fbbf24' });
+                if (on('binary_sensor.ev9_back_left_door')) pins.push({ ax: 53, ay: 25, px: 58, py: 11, dir: 'up', label: 'RL DOOR', col: '#f43f5e' });
+                if (on('binary_sensor.ev9_front_left_door')) pins.push({ ax: 61, ay: 29, px: 75, py: 18, dir: 'up', label: 'FL DOOR', col: '#f43f5e' });
+                if (on('binary_sensor.ev9_hood')) pins.push({ ax: 77, ay: 45, px: 90, py: 38, dir: 'up', label: 'FRUNK', col: '#f43f5e' });
+                if (on('binary_sensor.ev9_front_right_door')) pins.push({ ax: 42, ay: 74, px: 44, py: 89, dir: 'down', label: 'FR DOOR', col: '#f43f5e' });
+                if (on('binary_sensor.ev9_back_right_door')) pins.push({ ax: 35, ay: 72, px: 24, py: 86, dir: 'down', label: 'RR DOOR', col: '#f43f5e' });
+                if (on('binary_sensor.ev9_trunk')) pins.push({ ax: 28.5, ay: 42, px: 15, py: 31, dir: 'up', label: 'TRUNK', col: '#f43f5e' });
+                const hMargin = `${pins.some(p => p.dir === 'up') ? '8px' : '-8px'} 0 ${pins.some(p => p.dir === 'down') ? '8px' : '-2px'} 0`;
+                const sCol = pins.length ? '#f43f5e' : chg ? chgCol : climOn ? tCol : '#38bdf8';
+                const aura = pins.length ? 'rgba(244,63,94,0.40)' : chg ? (isDc ? 'rgba(56,189,248,0.48)' : 'rgba(34,197,94,0.45)') : climOn ? (thermal === 'warming' ? 'rgba(255,123,41,0.44)' : 'rgba(56,189,248,0.42)') : 'rgba(56,189,248,0.30)';
+                const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
+                let hL = 'All systems nominal · Tap for Diagnostics', hR = '', hC = '#94a3b8';
+                if (!okS) { hL = 'Telemetry offline · Tap Sync above'; hC = '#fb7185'; }
+                else if (pins.length) { hL = `Perimeter alert · ${pins.map(p => p.label).join(', ')} open`; hC = '#fb7185'; }
+                else if (chg) { hL = `${isDc ? 'DC Fast' : 'Charging'}${isFinite(kw) && kw > 0 ? ' · ' + kw.toFixed(1) + ' kW' : ''}${eta}`; hC = chgCol; }
+                else if (climOn) { hL = `${thermal === 'warming' ? 'Warming cabin' : 'Cooling cabin'}${isFinite(cT) && cT > 0 ? ' to ' + Math.round(cT) + unit : ''}`; hC = tCol; }
+                else if (!locked && states['lock.ev9_door_lock'] && !['unavailable','unknown'].includes(S('lock.ev9_door_lock'))) { hL = 'Doors unlocked · Tap Lock or Diagnostics'; hC = '#fbbf24'; }
+                else if (isFinite(eL) && eL > 0) { hL = `${plug ? 'Plugged in · ' : ''}To ${lim}% cap`; hR = `+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}`; }
+                const pinsHtml = pins.length ? `<div style="position:absolute;inset:0;pointer-events:none;z-index:3;"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">${pins.map(p => `<line x1="${p.ax}" y1="${p.ay}" x2="${p.px}" y2="${p.py}" stroke="${p.col}" stroke-width="0.6" opacity="0.9"/><circle cx="${p.ax}" cy="${p.ay}" r="1.2" fill="${p.col}"/>`).join('')}</svg>${pins.map(p => `<div class="pin-pulse" style="position:absolute;left:${p.px}%;top:${p.py}%;transform:${p.dir === 'down' ? 'translate(-50%,0%)' : 'translate(-50%,-100%)'};"><div style="background:rgba(10,15,24,0.94);border:1px solid ${p.col};color:#fff;font-size:9.5px;font-weight:900;padding:2.5px 7px;border-radius:999px;line-height:1;white-space:nowrap;">${p.label}</div></div>`).join('')}</div>` : '';
+                const cabCol = chg ? chgCol : '#38bdf8';
+                const cable = (chg || plug) ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;"><rect x="5.2" y="86" width="7.6" height="2.2" rx="0.8" fill="#64748b"/><rect x="7.5" y="55" width="3" height="31" rx="0.7" fill="#334155"/><rect x="5.5" y="38" width="7" height="18" rx="1.6" fill="#0f172a" stroke="rgba(255,255,255,0.32)" stroke-width="0.6"/><rect x="7.3" y="42.5" width="3.4" height="3.2" rx="0.6" fill="${cabCol}" opacity="${chg ? 0.95 : 0.65}"/><path ${chg ? `class="sp-cable" stroke-dasharray="3 3" style="animation-duration:${isDc ? '0.8s' : '1.3s'};"` : 'opacity="0.55"'} d="M12.5 52 C 14 76, 24 75, 28 53" fill="none" stroke="${cabCol}" stroke-width="2.75" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="28" cy="53" r="1.45" fill="${cabCol}" opacity="${chg ? 1 : 0.65}"/></svg>` : '';
+                const thFx = climOn ? `<div style="position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,${thermal === 'warming' ? 'rgba(255,123,41,0.28)' : 'rgba(56,189,248,0.26)'} 0%,transparent 70%);animation:hBr 2.4s ease-in-out infinite alternate;"></div>` : '';
+                const fill = okS ? soc : 0, tz = chg ? (isDc ? 'rgba(56,189,248,0.28)' : 'rgba(34,197,94,0.26)') : 'rgba(56,189,248,0.18)';
+                return `<div style="display:flex;flex-direction:column;gap:10px;width:100%;"><div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:375px;margin:${hMargin};"><img src="/local/ev9/hero.png" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><div style="padding:2px 2px 0;width:100%;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;"><div style="display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;"><span style="font-size:42px;font-weight:900;letter-spacing:-0.035em;color:#fff;line-height:0.92;">${okR ? rng : '—'}</span><span style="font-size:13px;font-weight:700;color:#94a3b8;">mi</span></div><div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;font-variant-numeric:tabular-nums;"><div style="display:inline-flex;align-items:baseline;gap:1px;"><span style="font-size:22px;font-weight:900;color:${socCol};line-height:1;">${okS ? soc : '—'}</span><span style="font-size:12px;font-weight:800;color:${socCol};line-height:1;">%</span></div><span style="font-size:9.5px;font-weight:800;color:#cbd5e1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.11);padding:3.5px 9px;border-radius:999px;line-height:1;">CAP ${lim}%</span><ha-icon icon="mdi:chevron-right" style="--mdc-icon-size:16px;width:16px;height:16px;color:#94a3b8;display:flex;flex-shrink:0;"></ha-icon></div></div><div style="position:relative;width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,0.08);margin-top:11px;overflow:visible;"><div style="position:absolute;left:0;top:0;bottom:0;width:${lim}%;border-radius:999px;background:${tz};"></div><div class="${chg ? 'tr-p' : ''}" style="position:absolute;left:0;top:0;bottom:0;width:${fill}%;border-radius:999px;background:linear-gradient(90deg,${socCol}cc,${socCol});box-shadow:0 0 12px ${socCol}88;"></div><div style="position:absolute;left:calc(${lim}% - 1px);top:-2.5px;bottom:-2.5px;width:2.5px;border-radius:2px;background:#fff;box-shadow:0 0 7px rgba(255,255,255,0.9);"></div></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;width:100%;"><span style="color:${hC};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${hL}</span>${hR ? `<span style="color:#cbd5e1;white-space:nowrap;flex-shrink:0;">${hR}</span>` : ''}</div></div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}.tr-p{animation:tG 1.3s ease-in-out infinite alternate}@keyframes tG{from{opacity:.78}to{opacity:1}}.sp-cable{animation-name:cD;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes cD{from{stroke-dashoffset:0}to{stroke-dashoffset:-18}}@keyframes hBr{from{opacity:.65}to{opacity:1}}</style>`;
               ]]]
-
-  # =========================================================================
-  # 2. TACTILE 5-SQUIRCLE CALM DOCK (60PX HEIGHT, EXPLICIT ICON GEOMETRY)
-  # =========================================================================
   - type: grid
     columns: 5
     square: false
     cards:
-      - type: custom:button-card
+      - type: "custom:button-card"
         entity: lock.ev9_door_lock
         show_name: false
         show_icon: false
@@ -1074,7 +614,6 @@ cards:
             - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
             - height: 60px
             - padding: 5px 4px
-            - box-sizing: border-box
             - cursor: pointer
           grid:
             - grid-template-areas: '"c"'
@@ -1090,15 +629,8 @@ cards:
               - justify-content: center
         custom_fields:
           c: |
-            [[[
-              const locked = entity.state === 'locked';
-              return `
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                  <ha-icon icon="${locked ? 'mdi:lock' : 'mdi:lock-open-variant'}" style="--mdc-icon-size:21px;width:21px;height:21px;color:${locked ? '#22c55e' : '#fbbf24'};display:flex;flex-shrink:0;"></ha-icon>
-                  <span style="font-size:10px;font-weight:700;color:${locked ? '#cbd5e1' : '#fbbf24'};line-height:1;">${locked ? 'Locked' : 'Open'}</span>
-                </div>`;
-            ]]]
-      - type: custom:button-card
+            [[[ const lk = entity.state === 'locked'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="${lk ? 'mdi:lock' : 'mdi:lock-open-variant'}" style="--mdc-icon-size:21px;width:21px;height:21px;color:${lk ? '#22c55e' : '#fbbf24'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${lk ? '#cbd5e1' : '#fbbf24'};line-height:1;">${lk ? 'Locked' : 'Open'}</span></div>`; ]]]
+      - type: "custom:button-card"
         entity: button.ev9_start_hazard_lights
         show_name: false
         show_icon: false
@@ -1116,7 +648,6 @@ cards:
             - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
             - height: 60px
             - padding: 5px 4px
-            - box-sizing: border-box
             - cursor: pointer
           grid:
             - grid-template-areas: '"c"'
@@ -1132,14 +663,8 @@ cards:
               - justify-content: center
         custom_fields:
           c: |
-            [[[
-              return `
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                  <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:#cbd5e1;display:flex;flex-shrink:0;"></ha-icon>
-                  <span style="font-size:10px;font-weight:700;color:#a3b3c6;line-height:1;">Flash</span>
-                </div>`;
-            ]]]
-      - type: custom:button-card
+            [[[ return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:#cbd5e1;display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:#a3b3c6;line-height:1;">Flash</span></div>`; ]]]
+      - type: "custom:button-card"
         entity: button.ev9_start_horn_and_lights
         show_name: false
         show_icon: false
@@ -1159,7 +684,6 @@ cards:
             - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
             - height: 60px
             - padding: 5px 4px
-            - box-sizing: border-box
             - cursor: pointer
           grid:
             - grid-template-areas: '"c"'
@@ -1175,14 +699,8 @@ cards:
               - justify-content: center
         custom_fields:
           c: |
-            [[[
-              return `
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                  <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:#cbd5e1;display:flex;flex-shrink:0;"></ha-icon>
-                  <span style="font-size:10px;font-weight:700;color:#a3b3c6;line-height:1;">Horn</span>
-                </div>`;
-            ]]]
-      - type: custom:button-card
+            [[[ return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:#cbd5e1;display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:#a3b3c6;line-height:1;">Horn</span></div>`; ]]]
+      - type: "custom:button-card"
         entity: binary_sensor.ev9_defrost
         triggers_update:
           - switch.ev9_defrost
@@ -1202,7 +720,6 @@ cards:
             - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
             - height: 60px
             - padding: 5px 4px
-            - box-sizing: border-box
             - cursor: pointer
           grid:
             - grid-template-areas: '"c"'
@@ -1218,15 +735,8 @@ cards:
               - justify-content: center
         custom_fields:
           c: |
-            [[[
-              const on = entity.state === 'on';
-              return `
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                  <ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#7dd3fc' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon>
-                  <span style="font-size:10px;font-weight:700;color:${on ? '#7dd3fc' : '#a3b3c6'};line-height:1;">Defrost</span>
-                </div>`;
-            ]]]
-      - type: custom:button-card
+            [[[ const on = entity.state === 'on'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#7dd3fc' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${on ? '#7dd3fc' : '#a3b3c6'};line-height:1;">Defrost</span></div>`; ]]]
+      - type: "custom:button-card"
         entity: binary_sensor.ev9_ev_battery_precondition
         triggers_update:
           - switch.ev9_ev_battery_precondition
@@ -1254,7 +764,6 @@ cards:
             - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
             - height: 60px
             - padding: 5px 4px
-            - box-sizing: border-box
             - cursor: pointer
           grid:
             - grid-template-areas: '"c"'
@@ -1270,24 +779,12 @@ cards:
               - justify-content: center
         custom_fields:
           c: |
-            [[[
-              const on = entity.state === 'on';
-              return `
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                  <ha-icon icon="mdi:battery-heart-variant" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#ff7b29' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon>
-                  <span style="font-size:10px;font-weight:700;color:${on ? '#ff7b29' : '#a3b3c6'};line-height:1;">Precond</span>
-                </div>`;
-            ]]]
-
-  # =========================================================================
-  # 3. SIGNATURE 2-COLUMN TACTILE BENTO DECK: CABIN CLIMATE | NACS CHARGING
-  # =========================================================================
+            [[[ const on = entity.state === 'on'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:battery-heart-variant" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#ff7b29' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${on ? '#ff7b29' : '#a3b3c6'};line-height:1;">Precond</span></div>`; ]]]
   - type: grid
     columns: 2
     square: false
     cards:
-      # --- LEFT BENTO TILE: CABIN CLIMATE + EMBEDDED TEMP STEPPER ---
-      - type: custom:button-card
+      - type: "custom:button-card"
         entity: switch.ev9_climate
         triggers_update:
           - switch.ev9_climate
@@ -1299,26 +796,8 @@ cards:
           action: none
         styles:
           card:
-            - background: |-
-                [[[
-                  if (entity.state !== 'on') return 'rgba(15, 24, 38, 0.82)';
-                  const t = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
-                  const cur = Number(states['climate.ev9_climate_control']?.attributes?.current_temperature);
-                  const isF = (hass.config.unit_system.temperature || '°F') === '°F';
-                  const warm = isFinite(cur) && isFinite(t) ? t > cur + 0.5 : (isFinite(t) ? t >= (isF ? 72 : 22) : false);
-                  return warm
-                    ? 'linear-gradient(155deg, rgba(255, 123, 41, 0.24) 0%, rgba(22, 12, 8, 0.94) 100%)'
-                    : 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.94) 100%)';
-                ]]]
-            - border: |-
-                [[[
-                  if (entity.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)';
-                  const t = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
-                  const cur = Number(states['climate.ev9_climate_control']?.attributes?.current_temperature);
-                  const isF = (hass.config.unit_system.temperature || '°F') === '°F';
-                  const warm = isFinite(cur) && isFinite(t) ? t > cur + 0.5 : (isFinite(t) ? t >= (isF ? 72 : 22) : false);
-                  return warm ? '1px solid rgba(255, 123, 41, 0.58)' : '1px solid rgba(56, 189, 248, 0.52)';
-                ]]]
+            - background: "[[[ if (entity.state !== 'on') return 'rgba(15, 24, 38, 0.82)'; const a = states['climate.ev9_climate_control']?.attributes || {}; const t = Number(a.temperature), c = Number(a.current_temperature), f = (hass.config.unit_system.temperature || '°F') === '°F'; const w = isFinite(c) && isFinite(t) ? t > c + 0.5 : (isFinite(t) ? t >= (f ? 72 : 22) : false); return w ? 'linear-gradient(155deg, rgba(255, 123, 41, 0.24) 0%, rgba(22, 12, 8, 0.94) 100%)' : 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.94) 100%)'; ]]]"
+            - border: "[[[ if (entity.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)'; const a = states['climate.ev9_climate_control']?.attributes || {}; const t = Number(a.temperature), c = Number(a.current_temperature), f = (hass.config.unit_system.temperature || '°F') === '°F'; const w = isFinite(c) && isFinite(t) ? t > c + 0.5 : (isFinite(t) ? t >= (f ? 72 : 22) : false); return w ? '1px solid rgba(255, 123, 41, 0.58)' : '1px solid rgba(56, 189, 248, 0.52)'; ]]]"
             - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
             - border-radius: 22px
             - padding: 14px
@@ -1343,69 +822,13 @@ cards:
         custom_fields:
           top:
             card:
-              type: custom:button-card
+              type: "custom:button-card"
               entity: switch.ev9_climate
-              triggers_update:
-                - switch.ev9_climate
-                - climate.ev9_climate_control
               show_name: false
               show_icon: false
               tap_action:
                 action: toggle
                 haptic: light
-              hold_action:
-                action: fire-dom-event
-                haptic: medium
-                browser_mod:
-                  service: browser_mod.popup
-                  data:
-                    title: Climate & Comfort Systems
-                    size: normal
-                    dismissable: true
-                    content:
-                      type: vertical-stack
-                      cards:
-                        - type: thermostat
-                          entity: climate.ev9_climate_control
-                          card_mod:
-                            style: |
-                              ha-card {
-                                background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                border: 1px solid rgba(255, 255, 255, 0.10);
-                                border-radius: 20px;
-                              }
-                        - type: entities
-                          title: Comfort Systems
-                          show_header_toggle: false
-                          entities:
-                            - entity: switch.ev9_climate
-                              name: Cabin Climate
-                              icon: mdi:fan
-                            - entity: switch.ev9_defrost
-                              name: Front Defrost
-                              icon: mdi:car-defrost-front
-                            - entity: switch.ev9_ev_battery_precondition
-                              name: Battery Preconditioning
-                              icon: mdi:battery-heart-variant
-                            - entity: binary_sensor.ev9_air_conditioner
-                              name: A/C Compressor
-                              icon: mdi:snowflake
-                            - entity: binary_sensor.ev9_steering_wheel_heater
-                              name: Steering Wheel Heater
-                              icon: mdi:steering
-                            - entity: binary_sensor.ev9_side_mirror_heater
-                              name: Side Mirror Heaters
-                              icon: mdi:car-side
-                            - entity: binary_sensor.ev9_back_window_heater
-                              name: Rear Defrost
-                              icon: mdi:car-defrost-rear
-                          card_mod:
-                            style: |
-                              ha-card {
-                                background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                border: 1px solid rgba(255, 255, 255, 0.10);
-                                border-radius: 20px;
-                              }
               styles:
                 card:
                   - background: transparent
@@ -1428,52 +851,17 @@ cards:
                 c: |
                   [[[
                     const on = states['switch.ev9_climate']?.state === 'on';
-                    const attr = states['climate.ev9_climate_control']?.attributes || {};
-                    const t = Number(attr.temperature);
-                    const cur = Number(attr.current_temperature);
-                    const unit = hass.config.unit_system.temperature || '°F';
-                    const isF = unit === '°F';
-                    const targetNum = isFinite(t) && t > 0 ? Math.round(t) : (isF ? 72 : 22);
-                    const temp = `${targetNum}${unit}`;
-
-                    let mode = 'off';
-                    if (on) {
-                      if (isFinite(cur) && isFinite(t) && t > 0) {
-                        mode = t >= cur + 0.5 ? 'warming' : 'cooling';
-                      } else if (isFinite(t) && t > 0) {
-                        mode = t >= (isF ? 72 : 22) ? 'warming' : 'cooling';
-                      } else {
-                        mode = 'cooling';
-                      }
-                    }
-
-                    const accent = mode === 'warming' ? '#ff7b29' : '#38bdf8';
-                    const validCur = isFinite(cur) && cur > (isF ? 32 : 0);
-                    const sub = !on
-                      ? 'Tap to precondition'
-                      : validCur
-                        ? `${Math.round(cur)}${unit} → ${temp}`
-                        : (mode === 'warming' ? 'Warming cabin' : 'Cooling cabin');
-                    const badgeTxt = !on ? 'OFF' : (mode === 'warming' ? 'HEAT' : 'A/C');
-
-                    return `
-                      <div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 2px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
-                          <div style="width:36px;height:36px;border-radius:12px;background:${on ? accent : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${accent}77` : 'none'};">
-                            <ha-icon icon="${mode === 'warming' ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;${on ? 'animation:bFan 2.2s linear infinite;' : ''}"></ha-icon>
-                          </div>
-                          <span style="display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? accent : '#94a3b8'};background:${on ? accent + '22' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? accent + '66' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${badgeTxt}</span>
-                        </div>
-                        <div style="text-align:left;min-width:0;">
-                          <div style="font-size:15px;font-weight:800;color:#ffffff;line-height:1.15;">Climate</div>
-                          <div style="font-size:10.5px;font-weight:600;color:${on ? accent : '#94a3b8'};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div>
-                        </div>
-                      </div>
-                      <style>@keyframes bFan { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }</style>`;
+                    const a = states['climate.ev9_climate_control']?.attributes || {}, t = Number(a.temperature), c = Number(a.current_temperature);
+                    const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
+                    const tn = isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22);
+                    const mode = !on ? 'off' : (isFinite(c) && isFinite(t) && t > 0 ? (t >= c + 0.5 ? 'warming' : 'cooling') : (isFinite(t) && t >= (f ? 72 : 22) ? 'warming' : 'cooling'));
+                    const acc = mode === 'warming' ? '#ff7b29' : '#38bdf8';
+                    const sub = !on ? 'Tap to precondition' : (isFinite(c) && c > (f ? 32 : 0) ? `${Math.round(c)}${u} → ${tn}${u}` : (mode === 'warming' ? 'Warming cabin' : 'Cooling cabin'));
+                    return `<div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 2px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="${mode === 'warming' ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;${on ? 'animation:bFan 2.2s linear infinite;' : ''}"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? acc : '#94a3b8'};background:${on ? acc + '22' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${!on ? 'OFF' : (mode === 'warming' ? 'HEAT' : 'A/C')}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><style>@keyframes bFan{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>`;
                   ]]]
           step:
             card:
-              type: custom:button-card
+              type: "custom:button-card"
               entity: climate.ev9_climate_control
               show_name: false
               show_icon: false
@@ -1487,7 +875,6 @@ cards:
                   - border-radius: 999px
                   - padding: 3px
                   - box-shadow: none
-                  - box-sizing: border-box
                 grid:
                   - grid-template-areas: '"m v p"'
                   - grid-template-columns: 34px 1fr 34px
@@ -1497,9 +884,9 @@ cards:
               custom_fields:
                 m:
                   card:
-                    type: custom:button-card
+                    type: "custom:button-card"
                     entity: climate.ev9_climate_control
-                    icon: mdi:minus
+                    icon: "mdi:minus"
                     show_name: false
                     tap_action:
                       action: call-service
@@ -1507,7 +894,7 @@ cards:
                       service: climate.set_temperature
                       service_data:
                         entity_id: climate.ev9_climate_control
-                        temperature: "[[[ const isF = (hass.config.unit_system.temperature || '°F') === '°F'; const min = isF ? 62 : 17; const max = isF ? 82 : 27; const cur = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const base = isFinite(cur) && cur > 0 ? Math.round(cur) : (isF ? 72 : 22); return Math.max(min, Math.min(max, base - 1)); ]]]"
+                        temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b - 1)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
@@ -1523,11 +910,8 @@ cards:
                         - width: 17px
                 v:
                   card:
-                    type: custom:button-card
+                    type: "custom:button-card"
                     entity: climate.ev9_climate_control
-                    triggers_update:
-                      - switch.ev9_climate
-                      - climate.ev9_climate_control
                     show_icon: false
                     show_name: false
                     show_label: true
@@ -1546,45 +930,35 @@ cards:
                               - type: thermostat
                                 entity: climate.ev9_climate_control
                                 card_mod:
-                                  style: |
-                                    ha-card {
-                                      background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                      border: 1px solid rgba(255, 255, 255, 0.10);
-                                      border-radius: 20px;
-                                    }
+                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
                               - type: entities
                                 title: Comfort Systems
                                 show_header_toggle: false
                                 entities:
                                   - entity: switch.ev9_climate
                                     name: Cabin Climate
-                                    icon: mdi:fan
+                                    icon: "mdi:fan"
                                   - entity: switch.ev9_defrost
                                     name: Front Defrost
-                                    icon: mdi:car-defrost-front
+                                    icon: "mdi:car-defrost-front"
                                   - entity: switch.ev9_ev_battery_precondition
                                     name: Battery Preconditioning
-                                    icon: mdi:battery-heart-variant
+                                    icon: "mdi:battery-heart-variant"
                                   - entity: binary_sensor.ev9_air_conditioner
                                     name: A/C Compressor
-                                    icon: mdi:snowflake
+                                    icon: "mdi:snowflake"
                                   - entity: binary_sensor.ev9_steering_wheel_heater
                                     name: Steering Wheel Heater
-                                    icon: mdi:steering
+                                    icon: "mdi:steering"
                                   - entity: binary_sensor.ev9_side_mirror_heater
                                     name: Side Mirror Heaters
-                                    icon: mdi:car-side
+                                    icon: "mdi:car-side"
                                   - entity: binary_sensor.ev9_back_window_heater
                                     name: Rear Defrost
-                                    icon: mdi:car-defrost-rear
+                                    icon: "mdi:car-defrost-rear"
                                 card_mod:
-                                  style: |
-                                    ha-card {
-                                      background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                      border: 1px solid rgba(255, 255, 255, 0.10);
-                                      border-radius: 20px;
-                                    }
-                    label: "[[[ const unit = hass.config.unit_system.temperature || '°F'; const isF = unit === '°F'; const raw = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const t = isFinite(raw) && raw > 0 ? Math.round(raw) : (isF ? 72 : 22); return t + unit; ]]]"
+                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+                    label: "[[[ const u = hass.config.unit_system.temperature || '°F', f = u === '°F', r = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return (isFinite(r) && r > 0 ? Math.round(r) : (f ? 72 : 22)) + u; ]]]"
                     styles:
                       card:
                         - background: transparent
@@ -1600,9 +974,9 @@ cards:
                         - font-variant-numeric: tabular-nums
                 p:
                   card:
-                    type: custom:button-card
+                    type: "custom:button-card"
                     entity: climate.ev9_climate_control
-                    icon: mdi:plus
+                    icon: "mdi:plus"
                     show_name: false
                     tap_action:
                       action: call-service
@@ -1610,7 +984,7 @@ cards:
                       service: climate.set_temperature
                       service_data:
                         entity_id: climate.ev9_climate_control
-                        temperature: "[[[ const isF = (hass.config.unit_system.temperature || '°F') === '°F'; const min = isF ? 62 : 17; const max = isF ? 82 : 27; const cur = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const base = isFinite(cur) && cur > 0 ? Math.round(cur) : (isF ? 72 : 22); return Math.max(min, Math.min(max, base + 1)); ]]]"
+                        temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b + 1)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
@@ -1624,9 +998,7 @@ cards:
                       icon:
                         - color: "#e2e8f0"
                         - width: 17px
-
-      # --- RIGHT BENTO TILE: NACS CHARGING + EMBEDDED MODE-SMART CAP STEPPER ---
-      - type: custom:button-card
+      - type: "custom:button-card"
         entity: switch.ev9_ev_charging
         triggers_update:
           - switch.ev9_ev_charging
@@ -1638,10 +1010,6 @@ cards:
           - sensor.ev9_energy_to_limit
           - sensor.ev9_cost_to_limit
           - lock.ev9_charge_port
-          - sensor.ev9_efficiency
-          - sensor.ev9_session_kwh
-          - sensor.ev9_session_cost
-          - sensor.ev9_session_range_added
         show_name: false
         show_icon: false
         show_state: false
@@ -1675,15 +1043,8 @@ cards:
         custom_fields:
           top:
             card:
-              type: custom:button-card
+              type: "custom:button-card"
               entity: switch.ev9_ev_charging
-              triggers_update:
-                - switch.ev9_ev_charging
-                - binary_sensor.ev9_ev_battery_plug
-                - sensor.ev9_ev_charging_power
-                - number.ev9_ac_charging_limit
-                - number.ev9_dc_charging_limit
-                - sensor.ev9_energy_to_limit
               show_name: false
               show_icon: false
               tap_action:
@@ -1691,56 +1052,6 @@ cards:
                 haptic: medium
                 confirmation:
                   text: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'Stop active EV9 charging session?' : 'Start EV9 charging?'; ]]]"
-              hold_action:
-                action: fire-dom-event
-                haptic: light
-                browser_mod:
-                  service: browser_mod.popup
-                  data:
-                    title: Energy & Charging Studio
-                    size: normal
-                    dismissable: true
-                    content:
-                      type: vertical-stack
-                      cards:
-                        - type: entities
-                          title: Charge Controls & Limits
-                          show_header_toggle: false
-                          entities:
-                            - entity: switch.ev9_ev_charging
-                              name: Charging Session
-                              icon: mdi:ev-station
-                            - entity: lock.ev9_charge_port
-                              name: NACS Charge Port Lock
-                              icon: mdi:ev-plug-type1
-                            - entity: number.ev9_ac_charging_limit
-                              name: AC Charge Cap
-                              icon: mdi:battery-charging-80
-                            - entity: number.ev9_dc_charging_limit
-                              name: DC Fast Cap
-                              icon: mdi:lightning-bolt
-                          card_mod:
-                            style: |
-                              ha-card {
-                                background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                border: 1px solid rgba(255, 255, 255, 0.10);
-                                border-radius: 20px;
-                              }
-                        - type: history-graph
-                          title: 6-Hour Charging Curve
-                          hours_to_show: 6
-                          entities:
-                            - entity: sensor.ev9_ev_charging_power
-                              name: Power (kW)
-                            - entity: sensor.ev9_ev_battery_level
-                              name: Battery (%)
-                          card_mod:
-                            style: |
-                              ha-card {
-                                background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                border: 1px solid rgba(255, 255, 255, 0.10);
-                                border-radius: 20px;
-                              }
               styles:
                 card:
                   - background: transparent
@@ -1762,39 +1073,17 @@ cards:
               custom_fields:
                 c: |
                   [[[
-                    const on = states['switch.ev9_ev_charging']?.state === 'on';
-                    const plug = states['binary_sensor.ev9_ev_battery_plug']?.state === 'on';
-                    const kw = Number(states['sensor.ev9_ev_charging_power']?.state);
-                    const isDc = on && isFinite(kw) && kw > 25;
-                    const dcRaw = Number(states['number.ev9_dc_charging_limit']?.state);
-                    const dcTxt = isFinite(dcRaw) ? `${Math.round(dcRaw)}%` : '—';
-                    const accent = isDc ? '#38bdf8' : '#22c55e';
-                    const eToLim = Number(states['sensor.ev9_energy_to_limit']?.state);
-                    const badgeTxt = on ? (isDc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE');
-                    const badgeCol = on ? accent : (plug ? '#38bdf8' : '#94a3b8');
-                    const sub = on
-                      ? (isFinite(kw) && kw > 0 ? `${kw.toFixed(1)} kW active` : 'Charging active')
-                      : plug
-                        ? (isFinite(eToLim) && eToLim > 0 ? `Ready · +${eToLim.toFixed(1)} kWh` : 'Ready · Tap to start')
-                        : `DC ${dcTxt} · Unplugged`;
-
-                    return `
-                      <div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 2px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
-                          <div style="width:36px;height:36px;border-radius:12px;background:${on ? accent : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${accent}77` : 'none'};">
-                            <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon>
-                          </div>
-                          <span style="display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${badgeCol};background:${on ? accent + '22' : plug ? 'rgba(56,189,248,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? accent + '66' : plug ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${badgeTxt}</span>
-                        </div>
-                        <div style="text-align:left;min-width:0;">
-                          <div style="font-size:15px;font-weight:800;color:#ffffff;line-height:1.15;">Charging</div>
-                          <div style="font-size:10.5px;font-weight:600;color:${on ? accent : '#94a3b8'};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div>
-                        </div>
-                      </div>`;
+                    const on = states['switch.ev9_ev_charging']?.state === 'on', plug = states['binary_sensor.ev9_ev_battery_plug']?.state === 'on';
+                    const kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = on && isFinite(kw) && kw > 25;
+                    const dcR = Number(states['number.ev9_dc_charging_limit']?.state), dcT = isFinite(dcR) ? Math.round(dcR) + '%' : '—';
+                    const acc = dc ? '#38bdf8' : '#22c55e', eL = Number(states['sensor.ev9_energy_to_limit']?.state);
+                    const bTxt = on ? (dc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE'), bCol = on ? acc : (plug ? '#38bdf8' : '#94a3b8');
+                    const sub = on ? (isFinite(kw) && kw > 0 ? `${kw.toFixed(1)} kW active` : 'Charging active') : (plug ? (isFinite(eL) && eL > 0 ? `Ready · +${eL.toFixed(1)} kWh` : 'Ready · Tap to start') : `DC ${dcT} · Unplugged`);
+                    return `<div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 2px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="mdi:ev-station" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${bCol};background:${on ? acc + '22' : plug ? 'rgba(56,189,248,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : plug ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${bTxt}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;">Charging</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
                   ]]]
           step:
             card:
-              type: custom:button-card
+              type: "custom:button-card"
               entity: number.ev9_ac_charging_limit
               show_name: false
               show_icon: false
@@ -1808,7 +1097,6 @@ cards:
                   - border-radius: 999px
                   - padding: 3px
                   - box-shadow: none
-                  - box-sizing: border-box
                 grid:
                   - grid-template-areas: '"m v p"'
                   - grid-template-columns: 34px 1fr 34px
@@ -1818,22 +1106,17 @@ cards:
               custom_fields:
                 m:
                   card:
-                    type: custom:button-card
+                    type: "custom:button-card"
                     entity: number.ev9_ac_charging_limit
-                    triggers_update:
-                      - number.ev9_ac_charging_limit
-                      - number.ev9_dc_charging_limit
-                      - binary_sensor.ev9_ev_battery_charge
-                      - sensor.ev9_ev_charging_power
-                    icon: mdi:minus
+                    icon: "mdi:minus"
                     show_name: false
                     tap_action:
                       action: call-service
                       haptic: light
                       service: number.set_value
                       service_data:
-                        entity_id: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (chg && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
-                        value: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); const ent = (chg && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; const v = Number(states[ent]?.state); const base = isFinite(v) ? Math.round(v) : 80; return Math.max(50, Math.min(100, base - 10)); ]]]"
+                        entity_id: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
+                        value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) - 10)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
@@ -1845,17 +1128,12 @@ cards:
                         - padding: 0
                         - cursor: pointer
                       icon:
-                        - color: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (chg && isFinite(kw) && kw > 25) ? '#38bdf8' : '#e2e8f0'; ]]]"
+                        - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#38bdf8' : '#e2e8f0'; ]]]"
                         - width: 17px
                 v:
                   card:
-                    type: custom:button-card
+                    type: "custom:button-card"
                     entity: number.ev9_ac_charging_limit
-                    triggers_update:
-                      - number.ev9_ac_charging_limit
-                      - number.ev9_dc_charging_limit
-                      - binary_sensor.ev9_ev_battery_charge
-                      - sensor.ev9_ev_charging_power
                     show_icon: false
                     show_name: false
                     show_label: true
@@ -1877,23 +1155,18 @@ cards:
                                 entities:
                                   - entity: switch.ev9_ev_charging
                                     name: Charging Session
-                                    icon: mdi:ev-station
+                                    icon: "mdi:ev-station"
                                   - entity: lock.ev9_charge_port
                                     name: NACS Charge Port Lock
-                                    icon: mdi:ev-plug-type1
+                                    icon: "mdi:ev-plug-type1"
                                   - entity: number.ev9_ac_charging_limit
                                     name: AC Charge Cap
-                                    icon: mdi:battery-charging-80
+                                    icon: "mdi:battery-charging-80"
                                   - entity: number.ev9_dc_charging_limit
                                     name: DC Fast Cap
-                                    icon: mdi:lightning-bolt
+                                    icon: "mdi:lightning-bolt"
                                 card_mod:
-                                  style: |
-                                    ha-card {
-                                      background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                      border: 1px solid rgba(255, 255, 255, 0.10);
-                                      border-radius: 20px;
-                                    }
+                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
                               - type: history-graph
                                 title: 6-Hour Charging Curve
                                 hours_to_show: 6
@@ -1903,13 +1176,8 @@ cards:
                                   - entity: sensor.ev9_ev_battery_level
                                     name: Battery (%)
                                 card_mod:
-                                  style: |
-                                    ha-card {
-                                      background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                                      border: 1px solid rgba(255, 255, 255, 0.10);
-                                      border-radius: 20px;
-                                    }
-                    label: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); const isDc = chg && isFinite(kw) && kw > 25; const ac = Number(states['number.ev9_ac_charging_limit']?.state); const dc = Number(states['number.ev9_dc_charging_limit']?.state); return isDc ? 'DC ' + (isFinite(dc) ? Math.round(dc) + '%' : '—') : 'AC ' + (isFinite(ac) ? Math.round(ac) + '%' : '—'); ]]]"
+                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+                    label: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25, v = Number(states[dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit']?.state); return (dc ? 'DC ' : 'AC ') + (isFinite(v) ? Math.round(v) + '%' : '—'); ]]]"
                     styles:
                       card:
                         - background: transparent
@@ -1921,27 +1189,22 @@ cards:
                       label:
                         - font-size: 12.5px
                         - font-weight: 900
-                        - color: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); const isDc = chg && isFinite(kw) && kw > 25; return isDc ? '#38bdf8' : chg ? '#22c55e' : '#7dd3fc'; ]]]"
+                        - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#38bdf8' : c ? '#22c55e' : '#7dd3fc'; ]]]"
                         - letter-spacing: 0.02em
                         - font-variant-numeric: tabular-nums
                 p:
                   card:
-                    type: custom:button-card
+                    type: "custom:button-card"
                     entity: number.ev9_ac_charging_limit
-                    triggers_update:
-                      - number.ev9_ac_charging_limit
-                      - number.ev9_dc_charging_limit
-                      - binary_sensor.ev9_ev_battery_charge
-                      - sensor.ev9_ev_charging_power
-                    icon: mdi:plus
+                    icon: "mdi:plus"
                     show_name: false
                     tap_action:
                       action: call-service
                       haptic: light
                       service: number.set_value
                       service_data:
-                        entity_id: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (chg && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
-                        value: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); const ent = (chg && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; const v = Number(states[ent]?.state); const base = isFinite(v) ? Math.round(v) : 80; return Math.max(50, Math.min(100, base + 10)); ]]]"
+                        entity_id: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
+                        value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) + 10)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.08)"
@@ -1953,13 +1216,9 @@ cards:
                         - padding: 0
                         - cursor: pointer
                       icon:
-                        - color: "[[[ const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (chg && isFinite(kw) && kw > 25) ? '#38bdf8' : '#e2e8f0'; ]]]"
+                        - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#38bdf8' : '#e2e8f0'; ]]]"
                         - width: 17px
-
-  # =========================================================================
-  # 4. ASYMMETRIC 60/40 BOTTOM BENTO ROW: CHARGE INSIGHTS | SMART DEPARTURE
-  # =========================================================================
-  - type: custom:button-card
+  - type: "custom:button-card"
     entity: sensor.ev9_ev_battery_level
     triggers_update:
       - sensor.ev9_efficiency
@@ -1975,6 +1234,7 @@ cards:
       - input_number.ev9_departure_lead
       - input_number.ev9_departure_temp
       - input_number.ev9_departure_buffer
+      - number.ev9_ac_charging_limit
     show_name: false
     show_icon: false
     show_state: false
@@ -2004,17 +1264,10 @@ cards:
           - justify-self: stretch
           - align-self: stretch
     custom_fields:
-      # --- LEFT (60%): LAST CHARGE / LIVE SESSION TELEMETRY (FIXED FLUSH CHEVRON) ---
       ins:
         card:
-          type: custom:button-card
+          type: "custom:button-card"
           entity: sensor.ev9_ev_battery_level
-          triggers_update:
-            - sensor.ev9_efficiency
-            - sensor.ev9_session_kwh
-            - sensor.ev9_session_cost
-            - sensor.ev9_session_range_added
-            - binary_sensor.ev9_ev_battery_charge
           show_name: false
           show_icon: false
           tap_action:
@@ -2029,7 +1282,7 @@ cards:
                 content:
                   type: vertical-stack
                   cards:
-                    - type: custom:button-card
+                    - type: "custom:button-card"
                       entity: sensor.ev9_ev_battery_level
                       show_name: false
                       show_icon: false
@@ -2053,40 +1306,22 @@ cards:
                       custom_fields:
                         c: |
                           [[[
-                            const n = e => Number(states[e]?.state);
-                            const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
-                            const eff = n('sensor.ev9_efficiency');
-                            const kwh = n('sensor.ev9_session_kwh');
-                            const cost = n('sensor.ev9_session_cost');
-                            const gain = n('sensor.ev9_session_range_added');
-                            const eLim = n('sensor.ev9_energy_to_limit');
-                            const cLim = n('sensor.ev9_cost_to_limit');
-                            const acRaw = n('number.ev9_ac_charging_limit');
-                            const lim = isFinite(acRaw) ? Math.round(acRaw) : 80;
-                            const box = (cap, val, unit, col) => `
-                              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:9px 6px;text-align:center;font-variant-numeric:tabular-nums;">
-                                <div style="font-size:8.5px;font-weight:800;letter-spacing:0.06em;color:#94a3b8;">${cap}</div>
-                                <div style="font-size:15px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;">${val}</div>
-                                <div style="font-size:9px;font-weight:700;color:#64748b;margin-top:2px;">${unit || '&nbsp;'}</div>
-                              </div>`;
-                            const footer = (isFinite(eLim) && eLim > 0)
-                              ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Remaining to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eLim.toFixed(1)} kWh${isFinite(cLim) ? ' · $' + cLim.toFixed(2) : ''}</span></div>`
-                              : '';
-                            return `
-                              <div style="width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                                  <span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span>
-                                  <span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span>
-                                </div>
-                                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">
-                                  ${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', 'mi/kWh', '#38bdf8')}
-                                  ${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}
-                                  ${box('COST', isFinite(cost) ? '$' + cost.toFixed(2) : '—', 'USD', '#fbbf24')}
-                                  ${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', 'miles', '#c084fc')}
-                                </div>
-                                ${footer}
-                              </div>`;
+                            const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
+                            const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
+                            const eL = n('sensor.ev9_energy_to_limit'), cL = n('sensor.ev9_cost_to_limit'), acR = n('number.ev9_ac_charging_limit'), lim = isFinite(acR) ? Math.round(acR) : 80;
+                            const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:9px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:2px;">${unit || '&nbsp;'}</div></div>`;
+                            const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Remaining to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}</span></div>` : '';
+                            return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', 'mi/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? '$' + cost.toFixed(2) : '—', 'USD', '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', 'miles', '#c084fc')}</div>${ftr}</div>`;
                           ]]]
+                      triggers_update:
+                        - binary_sensor.ev9_ev_battery_charge
+                        - sensor.ev9_efficiency
+                        - sensor.ev9_session_kwh
+                        - sensor.ev9_session_cost
+                        - sensor.ev9_session_range_added
+                        - sensor.ev9_energy_to_limit
+                        - sensor.ev9_cost_to_limit
+                        - number.ev9_ac_charging_limit
                     - type: history-graph
                       title: 6-Hour Power & State of Charge
                       hours_to_show: 6
@@ -2096,12 +1331,7 @@ cards:
                         - entity: sensor.ev9_ev_battery_level
                           name: Battery SoC (%)
                       card_mod:
-                        style: |
-                          ha-card {
-                            background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                            border: 1px solid rgba(255, 255, 255, 0.10);
-                            border-radius: 20px;
-                          }
+                        style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
           styles:
             card:
               - background: "rgba(15, 24, 38, 0.82)"
@@ -2127,50 +1357,16 @@ cards:
           custom_fields:
             c: |
               [[[
-                const S = e => states[e];
-                const n = e => Number(S(e)?.state);
-                const chg = S('binary_sensor.ev9_ev_battery_charge')?.state === 'on';
-                const eff = n('sensor.ev9_efficiency');
-                const kwh = n('sensor.ev9_session_kwh');
-                const cost = n('sensor.ev9_session_cost');
-                const gain = n('sensor.ev9_session_range_added');
-                const effVal = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—';
-                const kwhVal = isFinite(kwh) ? kwh.toFixed(1) : '—';
-                const costVal = isFinite(cost) ? '$' + cost.toFixed(2) : '—';
-                const gainVal = isFinite(gain) ? '+' + Math.round(gain) : '—';
-
-                const tile = (cap, val, unit, col) => `
-                  <div style="background:rgba(7,12,20,0.52);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:7px 8px;min-width:0;text-align:left;font-variant-numeric:tabular-nums;">
-                    <div style="font-size:8px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#64748b;line-height:1;">${cap}</div>
-                    <div style="font-size:13.5px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}${unit ? `<span style="font-size:9px;font-weight:700;color:#94a3b8;margin-left:2px;">${unit}</span>` : ''}</div>
-                  </div>`;
-
-                return `
-                  <div style="display:flex;flex-direction:column;justify-content:space-between;gap:9px;width:100%;height:100%;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
-                      <span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${chg ? '#22c55e' : '#38bdf8'};">${chg ? 'LIVE SESSION' : 'LAST CHARGE'}</span>
-                      <ha-icon icon="mdi:chevron-right" style="--mdc-icon-size:16px;width:16px;height:16px;color:#94a3b8;display:flex;flex-shrink:0;"></ha-icon>
-                    </div>
-                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;">
-                      ${tile('EFF', effVal, effVal === '—' ? '' : 'mi/kWh', '#38bdf8')}
-                      ${tile('ENERGY', kwhVal, kwhVal === '—' ? '' : 'kWh', '#22c55e')}
-                      ${tile('COST', costVal, '', '#fbbf24')}
-                      ${tile('ADDED', gainVal, gainVal === '—' ? '' : 'mi', '#c084fc')}
-                    </div>
-                  </div>`;
+                const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
+                const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
+                const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) : '—', cV = isFinite(cost) ? '$' + cost.toFixed(2) : '—', gV = isFinite(gain) ? '+' + Math.round(gain) : '—';
+                const tile = (cap, val, unit, col) => `<div style="background:rgba(7,12,20,0.52);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:7px 8px;min-width:0;text-align:left;font-variant-numeric:tabular-nums;"><div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#64748b;line-height:1;">${cap}</div><div style="font-size:13.5px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}${unit ? `<span style="font-size:9px;font-weight:700;color:#94a3b8;margin-left:2px;">${unit}</span>` : ''}</div></div>`;
+                return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:9px;width:100%;height:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:${chg ? '#22c55e' : '#38bdf8'};">${chg ? 'LIVE SESSION' : 'LAST CHARGE'}</span><ha-icon icon="mdi:chevron-right" style="--mdc-icon-size:16px;width:16px;height:16px;color:#94a3b8;display:flex;flex-shrink:0;"></ha-icon></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;">${tile('EFF', eV, eV === '—' ? '' : 'mi/kWh', '#38bdf8')}${tile('ENERGY', kV, kV === '—' ? '' : 'kWh', '#22c55e')}${tile('COST', cV, '', '#fbbf24')}${tile('ADDED', gV, gV === '—' ? '' : 'mi', '#c084fc')}</div></div>`;
               ]]]
-
-      # --- RIGHT (40%): SMART DEPARTURE SCHEDULER BENTO TILE (MATCHED ICON BADGE) ---
       dep:
         card:
-          type: custom:button-card
+          type: "custom:button-card"
           entity: sensor.ev9_ev_battery_level
-          triggers_update:
-            - input_boolean.ev9_departure_enabled
-            - input_datetime.ev9_ready_by
-            - input_boolean.ev9_departure_weekdays
-            - input_number.ev9_departure_lead
-            - input_number.ev9_departure_temp
           show_name: false
           show_icon: false
           tap_action:
@@ -2185,7 +1381,7 @@ cards:
                 content:
                   type: vertical-stack
                   cards:
-                    - type: custom:button-card
+                    - type: "custom:button-card"
                       entity: sensor.ev9_ev_battery_level
                       show_name: false
                       show_icon: false
@@ -2209,58 +1405,43 @@ cards:
                       custom_fields:
                         c: |
                           [[[
-                            const on = states['input_boolean.ev9_departure_enabled']?.state === 'on';
-                            const wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on';
-                            const t = states['input_datetime.ev9_ready_by']?.state;
+                            const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
                             let tt = '7:30 AM';
-                            if (t && t.includes(':')) {
-                              const [h, m] = t.split(':').map(Number);
-                              const d = new Date(); d.setHours(h, m, 0, 0);
-                              tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-                            }
-                            const unit = hass.config.unit_system.temperature || '°F';
-                            const leadRaw = Number(states['input_number.ev9_departure_lead']?.state);
-                            const tempRaw = Number(states['input_number.ev9_departure_temp']?.state);
-                            const lead = isFinite(leadRaw) ? Math.round(leadRaw) : 15;
-                            const temp = (isFinite(tempRaw) ? Math.round(tempRaw) : (unit === '°F' ? 72 : 22)) + unit;
-                            return `
-                              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                                <div style="min-width:0;">
-                                  <div style="font-size:15px;font-weight:900;color:#ffffff;font-variant-numeric:tabular-nums;">${on ? `Ready by ${tt}` : 'Departure Inactive'}</div>
-                                  <div style="font-size:11px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;line-height:1.35;">${on ? `${wk ? 'Weekdays' : 'Daily'} · Precondition ${lead}m early to ${temp}` : 'Climate starts lead minutes early; NACS finishes charging before departure.'}</div>
-                                </div>
-                                <span style="font-size:9.5px;font-weight:800;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ACTIVE' : 'OFF'}</span>
-                              </div>`;
+                            if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+                            const u = hass.config.unit_system.temperature || '°F', lR = Number(states['input_number.ev9_departure_lead']?.state), tR = Number(states['input_number.ev9_departure_temp']?.state);
+                            const lead = isFinite(lR) ? Math.round(lR) : 15, temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
+                            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;"><div style="min-width:0;"><div style="font-size:15px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;">${on ? 'Ready by ' + tt : 'Departure Inactive'}</div><div style="font-size:11px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;line-height:1.35;">${on ? `${wk ? 'Weekdays' : 'Daily'} · Precondition ${lead}m early to ${temp}` : 'Climate starts lead minutes early; NACS finishes charging before departure.'}</div></div><span style="font-size:9.5px;font-weight:800;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ACTIVE' : 'OFF'}</span></div>`;
                           ]]]
+                      triggers_update:
+                        - input_boolean.ev9_departure_enabled
+                        - input_datetime.ev9_ready_by
+                        - input_boolean.ev9_departure_weekdays
+                        - input_number.ev9_departure_lead
+                        - input_number.ev9_departure_temp
                     - type: entities
                       title: Schedule & Targets
                       show_header_toggle: false
                       entities:
                         - entity: input_boolean.ev9_departure_enabled
                           name: Enable Schedule
-                          icon: mdi:clock-check-outline
+                          icon: "mdi:clock-check-outline"
                         - entity: input_datetime.ev9_ready_by
                           name: Ready By Time
-                          icon: mdi:clock-outline
+                          icon: "mdi:clock-outline"
                         - entity: input_boolean.ev9_departure_weekdays
                           name: Weekdays Only
-                          icon: mdi:calendar-week
+                          icon: "mdi:calendar-week"
                         - entity: input_number.ev9_departure_temp
                           name: Cabin Target Temp
-                          icon: mdi:thermometer
+                          icon: "mdi:thermometer"
                         - entity: input_number.ev9_departure_lead
                           name: Climate Lead Time
-                          icon: mdi:fan-clock
+                          icon: "mdi:fan-clock"
                         - entity: input_number.ev9_departure_buffer
                           name: Charge Finish Buffer
-                          icon: mdi:battery-clock-outline
+                          icon: "mdi:battery-clock-outline"
                       card_mod:
-                        style: |
-                          ha-card {
-                            background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                            border: 1px solid rgba(255, 255, 255, 0.10);
-                            border-radius: 20px;
-                          }
+                        style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
           styles:
             card:
               - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.20) 0%, rgba(10, 20, 18, 0.94) 100%)' : 'rgba(15, 24, 38, 0.82)'; ]]]"
@@ -2286,34 +1467,10 @@ cards:
           custom_fields:
             c: |
               [[[
-                const on = states['input_boolean.ev9_departure_enabled']?.state === 'on';
-                const wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on';
-                const t = states['input_datetime.ev9_ready_by']?.state;
+                const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
                 let tt = '7:30 AM';
-                if (t && t.includes(':')) {
-                  const [h, m] = t.split(':').map(Number);
-                  const d = new Date(); d.setHours(h, m, 0, 0);
-                  tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-                }
-                const unit = hass.config.unit_system.temperature || '°F';
-                const tempRaw = Number(states['input_number.ev9_departure_temp']?.state);
-                const temp = (isFinite(tempRaw) ? Math.round(tempRaw) : (unit === '°F' ? 72 : 22)) + unit;
-                const sched = wk ? 'Weekdays' : 'Daily';
-                const mainVal = on ? tt : 'Not Set';
-                const sub = on ? `${sched} · ${temp}` : 'Tap to schedule';
-
-                return `
-                  <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;width:100%;height:100%;padding:0 1px;text-align:left;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
-                      <div style="width:34px;height:34px;border-radius:11px;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.45)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                        <ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:${on ? '#22c55e' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon>
-                      </div>
-                      <span style="display:inline-flex;align-items:center;font-size:9px;font-weight:800;letter-spacing:0.05em;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.38)' : 'rgba(255,255,255,0.09)'};padding:3.5px 8px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span>
-                    </div>
-                    <div style="min-width:0;width:100%;">
-                      <div style="font-size:9px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#94a3b8;">Departure</div>
-                      <div style="font-size:17px;font-weight:900;color:#ffffff;margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${mainVal}</div>
-                      <div style="font-size:10px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div>
-                    </div>
-                  </div>`;
+                if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+                const u = hass.config.unit_system.temperature || '°F', tR = Number(states['input_number.ev9_departure_temp']?.state);
+                const temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
+                return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;width:100%;height:100%;padding:0 1px;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:34px;height:34px;border-radius:11px;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.45)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:${on ? '#22c55e' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9px;font-weight:800;letter-spacing:0.05em;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.38)' : 'rgba(255,255,255,0.09)'};padding:3.5px 8px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="min-width:0;width:100%;"><div style="font-size:9px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#94a3b8;">Departure</div><div style="font-size:17px;font-weight:900;color:#fff;margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? tt : 'Not Set'}</div><div style="font-size:10px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div>`;
               ]]]
