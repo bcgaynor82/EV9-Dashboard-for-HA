@@ -1535,33 +1535,22 @@ cards:
                         - entity: sensor.ev9_ev_battery_level
                           name: Battery (%)
                       card_mod:
-                        style:
-                          .: |
-                            ha-card {
-                              background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-                              border: 1px solid rgba(255,255,255,0.10);
-                              border-radius: 16px;
-                            }
-                            ha-card .card-header {
-                              font-size: 14.5px !important;
-                              font-weight: 800 !important;
-                              letter-spacing: 0.01em;
-                              padding: 10px 14px 2px !important;
-                              line-height: 1.2 !important;
-                            }
-                            ha-card .content {
-                              padding: 0 10px 8px !important;
-                            }
-                          state-history-charts$:
-                            .: |
-                              .entry-container {
-                                margin-bottom: 4px !important;
-                              }
-                            state-history-chart-line$: |
-                              ha-chart-base {
-                                height: 175px !important;
-                                min-height: 150px !important;
-                              }
+                        style: |
+                          ha-card {
+                            background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
+                            border: 1px solid rgba(255,255,255,0.10);
+                            border-radius: 16px;
+                          }
+                          ha-card .card-header {
+                            font-size: 14.5px !important;
+                            font-weight: 800 !important;
+                            letter-spacing: 0.01em;
+                            padding: 10px 14px 2px !important;
+                            line-height: 1.2 !important;
+                          }
+                          ha-card .content {
+                            padding: 0 10px 8px !important;
+                          }
           styles:
             card:
               - background: transparent
