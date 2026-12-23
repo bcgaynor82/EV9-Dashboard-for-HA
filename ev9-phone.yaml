@@ -914,7 +914,7 @@ cards:
                               - background: rgba(15, 24, 38, 0.88)
                               - border: 1px solid rgba(255, 255, 255, 0.10)
                               - border-radius: 999px
-                              - height: 42px
+                              - height: 36px
                               - padding: 0 14px
                               - box-shadow: none
                               - cursor: pointer
@@ -925,11 +925,11 @@ cards:
                               - align-items: center
                               - column-gap: 7px
                             img_cell:
-                              - width: 17px
-                              - height: 17px
+                              - width: 16px
+                              - height: 16px
                             icon:
-                              - width: 17px
-                              - height: 17px
+                              - width: 16px
+                              - height: 16px
                               - color: "#7dd3fc"
                             name:
                               - font-size: 12px
@@ -974,7 +974,7 @@ cards:
                               - background: rgba(15, 24, 38, 0.88)
                               - border: 1px solid rgba(255, 255, 255, 0.10)
                               - border-radius: 999px
-                              - height: 42px
+                              - height: 36px
                               - padding: 0 14px
                               - box-shadow: none
                               - cursor: pointer
@@ -985,11 +985,11 @@ cards:
                               - align-items: center
                               - column-gap: 7px
                             img_cell:
-                              - width: 17px
-                              - height: 17px
+                              - width: 16px
+                              - height: 16px
                             icon:
-                              - width: 17px
-                              - height: 17px
+                              - width: 16px
+                              - height: 16px
                               - color: "#64748b"
                             name:
                               - font-size: 12px
@@ -1008,7 +1008,8 @@ cards:
                                   - color: "#38bdf8"
                     - type: custom:button-card
                       entity: number.ev9_ac_charging_limit
-                      show_name: false
+                      name: AC HOME CAP
+                      show_name: true
                       show_icon: false
                       show_state: false
                       tap_action:
@@ -1018,60 +1019,25 @@ cards:
                           - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
                           - border: 1px solid rgba(255, 255, 255, 0.10)
                           - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
-                          - border-radius: 20px
-                          - padding: 14px 16px
+                          - border-radius: 16px
+                          - padding: 9px 12px 10px
                           - text-align: left
                         grid:
-                          - grid-template-areas: "\"h h h h h h\" \"s0 s1 s2 s3 s4 s5\""
+                          - grid-template-areas: "\"n n n n n n\" \"s0 s1 s2 s3 s4 s5\""
                           - grid-template-columns: repeat(6, 1fr)
-                          - row-gap: 10px
+                          - row-gap: 7px
                           - column-gap: 5px
                           - width: 100%
-                        custom_fields:
-                          h:
-                            - width: 100%
-                            - justify-self: stretch
+                        name:
+                          - font-size: 10px
+                          - font-weight: 900
+                          - letter-spacing: 0.10em
+                          - color: "#4ade80"
+                          - justify-self: start
+                          - text-align: left
+                          - padding-left: 2px
+                          - line-height: "1.1"
                       custom_fields:
-                        h:
-                          card:
-                            type: custom:button-card
-                            entity: number.ev9_ac_charging_limit
-                            name: AC HOME CAP
-                            show_name: true
-                            show_state: true
-                            show_icon: false
-                            tap_action:
-                              action: none
-                            styles:
-                              card:
-                                - background: transparent
-                                - border: none
-                                - box-shadow: none
-                                - padding: "0"
-                                - margin: "0"
-                              grid:
-                                - grid-template-areas: "\"n s\""
-                                - grid-template-columns: 1fr auto
-                                - align-items: center
-                                - width: 100%
-                              name:
-                                - font-size: 10px
-                                - font-weight: 900
-                                - letter-spacing: 0.10em
-                                - color: "#4ade80"
-                                - justify-self: start
-                                - text-align: left
-                              state:
-                                - font-size: 11px
-                                - font-weight: 900
-                                - color: "#4ade80"
-                                - background: rgba(34, 197, 94, 0.20)
-                                - border: 1px solid rgba(34, 197, 94, 0.45)
-                                - padding: 3px 9px
-                                - border-radius: 999px
-                                - line-height: "1.1"
-                                - font-variant-numeric: tabular-nums
-                                - justify-self: end
                         s0:
                           card:
                             type: custom:button-card
@@ -1092,8 +1058,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1130,8 +1096,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1168,8 +1134,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1206,8 +1172,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1244,8 +1210,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1282,8 +1248,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1302,7 +1268,8 @@ cards:
                                     - color: "#ffffff"
                     - type: custom:button-card
                       entity: number.ev9_dc_charging_limit
-                      show_name: false
+                      name: DC FAST CAP
+                      show_name: true
                       show_icon: false
                       show_state: false
                       tap_action:
@@ -1312,60 +1279,25 @@ cards:
                           - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
                           - border: 1px solid rgba(255, 255, 255, 0.10)
                           - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
-                          - border-radius: 20px
-                          - padding: 14px 16px
+                          - border-radius: 16px
+                          - padding: 9px 12px 10px
                           - text-align: left
                         grid:
-                          - grid-template-areas: "\"h h h h h h\" \"s0 s1 s2 s3 s4 s5\""
+                          - grid-template-areas: "\"n n n n n n\" \"s0 s1 s2 s3 s4 s5\""
                           - grid-template-columns: repeat(6, 1fr)
-                          - row-gap: 10px
+                          - row-gap: 7px
                           - column-gap: 5px
                           - width: 100%
-                        custom_fields:
-                          h:
-                            - width: 100%
-                            - justify-self: stretch
+                        name:
+                          - font-size: 10px
+                          - font-weight: 900
+                          - letter-spacing: 0.10em
+                          - color: "#7dd3fc"
+                          - justify-self: start
+                          - text-align: left
+                          - padding-left: 2px
+                          - line-height: "1.1"
                       custom_fields:
-                        h:
-                          card:
-                            type: custom:button-card
-                            entity: number.ev9_dc_charging_limit
-                            name: DC FAST CAP
-                            show_name: true
-                            show_state: true
-                            show_icon: false
-                            tap_action:
-                              action: none
-                            styles:
-                              card:
-                                - background: transparent
-                                - border: none
-                                - box-shadow: none
-                                - padding: "0"
-                                - margin: "0"
-                              grid:
-                                - grid-template-areas: "\"n s\""
-                                - grid-template-columns: 1fr auto
-                                - align-items: center
-                                - width: 100%
-                              name:
-                                - font-size: 10px
-                                - font-weight: 900
-                                - letter-spacing: 0.10em
-                                - color: "#7dd3fc"
-                                - justify-self: start
-                                - text-align: left
-                              state:
-                                - font-size: 11px
-                                - font-weight: 900
-                                - color: "#7dd3fc"
-                                - background: rgba(56, 189, 248, 0.20)
-                                - border: 1px solid rgba(56, 189, 248, 0.45)
-                                - padding: 3px 9px
-                                - border-radius: 999px
-                                - line-height: "1.1"
-                                - font-variant-numeric: tabular-nums
-                                - justify-self: end
                         s0:
                           card:
                             type: custom:button-card
@@ -1386,8 +1318,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1424,8 +1356,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1462,8 +1394,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1500,8 +1432,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1538,8 +1470,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1576,8 +1508,8 @@ cards:
                               card:
                                 - background: rgba(7, 12, 20, 0.58)
                                 - border: 1px solid rgba(255, 255, 255, 0.08)
-                                - border-radius: 11px
-                                - height: 34px
+                                - border-radius: 10px
+                                - height: 32px
                                 - padding: "0"
                                 - box-shadow: none
                                 - cursor: pointer
@@ -1603,7 +1535,33 @@ cards:
                         - entity: sensor.ev9_ev_battery_level
                           name: Battery (%)
                       card_mod:
-                        style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+                        style:
+                          .: |
+                            ha-card {
+                              background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
+                              border: 1px solid rgba(255,255,255,0.10);
+                              border-radius: 16px;
+                            }
+                            ha-card .card-header {
+                              font-size: 14.5px !important;
+                              font-weight: 800 !important;
+                              letter-spacing: 0.01em;
+                              padding: 10px 14px 2px !important;
+                              line-height: 1.2 !important;
+                            }
+                            ha-card .content {
+                              padding: 0 10px 8px !important;
+                            }
+                          state-history-charts$:
+                            .: |
+                              .entry-container {
+                                margin-bottom: 4px !important;
+                              }
+                            state-history-chart-line$: |
+                              ha-chart-base {
+                                height: 175px !important;
+                                min-height: 150px !important;
+                              }
           styles:
             card:
               - background: transparent
