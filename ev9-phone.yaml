@@ -536,12 +536,10 @@ cards:
                         - binary_sensor.ev9_sunroof
                         - binary_sensor.ev9_tire_pressure_all
                     - type: "custom:button-card"
-                      entity: script.ev9_sync_from_github
-                      triggers_update:
-                        - script.ev9_sync_from_github
-                        - input_select.ev9_sync_branch
+                      entity: input_select.ev9_sync_branch
                       show_name: false
                       show_icon: false
+                      show_state: false
                       tap_action:
                         action: none
                       styles:
@@ -572,20 +570,60 @@ cards:
                             - width: 100%
                             - justify-self: stretch
                       custom_fields:
-                        hd: |
-                          [[[
-                            const br = states['input_select.ev9_sync_branch']?.state || 'v2.0-reimagined';
-                            const run = states['script.ev9_sync_from_github']?.state === 'on';
-                            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">DASHBOARD GITHUB SYNC</span><span style="font-size:9px;font-weight:800;color:${run ? '#22c55e' : '#94a3b8'};background:${run ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${run ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${run ? 'SYNCING…' : br}</span></div>`;
-                          ]]]
+                        hd:
+                          card:
+                            type: "custom:button-card"
+                            entity: input_select.ev9_sync_branch
+                            name: "DASHBOARD GITHUB SYNC"
+                            show_name: true
+                            show_state: true
+                            show_icon: false
+                            tap_action:
+                              action: none
+                            styles:
+                              card:
+                                - background: transparent
+                                - border: none
+                                - box-shadow: none
+                                - padding: 0
+                                - margin: 0
+                              grid:
+                                - grid-template-areas: '"n s"'
+                                - grid-template-columns: 1fr auto
+                                - align-items: center
+                                - column-gap: 8px
+                                - width: 100%
+                              name:
+                                - font-size: 10px
+                                - font-weight: 900
+                                - letter-spacing: 0.10em
+                                - color: "#38bdf8"
+                                - justify-self: start
+                                - text-align: left
+                              state:
+                                - font-size: 9px
+                                - font-weight: 800
+                                - color: "#e9d5ff"
+                                - background: "rgba(192, 132, 252, 0.16)"
+                                - border: "1px solid rgba(192, 132, 252, 0.38)"
+                                - padding: 3px 9px
+                                - border-radius: 999px
+                                - line-height: 1.1
+                                - justify-self: end
+                            state:
+                              - value: "main"
+                                styles:
+                                  state:
+                                    - color: "#86efac"
+                                    - background: "rgba(34, 197, 94, 0.16)"
+                                    - border: "1px solid rgba(34, 197, 94, 0.40)"
                         b1:
                           card:
                             type: "custom:button-card"
                             entity: input_select.ev9_sync_branch
-                            triggers_update:
-                              - input_select.ev9_sync_branch
                             name: "v2.0"
                             show_icon: false
+                            show_state: false
                             tap_action:
                               action: call-service
                               haptic: light
@@ -595,8 +633,8 @@ cards:
                                 option: "v2.0-reimagined"
                             styles:
                               card:
-                                - background: "[[[ return (states['input_select.ev9_sync_branch']?.state || 'v2.0-reimagined') === 'v2.0-reimagined' ? 'rgba(192, 132, 252, 0.20)' : 'rgba(255, 255, 255, 0.04)'; ]]]"
-                                - border: "[[[ return (states['input_select.ev9_sync_branch']?.state || 'v2.0-reimagined') === 'v2.0-reimagined' ? '1px solid rgba(192, 132, 252, 0.58)' : '1px solid rgba(255, 255, 255, 0.09)'; ]]]"
+                                - background: "rgba(255, 255, 255, 0.04)"
+                                - border: "1px solid rgba(255, 255, 255, 0.09)"
                                 - border-radius: 13px
                                 - height: 38px
                                 - padding: 0
@@ -605,15 +643,22 @@ cards:
                               name:
                                 - font-size: 11.5px
                                 - font-weight: 800
-                                - color: "[[[ return (states['input_select.ev9_sync_branch']?.state || 'v2.0-reimagined') === 'v2.0-reimagined' ? '#e9d5ff' : '#94a3b8'; ]]]"
+                                - color: "#94a3b8"
+                            state:
+                              - value: "v2.0-reimagined"
+                                styles:
+                                  card:
+                                    - background: "rgba(192, 132, 252, 0.20)"
+                                    - border: "1px solid rgba(192, 132, 252, 0.58)"
+                                  name:
+                                    - color: "#e9d5ff"
                         b2:
                           card:
                             type: "custom:button-card"
                             entity: input_select.ev9_sync_branch
-                            triggers_update:
-                              - input_select.ev9_sync_branch
                             name: "main"
                             show_icon: false
+                            show_state: false
                             tap_action:
                               action: call-service
                               haptic: light
@@ -623,8 +668,8 @@ cards:
                                 option: "main"
                             styles:
                               card:
-                                - background: "[[[ return states['input_select.ev9_sync_branch']?.state === 'main' ? 'rgba(34, 197, 94, 0.20)' : 'rgba(255, 255, 255, 0.04)'; ]]]"
-                                - border: "[[[ return states['input_select.ev9_sync_branch']?.state === 'main' ? '1px solid rgba(34, 197, 94, 0.55)' : '1px solid rgba(255, 255, 255, 0.09)'; ]]]"
+                                - background: "rgba(255, 255, 255, 0.04)"
+                                - border: "1px solid rgba(255, 255, 255, 0.09)"
                                 - border-radius: 13px
                                 - height: 38px
                                 - padding: 0
@@ -633,15 +678,24 @@ cards:
                               name:
                                 - font-size: 11.5px
                                 - font-weight: 800
-                                - color: "[[[ return states['input_select.ev9_sync_branch']?.state === 'main' ? '#86efac' : '#94a3b8'; ]]]"
+                                - color: "#94a3b8"
+                            state:
+                              - value: "main"
+                                styles:
+                                  card:
+                                    - background: "rgba(34, 197, 94, 0.20)"
+                                    - border: "1px solid rgba(34, 197, 94, 0.55)"
+                                  name:
+                                    - color: "#86efac"
                         go:
                           card:
                             type: "custom:button-card"
                             entity: script.ev9_sync_from_github
-                            triggers_update:
-                              - script.ev9_sync_from_github
-                            show_name: false
-                            show_icon: false
+                            name: "Sync Now"
+                            icon: "mdi:cloud-download-outline"
+                            show_name: true
+                            show_icon: true
+                            show_state: false
                             tap_action:
                               action: call-service
                               haptic: light
@@ -650,30 +704,42 @@ cards:
                                 entity_id: script.ev9_sync_from_github
                             styles:
                               card:
-                                - background: "[[[ return states['script.ev9_sync_from_github']?.state === 'on' ? 'rgba(34, 197, 94, 0.22)' : 'rgba(56, 189, 248, 0.18)'; ]]]"
-                                - border: "[[[ return states['script.ev9_sync_from_github']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.55)' : '1px solid rgba(56, 189, 248, 0.45)'; ]]]"
+                                - background: "rgba(56, 189, 248, 0.18)"
+                                - border: "1px solid rgba(56, 189, 248, 0.45)"
                                 - border-radius: 13px
                                 - height: 38px
                                 - padding: 0 10px
                                 - box-shadow: none
                                 - cursor: pointer
                               grid:
-                                - grid-template-areas: '"c"'
-                                - grid-template-columns: 1fr
-                                - width: 100%
-                              custom_fields:
-                                c:
-                                  - width: 100%
-                                  - justify-self: stretch
-                            custom_fields:
-                              c: |
-                                [[[
-                                  const run = states['script.ev9_sync_from_github']?.state === 'on';
-                                  const svg = run
-                                    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`
-                                    : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`;
-                                  return `<div style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;">${svg}<span style="font-size:11.5px;font-weight:800;color:#fff;white-space:nowrap;">${run ? 'Syncing…' : 'Sync Now'}</span></div>`;
-                                ]]]
+                                - grid-template-areas: '"i n"'
+                                - grid-template-columns: min-content min-content
+                                - justify-content: center
+                                - align-items: center
+                                - column-gap: 7px
+                              img_cell:
+                                - width: 16px
+                                - height: 16px
+                              icon:
+                                - width: 16px
+                                - height: 16px
+                                - color: "#7dd3fc"
+                              name:
+                                - font-size: 11.5px
+                                - font-weight: 800
+                                - color: "#ffffff"
+                                - white-space: nowrap
+                            state:
+                              - value: "on"
+                                name: "Syncing…"
+                                icon: "mdi:sync"
+                                spin: true
+                                styles:
+                                  card:
+                                    - background: "rgba(34, 197, 94, 0.22)"
+                                    - border: "1px solid rgba(34, 197, 94, 0.55)"
+                                  icon:
+                                    - color: "#4ade80"
           styles:
             card:
               - background: transparent
