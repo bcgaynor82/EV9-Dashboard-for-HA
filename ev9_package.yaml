@@ -312,10 +312,9 @@ script:
             continue_on_error: true
           - action: input_select.reload
             continue_on_error: true
-          - action: script.ev9_refresh_branches
-            continue_on_error: true
-          - action: script.reload
-            continue_on_error: true
+          - event: ev9_github_sync_reload
+            event_data:
+              branch: "{{ target_branch }}"
         else:
           - action: persistent_notification.create
             data:
@@ -433,6 +432,22 @@ script:
           time: "{{ nh }}:{{ nm }}:00"
 
 automation:
+  # ----------------------------------------------------------- Post-sync script reload (avoids self-reload cancellation)
+  - id: ev9_post_sync_reload
+    alias: EV9 post-sync script reload
+    description: Reloads scripts and refreshes GitHub branches after ev9_sync_from_github finishes.
+    mode: restart
+    triggers:
+      - trigger: event
+        event_type: ev9_github_sync_reload
+    actions:
+      - delay:
+          seconds: 1
+      - action: script.reload
+        continue_on_error: true
+      - action: script.ev9_refresh_branches
+        continue_on_error: true
+
   # ----------------------------------------------------------- Configuration defaults
   - id: ev9_defaults
     alias: EV9 apply default parameters
