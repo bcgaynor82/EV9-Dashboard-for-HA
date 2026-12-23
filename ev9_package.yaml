@@ -28,6 +28,9 @@ input_text:
   ev9_notify_service:
     name: EV9 notify service
     max: 100
+  ev9_last_session_source:
+    name: EV9 last session meter source
+    max: 20
 
 input_number:
   # --- User settings ---
@@ -40,6 +43,12 @@ input_number:
     mode: box
   ev9_electricity_rate:
     name: EV9 electricity rate
+    min: 0
+    max: 2
+    step: 0.001
+    mode: box
+  ev9_dc_rate:
+    name: EV9 DC fast charge rate
     min: 0
     max: 2
     step: 0.001
@@ -104,11 +113,29 @@ input_number:
     max: 300
     step: 0.1
     mode: box
+  ev9_last_session_cost:
+    name: EV9 last session cost
+    min: 0
+    max: 500
+    step: 0.01
+    mode: box
   ev9_last_session_range:
     name: EV9 last session range added
     min: 0
     max: 2000
     step: 1
+    mode: box
+  ev9_cph50_peak_kwh:
+    name: EV9 CPH50 session peak kWh
+    min: 0
+    max: 300
+    step: 0.01
+    mode: box
+  ev9_cph50_peak_cost:
+    name: EV9 CPH50 session peak cost
+    min: 0
+    max: 500
+    step: 0.01
     mode: box
   ev9_eff_ref_odo:
     name: EV9 efficiency ref odometer
@@ -136,26 +163,58 @@ template:
         unit_of_measurement: kWh
         device_class: energy
         state: >
-          {% if is_state('binary_sensor.ev9_ev_battery_charge', 'on') %}
-            {% set d = states('sensor.ev9_ev_battery_level')|float(0) - states('input_number.ev9_session_start_soc')|float(0) %}
-            {{ (([d, 0]|max) / 100 * states('input_number.ev9_battery_kwh')|float(99.8)) | round(1) }}
+          {% set at_home = is_state('device_tracker.ev9_location', 'home') %}
+          {% set cph_live = states('sensor.home_cph50_charging_status') | lower in ['charging', 'in_use'] %}
+          {% set charging = is_state('binary_sensor.ev9_ev_battery_charge', 'on') or (at_home and cph_live) %}
+          {% set cph_kwh = [states('sensor.home_cph50_energy_output')|float(0), states('input_number.ev9_cph50_peak_kwh')|float(0)] | max %}
+          {% if charging %}
+            {% if at_home and cph_kwh > 0 %}
+              {{ cph_kwh | round(1) }}
+            {% else %}
+              {% set d = states('sensor.ev9_ev_battery_level')|float(0) - states('input_number.ev9_session_start_soc')|float(0) %}
+              {{ (([d, 0]|max) / 100 * states('input_number.ev9_battery_kwh')|float(99.8)) | round(1) }}
+            {% endif %}
           {% else %}
-            {{ states('input_number.ev9_last_session_kwh')|float(0) }}
+            {{ states('input_number.ev9_last_session_kwh')|float(0) | round(1) }}
           {% endif %}
 
       - name: EV9 session cost
         unique_id: ev9_session_cost
         state: >
-          {{ (states('sensor.ev9_session_kwh')|float(0) / states('input_number.ev9_charge_efficiency')|float(0.9)
-             * states('input_number.ev9_electricity_rate')|float(0.15)) | round(2) }}
+          {% set at_home = is_state('device_tracker.ev9_location', 'home') %}
+          {% set cph_live = states('sensor.home_cph50_charging_status') | lower in ['charging', 'in_use'] %}
+          {% set charging = is_state('binary_sensor.ev9_ev_battery_charge', 'on') or (at_home and cph_live) %}
+          {% set cph_cost = [states('sensor.home_cph50_charge_cost')|float(0), states('input_number.ev9_cph50_peak_cost')|float(0)] | max %}
+          {% set dc = states('sensor.ev9_ev_charging_power')|float(0) > 25 %}
+          {% if charging %}
+            {% if at_home and cph_cost > 0 %}
+              {{ cph_cost | round(2) }}
+            {% elif dc %}
+              {{ (states('sensor.ev9_session_kwh')|float(0) / 0.94 * states('input_number.ev9_dc_rate')|float(0.48)) | round(2) }}
+            {% else %}
+              {{ (states('sensor.ev9_session_kwh')|float(0) / states('input_number.ev9_charge_efficiency')|float(0.9) * states('input_number.ev9_electricity_rate')|float(0.15)) | round(2) }}
+            {% endif %}
+          {% else %}
+            {% set last_cost = states('input_number.ev9_last_session_cost')|float(0) %}
+            {% if last_cost > 0 %}
+              {{ last_cost | round(2) }}
+            {% else %}
+              {{ (states('sensor.ev9_session_kwh')|float(0) / states('input_number.ev9_charge_efficiency')|float(0.9) * states('input_number.ev9_electricity_rate')|float(0.15)) | round(2) }}
+            {% endif %}
+          {% endif %}
 
       - name: EV9 session range added
         unique_id: ev9_session_range_added
         state: >
-          {% if is_state('binary_sensor.ev9_ev_battery_charge', 'on') %}
-            {{ ([states('sensor.ev9_ev_range')|float(0) - states('input_number.ev9_session_start_range')|float(0), 0]|max) | round(0) }}
+          {% set at_home = is_state('device_tracker.ev9_location', 'home') %}
+          {% set cph_live = states('sensor.home_cph50_charging_status') | lower in ['charging', 'in_use'] %}
+          {% set charging = is_state('binary_sensor.ev9_ev_battery_charge', 'on') or (at_home and cph_live) %}
+          {% if charging %}
+            {% set ev9_gain = [states('sensor.ev9_ev_range')|float(0) - states('input_number.ev9_session_start_range')|float(0), 0]|max %}
+            {% set cph_gain = states('sensor.home_cph50_miles_added')|float(0) %}
+            {{ (ev9_gain if ev9_gain > 0 else (cph_gain if at_home else 0)) | round(0) }}
           {% else %}
-            {{ states('input_number.ev9_last_session_range')|float(0) }}
+            {{ states('input_number.ev9_last_session_range')|float(0) | round(0) }}
           {% endif %}
 
       - name: EV9 efficiency
@@ -177,8 +236,9 @@ template:
         unique_id: ev9_cost_to_limit
         state: >
           {% set kwh = states('sensor.ev9_energy_to_limit')|float(0) %}
-          {% set rate = states('input_number.ev9_electricity_rate')|float(0.15) %}
-          {% set eff = states('input_number.ev9_charge_efficiency')|float(0.9) %}
+          {% set dc = is_state('binary_sensor.ev9_ev_battery_charge', 'on') and (states('sensor.ev9_ev_charging_power')|float(0) > 25) %}
+          {% set rate = states('input_number.ev9_dc_rate')|float(0.48) if dc else states('input_number.ev9_electricity_rate')|float(0.15) %}
+          {% set eff = 0.94 if dc else states('input_number.ev9_charge_efficiency')|float(0.9) %}
           {{ (kwh / eff * rate) | round(2) }}
 
 script:
@@ -229,6 +289,13 @@ automation:
             data: {value: 0.15}
       - if:
           - condition: template
+            value_template: "{{ states('input_number.ev9_dc_rate')|float(0) <= 0 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_dc_rate}
+            data: {value: 0.48}
+      - if:
+          - condition: template
             value_template: "{{ states('input_number.ev9_charge_efficiency')|float(0) <= 0.5 }}"
         then:
           - action: input_number.set_value
@@ -256,7 +323,7 @@ automation:
             target: {entity_id: input_text.ev9_notify_service}
             data: {value: notify.notify}
 
-  # ----------------------------------------------------------- Charging session lifecycle
+  # ----------------------------------------------------------- Charging session lifecycle (Hybrid CPH50 + EV9)
   - id: ev9_session_start
     alias: EV9 session start recorder
     mode: single
@@ -264,6 +331,12 @@ automation:
       - trigger: state
         entity_id: binary_sensor.ev9_ev_battery_charge
         to: "on"
+      - trigger: state
+        entity_id: sensor.home_cph50_charging_status
+        to: "charging"
+    conditions:
+      - condition: template
+        value_template: "{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds() > 300 }}"
     actions:
       - action: input_number.set_value
         target: {entity_id: input_number.ev9_session_start_soc}
@@ -272,11 +345,50 @@ automation:
         target: {entity_id: input_number.ev9_session_start_range}
         data: {value: "{{ states('sensor.ev9_ev_range')|float(0) }}"}
       - action: input_number.set_value
+        target: {entity_id: input_number.ev9_cph50_peak_kwh}
+        data: {value: "{{ states('sensor.home_cph50_energy_output')|float(0) if is_state('device_tracker.ev9_location', 'home') else 0 }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_cph50_peak_cost}
+        data: {value: "{{ states('sensor.home_cph50_charge_cost')|float(0) if is_state('device_tracker.ev9_location', 'home') else 0 }}"}
+      - action: input_number.set_value
         target: {entity_id: input_number.ev9_eff_ref_odo}
         data: {value: "{{ states('sensor.ev9_odometer')|float(0) }}"}
       - action: input_number.set_value
         target: {entity_id: input_number.ev9_eff_ref_soc}
         data: {value: "{{ states('sensor.ev9_ev_battery_level')|float(0) }}"}
+
+  - id: ev9_cph50_session_tracker
+    alias: EV9 ChargePoint Home Flex peak meter tracker
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.home_cph50_energy_output
+          - sensor.home_cph50_charge_cost
+    conditions:
+      - condition: state
+        entity_id: device_tracker.ev9_location
+        state: home
+    actions:
+      - variables:
+          cur_kwh: "{{ states('sensor.home_cph50_energy_output')|float(0) }}"
+          cur_cost: "{{ states('sensor.home_cph50_charge_cost')|float(0) }}"
+          peak_kwh: "{{ states('input_number.ev9_cph50_peak_kwh')|float(0) }}"
+          peak_cost: "{{ states('input_number.ev9_cph50_peak_cost')|float(0) }}"
+      - if:
+          - condition: template
+            value_template: "{{ cur_kwh > peak_kwh }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_cph50_peak_kwh}
+            data: {value: "{{ cur_kwh | round(2) }}"}
+      - if:
+          - condition: template
+            value_template: "{{ cur_cost > peak_cost }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_cph50_peak_cost}
+            data: {value: "{{ cur_cost | round(2) }}"}
 
   - id: ev9_session_end
     alias: EV9 session end recorder
@@ -287,18 +399,76 @@ automation:
         from: "on"
         to: "off"
         for: "00:01:30"
+      - trigger: state
+        entity_id: sensor.home_cph50_charging_status
+        from: "charging"
+        for: "00:01:30"
+    conditions:
+      - condition: template
+        value_template: "{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds() > 180 }}"
     actions:
+      - variables:
+          at_home: "{{ is_state('device_tracker.ev9_location', 'home') }}"
+          cph_kwh: "{{ [states('sensor.home_cph50_energy_output')|float(0), states('input_number.ev9_cph50_peak_kwh')|float(0)] | max }}"
+          cph_cost: "{{ [states('sensor.home_cph50_charge_cost')|float(0), states('input_number.ev9_cph50_peak_cost')|float(0)] | max }}"
+          soc_delta: "{{ [states('sensor.ev9_ev_battery_level')|float(0) - states('input_number.ev9_session_start_soc')|float(0), 0] | max }}"
+          batt_kwh: "{{ (soc_delta / 100 * states('input_number.ev9_battery_kwh')|float(99.8)) | round(2) }}"
+          use_cph: "{{ at_home and cph_kwh > 0.2 }}"
+          dc_used: "{{ (not use_cph) and (states('sensor.ev9_ev_charging_power')|float(0) > 25) }}"
+          final_kwh: "{{ (cph_kwh if use_cph else batt_kwh) | round(1) }}"
+          final_cost: >
+            {% if use_cph and cph_cost > 0 %}
+              {{ cph_cost | round(2) }}
+            {% elif dc_used %}
+              {{ (final_kwh / 0.94 * states('input_number.ev9_dc_rate')|float(0.48)) | round(2) }}
+            {% else %}
+              {{ (final_kwh / states('input_number.ev9_charge_efficiency')|float(0.9) * states('input_number.ev9_electricity_rate')|float(0.15)) | round(2) }}
+            {% endif %}
+          ev9_gain: "{{ [states('sensor.ev9_ev_range')|float(0) - states('input_number.ev9_session_start_range')|float(0), 0] | max }}"
+          cph_gain: "{{ states('sensor.home_cph50_miles_added')|float(0) }}"
+          final_gain: "{{ (ev9_gain if ev9_gain > 0 else (cph_gain if use_cph else 0)) | round(0) }}"
+      - if:
+          - condition: template
+            value_template: "{{ final_kwh > 0.1 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_last_session_kwh}
+            data: {value: "{{ final_kwh }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_last_session_cost}
+            data: {value: "{{ final_cost }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_last_session_range}
+            data: {value: "{{ final_gain }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_last_session_source}
+            data: {value: "{{ 'CPH50' if use_cph else ('DCFC' if dc_used else 'EV9') }}"}
+          # Auto-calibrate effective home utility rate ($/kWh) from ChargePoint billed cost
+          - if:
+              - condition: template
+                value_template: "{{ use_cph and cph_kwh >= 2 and cph_cost > 0 and 0.02 <= (cph_cost / cph_kwh) <= 1.0 }}"
+            then:
+              - action: input_number.set_value
+                target: {entity_id: input_number.ev9_electricity_rate}
+                data: {value: "{{ (cph_cost / cph_kwh) | round(4) }}"}
+          # Smoothly calibrate real AC wall-to-battery efficiency when session >= 5 kWh
+          - if:
+              - condition: template
+                value_template: "{{ use_cph and cph_kwh >= 5 and batt_kwh > 0 and 0.72 <= (batt_kwh / cph_kwh) <= 0.98 }}"
+            then:
+              - variables:
+                  old_eff: "{{ states('input_number.ev9_charge_efficiency')|float(0.9) }}"
+                  new_eff: "{{ batt_kwh / cph_kwh }}"
+              - action: input_number.set_value
+                target: {entity_id: input_number.ev9_charge_efficiency}
+                data: {value: "{{ (0.70 * old_eff + 0.30 * new_eff) | round(2) }}"}
+      # Reset CPH50 live high-water marks and refresh efficiency baseline
       - action: input_number.set_value
-        target: {entity_id: input_number.ev9_last_session_kwh}
-        data:
-          value: >
-            {{ (([states('sensor.ev9_ev_battery_level')|float(0) - states('input_number.ev9_session_start_soc')|float(0), 0]|max) / 100
-               * states('input_number.ev9_battery_kwh')|float(99.8)) | round(1) }}
+        target: {entity_id: input_number.ev9_cph50_peak_kwh}
+        data: {value: 0}
       - action: input_number.set_value
-        target: {entity_id: input_number.ev9_last_session_range}
-        data:
-          value: >
-            {{ ([states('sensor.ev9_ev_range')|float(0) - states('input_number.ev9_session_start_range')|float(0), 0]|max) | round(0) }}
+        target: {entity_id: input_number.ev9_cph50_peak_cost}
+        data: {value: 0}
       - action: input_number.set_value
         target: {entity_id: input_number.ev9_eff_ref_odo}
         data: {value: "{{ states('sensor.ev9_odometer')|float(0) }}"}

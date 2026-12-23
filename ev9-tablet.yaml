@@ -1,4 +1,4 @@
-# Version: v2.4.0 | Date: 2026-12-23 | Layout: Atelier Spatial Tablet Widescreen Cockpit — Left: Studio Hero w/ Dual AC/DC Markers, 4-Squircle Dock & Panoramic Live Map | Right: 50/50 Charging & Climate, Last Charge & Departure + Live Vitals Strip
+# Version: v2.5.0 | Date: 2026-12-23 | Layout: Atelier Spatial Tablet Widescreen Cockpit — Strict 4-Card Bento Twin, ChargePoint Home Flex (CPH50) Metered Analytics & Style 1 Studio Map Pin
 type: grid
 columns: 2
 square: false
@@ -2030,6 +2030,12 @@ cards:
               - sensor.ev9_cost_to_limit
               - binary_sensor.ev9_ev_battery_charge
               - number.ev9_ac_charging_limit
+              - input_text.ev9_last_session_source
+              - input_number.ev9_electricity_rate
+              - sensor.home_cph50_charging_status
+              - sensor.home_cph50_power_output
+              - sensor.home_cph50_energy_output
+              - sensor.home_cph50_charge_cost
             show_name: false
             show_icon: false
             tap_action:
@@ -2068,15 +2074,27 @@ cards:
                         custom_fields:
                           c: |
                             [[[
-                              const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
+                              const n = e => Number(states[e]?.state);
+                              const cphSt = (states['sensor.home_cph50_charging_status']?.state || '').toLowerCase();
+                              const cphLive = cphSt === 'charging' || cphSt === 'in_use';
+                              const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' || (states['device_tracker.ev9_location']?.state === 'home' && cphLive);
                               const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
                               const eL = n('sensor.ev9_energy_to_limit'), cL = n('sensor.ev9_cost_to_limit'), acR = n('number.ev9_ac_charging_limit'), lim = isFinite(acR) ? Math.round(acR) : 80;
+                              const rate = n('input_number.ev9_electricity_rate');
+                              const src = (states['input_text.ev9_last_session_source']?.state || '').toUpperCase();
+                              const metered = (chg && states['device_tracker.ev9_location']?.state === 'home' && cphLive) || (!chg && src === 'CPH50');
                               const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:9px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:2px;">${unit || '&nbsp;'}</div></div>`;
-                              const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Remaining to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}</span></div>` : '';
-                              return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', 'mi/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? '$' + cost.toFixed(2) : '—', 'USD', '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', 'miles', '#c084fc')}</div>${ftr}</div>`;
+                              const cphHas = Boolean(states['sensor.home_cph50_charging_status']?.state) && states['sensor.home_cph50_charging_status']?.state !== 'unavailable';
+                              const cphKw = n('sensor.home_cph50_power_output'), cphE = n('sensor.home_cph50_energy_output'), cphC = n('sensor.home_cph50_charge_cost');
+                              const cphBar = cphHas ? `<div style="margin-top:10px;padding:9px 11px;border-radius:12px;background:rgba(7,12,20,0.58);border:1px solid rgba(56,189,248,0.16);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;"><span style="color:#94a3b8;display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:${cphLive ? '#22c55e' : '#38bdf8'};box-shadow:${cphLive ? '0 0 6px #22c55e' : 'none'};"></span>Home Flex CPH50</span><span style="color:#e2e8f0;">${isFinite(cphKw) && cphKw > 0.05 ? cphKw.toFixed(1) + ' kW · ' : ''}${isFinite(cphE) && cphE > 0 ? cphE.toFixed(1) + ' kWh' : (cphSt ? cphSt.replace(/_/g, ' ') : 'Ready')}${isFinite(cphC) && cphC > 0 ? ' · $' + cphC.toFixed(2) : ''}</span></div>` : '';
+                              const rTxt = isFinite(rate) && rate > 0 ? ` · $${rate.toFixed(3)}/kWh` : '';
+                              const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>To ${lim}% Cap${rTxt}</span><span style="color:#e2e8f0;white-space:nowrap;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}</span></div>` : '';
+                              const mBadge = metered ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.34);padding:3px 7px;border-radius:999px;line-height:1;">CPH50</span>` : '';
+                              return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><div style="display:flex;align-items:center;gap:5px;">${mBadge}<span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', 'mi/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? '$' + cost.toFixed(2) : '—', 'USD', '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', 'miles', '#c084fc')}</div>${cphBar}${ftr}</div>`;
                             ]]]
                         triggers_update:
                           - binary_sensor.ev9_ev_battery_charge
+                          - device_tracker.ev9_location
                           - sensor.ev9_efficiency
                           - sensor.ev9_session_kwh
                           - sensor.ev9_session_cost
@@ -2084,24 +2102,32 @@ cards:
                           - sensor.ev9_energy_to_limit
                           - sensor.ev9_cost_to_limit
                           - number.ev9_ac_charging_limit
+                          - input_text.ev9_last_session_source
+                          - input_number.ev9_electricity_rate
+                          - sensor.home_cph50_charging_status
+                          - sensor.home_cph50_power_output
+                          - sensor.home_cph50_energy_output
+                          - sensor.home_cph50_charge_cost
                       - type: history-graph
                         title: 6-Hour Power & State of Charge
                         hours_to_show: 6
                         entities:
+                          - entity: sensor.home_cph50_power_output
+                            name: Home Flex Power (kW)
                           - entity: sensor.ev9_ev_charging_power
-                            name: Charging Power (kW)
+                            name: EV9 Power (kW)
                           - entity: sensor.ev9_ev_battery_level
                             name: Battery SoC (%)
                         card_mod:
                           style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
             styles:
               card:
-                - background: "rgba(15, 24, 38, 0.82)"
+                - background: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; return c ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.20) 0%, rgba(10, 20, 18, 0.94) 100%)' : 'rgba(15, 24, 38, 0.82)'; ]]]"
                 - border-radius: 22px
-                - border: "1px solid rgba(255, 255, 255, 0.10)"
+                - border: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; return c ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
                 - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
                 - padding: 14px
-                - height: 144px
+                - height: 158px
                 - box-sizing: border-box
                 - cursor: pointer
                 - text-align: left
@@ -2120,10 +2146,13 @@ cards:
             custom_fields:
               c: |
                 [[[
-                  const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
+                  const n = e => Number(states[e]?.state);
+                  const cphSt = (states['sensor.home_cph50_charging_status']?.state || '').toLowerCase();
+                  const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' || (states['device_tracker.ev9_location']?.state === 'home' && (cphSt === 'charging' || cphSt === 'in_use'));
                   const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
-                  const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) : '—', cV = isFinite(cost) ? '$' + cost.toFixed(2) : '—', gV = isFinite(gain) ? '+' + Math.round(gain) + ' mi added' : 'No recent session';
-                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:100%;height:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:${chg ? '#22c55e' : '#38bdf8'};">${chg ? 'LIVE SESSION' : 'LAST CHARGE'}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div><div style="padding:0 1px;font-variant-numeric:tabular-nums;min-width:0;text-align:left;"><div style="display:flex;align-items:baseline;gap:4px;"><span style="font-size:21px;font-weight:900;color:#fff;line-height:1;letter-spacing:-0.02em;">${kV}</span>${kV === '—' ? '' : '<span style="font-size:10.5px;font-weight:700;color:#22c55e;">kWh</span>'}</div><div style="font-size:10px;font-weight:700;color:${isFinite(gain) ? '#c084fc' : '#94a3b8'};margin-top:3px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${gV}</div></div><div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:5px;width:100%;font-variant-numeric:tabular-nums;"><div style="background:rgba(7,12,20,0.54);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:5px 7px;min-width:0;text-align:left;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.05em;color:#64748b;line-height:1;">EFF</div><div style="font-size:11.5px;font-weight:900;color:#38bdf8;margin-top:2px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${eV}${eV === '—' ? '' : '<span style="font-size:8px;font-weight:700;color:#94a3b8;margin-left:1.5px;">mi/kWh</span>'}</div></div><div style="background:rgba(7,12,20,0.54);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:5px 7px;min-width:0;text-align:left;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.05em;color:#64748b;line-height:1;">COST</div><div style="font-size:11.5px;font-weight:900;color:#fbbf24;margin-top:2px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cV}</div></div></div></div>`;
+                  const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) + ' kWh' : '—', cV = isFinite(cost) ? '$' + cost.toFixed(2) : '—';
+                  const sub = isFinite(kwh) ? `<span style="color:#4ade80;font-weight:700;">${kV}</span>${isFinite(gain) ? ' · <span style="color:#c084fc;font-weight:700;">+' + Math.round(gain) + ' mi</span>' : ''}` : 'No recent session';
+                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${chg ? '#22c55e' : 'rgba(56,189,248,0.14)'};border:1px solid ${chg ? 'rgba(34,197,94,0.65)' : 'rgba(56,189,248,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${chg ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:chart-timeline-variant" style="--mdc-icon-size:19px;width:19px;height:19px;color:${chg ? '#070b11' : '#38bdf8'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${chg ? '#4ade80' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${chg ? 'LIVE' : 'DONE'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">${chg ? 'Live Session' : 'Last Charge'}</div><div style="font-size:10.5px;font-weight:600;color:#94a3b8;margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:grid;grid-template-columns:1.14fr 1px 0.86fr;align-items:center;padding:0 10px;width:100%;font-variant-numeric:tabular-nums;"><div style="display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#38bdf8;">${eV}</span>${eV === '—' ? '' : '<span style="font-size:8.5px;font-weight:700;color:#94a3b8;">mi/kWh</span>'}</div><div style="width:1px;height:16px;background:rgba(255,255,255,0.10);"></div><div style="display:flex;align-items:baseline;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#fbbf24;">${cV}</span></div></div></div>`;
                 ]]]
           - type: "custom:button-card"
             entity: sensor.ev9_ev_battery_level
@@ -2772,7 +2801,7 @@ cards:
                 - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
                 - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
                 - padding: 14px
-                - height: 144px
+                - height: 158px
                 - box-sizing: border-box
                 - cursor: pointer
                 - text-align: left
@@ -2787,6 +2816,7 @@ cards:
                   - height: 100%
                   - justify-self: stretch
                   - align-self: stretch
+                  - text-align: left
             custom_fields:
               c: |
                 [[[
@@ -2795,7 +2825,8 @@ cards:
                   if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
                   const u = hass.config.unit_system.temperature || '°F', tR = Number(states['input_number.ev9_departure_temp']?.state);
                   const temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
-                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;width:100%;height:100%;padding:0 1px;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:34px;height:34px;border-radius:11px;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.45)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:${on ? '#22c55e' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9px;font-weight:800;letter-spacing:0.05em;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.38)' : 'rgba(255,255,255,0.09)'};padding:3.5px 8px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="min-width:0;width:100%;"><div style="font-size:9px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#94a3b8;">Departure</div><div style="font-size:18px;font-weight:900;color:#fff;margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? tt : 'Not Set'}</div><div style="font-size:10.5px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div>`;
+                  const pillLeft = on ? `<span style="display:inline-flex;align-items:center;gap:6px;color:#86efac;font-size:11.5px;font-weight:800;"><span style="width:6px;height:6px;border-radius:999px;background:#22c55e;box-shadow:0 0 6px #22c55e;flex-shrink:0;"></span>${tt}</span>` : `<span style="color:#94a3b8;font-size:11.5px;font-weight:700;">Not Set</span>`;
+                  return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? '#22c55e' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.65)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? '#4ade80' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Departure</div><div style="font-size:10.5px;font-weight:600;color:${on ? '#4ade80' : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 12px;width:100%;font-variant-numeric:tabular-nums;">${pillLeft}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div>`;
                 ]]]
       - type: "custom:button-card"
         entity: sensor.ev9_ev_battery_level
