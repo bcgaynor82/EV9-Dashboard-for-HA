@@ -1,4 +1,4 @@
-# Version: v2.1.3 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit — All Vehicle Commands Routed via Idempotent ev9_safe_action Retry Wrapper (Fixes Kia Connect ConnectionResetError 104)
+# Version: v2.2.0 | Date: 2026-12-23 | Layout: Atelier Spatial Cockpit (50/50 Unified Symmetry) — Left Rail: Charging & Editorial Split Ledger | Right Rail: Climate & Departure | Idempotent ev9_safe_action Retry
 type: vertical-stack
 cards:
   - type: "custom:button-card"
@@ -643,6 +643,52 @@ cards:
           c: |
             [[[ const lk = entity.state === 'locked'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="${lk ? 'mdi:lock' : 'mdi:lock-open-variant'}" style="--mdc-icon-size:21px;width:21px;height:21px;color:${lk ? '#22c55e' : '#fbbf24'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${lk ? '#cbd5e1' : '#fbbf24'};line-height:1;">${lk ? 'Locked' : 'Open'}</span></div>`; ]]]
       - type: "custom:button-card"
+        entity: binary_sensor.ev9_ev_battery_precondition
+        triggers_update:
+          - switch.ev9_ev_battery_precondition
+        show_name: false
+        show_icon: false
+        tap_action:
+          action: call-service
+          haptic: medium
+          service: script.ev9_safe_action
+          service_data:
+            target_action: "[[[ return states['binary_sensor.ev9_ev_battery_precondition']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+            target_entity: switch.ev9_ev_battery_precondition
+        hold_action:
+          action: call-service
+          haptic: medium
+          service: script.ev9_safe_action
+          service_data:
+            target_action: lock.unlock
+            target_entity: lock.ev9_charge_port
+          confirmation:
+            text: Unlock NACS charge port?
+        styles:
+          card:
+            - background: "[[[ return entity.state === 'on' ? 'rgba(255, 123, 41, 0.22)' : 'rgba(15, 24, 38, 0.80)'; ]]]"
+            - border-radius: 17px
+            - border: "[[[ return entity.state === 'on' ? '1.5px solid rgba(255, 123, 41, 0.68)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
+            - height: 60px
+            - padding: 5px 4px
+            - cursor: pointer
+          grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+            - width: 100%
+            - height: 100%
+          custom_fields:
+            c:
+              - width: 100%
+              - height: 100%
+              - display: flex
+              - align-items: center
+              - justify-content: center
+        custom_fields:
+          c: |
+            [[[ const on = entity.state === 'on'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:battery-heart-variant" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#ff7b29' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${on ? '#ff7b29' : '#a3b3c6'};line-height:1;">Precond</span></div>`; ]]]
+      - type: "custom:button-card"
         entity: button.ev9_start_hazard_lights
         show_name: false
         show_icon: false
@@ -751,280 +797,10 @@ cards:
         custom_fields:
           c: |
             [[[ const on = entity.state === 'on'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#7dd3fc' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${on ? '#7dd3fc' : '#a3b3c6'};line-height:1;">Defrost</span></div>`; ]]]
-      - type: "custom:button-card"
-        entity: binary_sensor.ev9_ev_battery_precondition
-        triggers_update:
-          - switch.ev9_ev_battery_precondition
-        show_name: false
-        show_icon: false
-        tap_action:
-          action: call-service
-          haptic: medium
-          service: script.ev9_safe_action
-          service_data:
-            target_action: "[[[ return states['binary_sensor.ev9_ev_battery_precondition']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
-            target_entity: switch.ev9_ev_battery_precondition
-        hold_action:
-          action: call-service
-          haptic: medium
-          service: script.ev9_safe_action
-          service_data:
-            target_action: lock.unlock
-            target_entity: lock.ev9_charge_port
-          confirmation:
-            text: Unlock NACS charge port?
-        styles:
-          card:
-            - background: "[[[ return entity.state === 'on' ? 'rgba(255, 123, 41, 0.22)' : 'rgba(15, 24, 38, 0.80)'; ]]]"
-            - border-radius: 17px
-            - border: "[[[ return entity.state === 'on' ? '1.5px solid rgba(255, 123, 41, 0.68)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
-            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07)"
-            - height: 60px
-            - padding: 5px 4px
-            - cursor: pointer
-          grid:
-            - grid-template-areas: '"c"'
-            - grid-template-columns: 1fr
-            - width: 100%
-            - height: 100%
-          custom_fields:
-            c:
-              - width: 100%
-              - height: 100%
-              - display: flex
-              - align-items: center
-              - justify-content: center
-        custom_fields:
-          c: |
-            [[[ const on = entity.state === 'on'; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:battery-heart-variant" style="--mdc-icon-size:21px;width:21px;height:21px;color:${on ? '#ff7b29' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${on ? '#ff7b29' : '#a3b3c6'};line-height:1;">Precond</span></div>`; ]]]
   - type: grid
     columns: 2
     square: false
     cards:
-      - type: "custom:button-card"
-        entity: switch.ev9_climate
-        triggers_update:
-          - switch.ev9_climate
-          - climate.ev9_climate_control
-        show_name: false
-        show_icon: false
-        show_state: false
-        tap_action:
-          action: none
-        styles:
-          card:
-            - background: "[[[ if (entity.state !== 'on') return 'rgba(15, 24, 38, 0.82)'; const a = states['climate.ev9_climate_control']?.attributes || {}; const t = Number(a.temperature), c = Number(a.current_temperature), f = (hass.config.unit_system.temperature || '°F') === '°F'; const w = isFinite(c) && isFinite(t) ? t > c + 0.5 : (isFinite(t) ? t >= (f ? 72 : 22) : false); return w ? 'linear-gradient(155deg, rgba(255, 123, 41, 0.24) 0%, rgba(22, 12, 8, 0.94) 100%)' : 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.94) 100%)'; ]]]"
-            - border: "[[[ if (entity.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)'; const a = states['climate.ev9_climate_control']?.attributes || {}; const t = Number(a.temperature), c = Number(a.current_temperature), f = (hass.config.unit_system.temperature || '°F') === '°F'; const w = isFinite(c) && isFinite(t) ? t > c + 0.5 : (isFinite(t) ? t >= (f ? 72 : 22) : false); return w ? '1px solid rgba(255, 123, 41, 0.58)' : '1px solid rgba(56, 189, 248, 0.52)'; ]]]"
-            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
-            - border-radius: 22px
-            - padding: 14px
-            - height: 162px
-            - box-sizing: border-box
-            - overflow: hidden
-            - text-align: left
-          grid:
-            - grid-template-areas: '"top" "step"'
-            - grid-template-columns: 1fr
-            - grid-template-rows: 1fr auto
-            - row-gap: 12px
-            - width: 100%
-            - height: 100%
-          custom_fields:
-            top:
-              - width: 100%
-              - justify-self: stretch
-            step:
-              - width: 100%
-              - justify-self: stretch
-        custom_fields:
-          top:
-            card:
-              type: "custom:button-card"
-              entity: switch.ev9_climate
-              show_name: false
-              show_icon: false
-              tap_action:
-                action: call-service
-                haptic: light
-                service: script.ev9_safe_action
-                service_data:
-                  target_action: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
-                  target_entity: switch.ev9_climate
-              styles:
-                card:
-                  - background: transparent
-                  - border: none
-                  - box-shadow: none
-                  - padding: 0
-                  - margin: 0
-                  - cursor: pointer
-                  - text-align: left
-                  - overflow: visible
-                grid:
-                  - grid-template-areas: '"c"'
-                  - grid-template-columns: 1fr
-                  - width: 100%
-                custom_fields:
-                  c:
-                    - width: 100%
-                    - justify-self: stretch
-                    - text-align: left
-                    - overflow: visible
-              custom_fields:
-                c: |
-                  [[[
-                    const on = states['switch.ev9_climate']?.state === 'on';
-                    const a = states['climate.ev9_climate_control']?.attributes || {}, t = Number(a.temperature), c = Number(a.current_temperature);
-                    const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
-                    const tn = isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22);
-                    const mode = !on ? 'off' : (isFinite(c) && isFinite(t) && t > 0 ? (t >= c + 0.5 ? 'warming' : 'cooling') : (isFinite(t) && t >= (f ? 72 : 22) ? 'warming' : 'cooling'));
-                    const acc = mode === 'warming' ? '#ff7b29' : '#38bdf8';
-                    const sub = !on ? 'Tap to precondition' : (isFinite(c) && c > (f ? 32 : 0) ? `${Math.round(c)}${u} → ${tn}${u}` : (mode === 'warming' ? 'Warming cabin' : 'Cooling cabin'));
-                    return `<div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="${mode === 'warming' ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;${on ? 'animation:bFan 2.2s linear infinite;' : ''}"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? acc : '#94a3b8'};background:${on ? acc + '22' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${!on ? 'OFF' : (mode === 'warming' ? 'HEAT' : 'A/C')}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><style>@keyframes bFan{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>`;
-                  ]]]
-          step:
-            card:
-              type: "custom:button-card"
-              entity: climate.ev9_climate_control
-              show_name: false
-              show_icon: false
-              show_state: false
-              tap_action:
-                action: none
-              styles:
-                card:
-                  - background: "rgba(7, 12, 20, 0.62)"
-                  - border: "1px solid rgba(255, 255, 255, 0.08)"
-                  - border-radius: 999px
-                  - padding: 3px
-                  - box-shadow: none
-                grid:
-                  - grid-template-areas: '"m v p"'
-                  - grid-template-columns: 34px 1fr 34px
-                  - column-gap: 4px
-                  - align-items: center
-                  - width: 100%
-              custom_fields:
-                m:
-                  card:
-                    type: "custom:button-card"
-                    entity: climate.ev9_climate_control
-                    icon: "mdi:minus"
-                    show_name: false
-                    tap_action:
-                      action: call-service
-                      haptic: light
-                      service: script.ev9_safe_action
-                      service_data:
-                        target_action: climate.set_temperature
-                        target_entity: climate.ev9_climate_control
-                        action_data:
-                          temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b - 1)); ]]]"
-                    styles:
-                      card:
-                        - background: "rgba(255, 255, 255, 0.08)"
-                        - border: none
-                        - box-shadow: none
-                        - border-radius: 999px
-                        - width: 34px
-                        - height: 32px
-                        - padding: 0
-                        - cursor: pointer
-                      icon:
-                        - color: "#e2e8f0"
-                        - width: 17px
-                v:
-                  card:
-                    type: "custom:button-card"
-                    entity: climate.ev9_climate_control
-                    show_icon: false
-                    show_name: false
-                    show_label: true
-                    tap_action:
-                      action: fire-dom-event
-                      haptic: light
-                      browser_mod:
-                        service: browser_mod.popup
-                        data:
-                          title: Climate & Comfort Systems
-                          size: normal
-                          dismissable: true
-                          content:
-                            type: vertical-stack
-                            cards:
-                              - type: thermostat
-                                entity: climate.ev9_climate_control
-                                card_mod:
-                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
-                              - type: entities
-                                title: Comfort Systems
-                                show_header_toggle: false
-                                entities:
-                                  - entity: switch.ev9_climate
-                                    name: Cabin Climate
-                                    icon: "mdi:fan"
-                                  - entity: switch.ev9_defrost
-                                    name: Front Defrost
-                                    icon: "mdi:car-defrost-front"
-                                  - entity: switch.ev9_ev_battery_precondition
-                                    name: Battery Preconditioning
-                                    icon: "mdi:battery-heart-variant"
-                                  - entity: binary_sensor.ev9_air_conditioner
-                                    name: A/C Compressor
-                                    icon: "mdi:snowflake"
-                                  - entity: binary_sensor.ev9_steering_wheel_heater
-                                    name: Steering Wheel Heater
-                                    icon: "mdi:steering"
-                                  - entity: binary_sensor.ev9_side_mirror_heater
-                                    name: Side Mirror Heaters
-                                    icon: "mdi:car-side"
-                                  - entity: binary_sensor.ev9_back_window_heater
-                                    name: Rear Defrost
-                                    icon: "mdi:car-defrost-rear"
-                                card_mod:
-                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
-                    label: "[[[ const u = hass.config.unit_system.temperature || '°F', f = u === '°F', r = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return (isFinite(r) && r > 0 ? Math.round(r) : (f ? 72 : 22)) + u; ]]]"
-                    styles:
-                      card:
-                        - background: transparent
-                        - border: none
-                        - box-shadow: none
-                        - height: 32px
-                        - padding: 0
-                        - cursor: pointer
-                      label:
-                        - font-size: 13.5px
-                        - font-weight: 900
-                        - color: "#ffffff"
-                        - font-variant-numeric: tabular-nums
-                p:
-                  card:
-                    type: "custom:button-card"
-                    entity: climate.ev9_climate_control
-                    icon: "mdi:plus"
-                    show_name: false
-                    tap_action:
-                      action: call-service
-                      haptic: light
-                      service: script.ev9_safe_action
-                      service_data:
-                        target_action: climate.set_temperature
-                        target_entity: climate.ev9_climate_control
-                        action_data:
-                          temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b + 1)); ]]]"
-                    styles:
-                      card:
-                        - background: "rgba(255, 255, 255, 0.08)"
-                        - border: none
-                        - box-shadow: none
-                        - border-radius: 999px
-                        - width: 34px
-                        - height: 32px
-                        - padding: 0
-                        - cursor: pointer
-                      icon:
-                        - color: "#e2e8f0"
-                        - width: 17px
       - type: "custom:button-card"
         entity: switch.ev9_ev_charging
         triggers_update:
@@ -1255,259 +1031,452 @@ cards:
                       icon:
                         - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#38bdf8' : '#e2e8f0'; ]]]"
                         - width: 17px
-  - type: "custom:button-card"
-    entity: sensor.ev9_ev_battery_level
-    triggers_update:
-      - sensor.ev9_efficiency
-      - sensor.ev9_session_kwh
-      - sensor.ev9_session_cost
-      - sensor.ev9_session_range_added
-      - sensor.ev9_energy_to_limit
-      - sensor.ev9_cost_to_limit
-      - binary_sensor.ev9_ev_battery_charge
-      - input_boolean.ev9_departure_enabled
-      - input_datetime.ev9_ready_by
-      - input_boolean.ev9_departure_weekdays
-      - input_number.ev9_departure_lead
-      - input_number.ev9_departure_temp
-      - input_number.ev9_departure_buffer
-      - number.ev9_ac_charging_limit
-    show_name: false
-    show_icon: false
-    show_state: false
-    tap_action:
-      action: none
-    styles:
-      card:
-        - background: transparent
-        - border: none
-        - box-shadow: none
-        - padding: 0
-        - margin: 0
-        - overflow: visible
-      grid:
-        - grid-template-areas: '"ins dep"'
-        - grid-template-columns: 1.45fr 1fr
-        - column-gap: 9px
-        - align-items: stretch
-        - width: 100%
-      custom_fields:
-        ins:
-          - width: 100%
-          - justify-self: stretch
-          - align-self: stretch
-        dep:
-          - width: 100%
-          - justify-self: stretch
-          - align-self: stretch
-    custom_fields:
-      ins:
-        card:
-          type: "custom:button-card"
-          entity: sensor.ev9_ev_battery_level
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: fire-dom-event
-            haptic: light
-            browser_mod:
-              service: browser_mod.popup
-              data:
-                title: Energy & Charging Analytics
-                size: normal
-                dismissable: true
-                content:
-                  type: vertical-stack
-                  cards:
-                    - type: "custom:button-card"
-                      entity: sensor.ev9_ev_battery_level
-                      show_name: false
-                      show_icon: false
-                      tap_action:
-                        action: none
-                      styles:
-                        card:
-                          - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
-                          - border: "1px solid rgba(255, 255, 255, 0.10)"
-                          - border-radius: 20px
-                          - padding: 14px 16px
-                          - text-align: left
-                        grid:
-                          - grid-template-areas: '"c"'
-                          - grid-template-columns: 1fr
-                          - width: 100%
-                        custom_fields:
-                          c:
-                            - width: 100%
-                            - justify-self: stretch
-                      custom_fields:
-                        c: |
-                          [[[
-                            const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
-                            const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
-                            const eL = n('sensor.ev9_energy_to_limit'), cL = n('sensor.ev9_cost_to_limit'), acR = n('number.ev9_ac_charging_limit'), lim = isFinite(acR) ? Math.round(acR) : 80;
-                            const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:9px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:2px;">${unit || '&nbsp;'}</div></div>`;
-                            const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Remaining to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}</span></div>` : '';
-                            return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', 'mi/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? '$' + cost.toFixed(2) : '—', 'USD', '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', 'miles', '#c084fc')}</div>${ftr}</div>`;
-                          ]]]
-                      triggers_update:
-                        - binary_sensor.ev9_ev_battery_charge
-                        - sensor.ev9_efficiency
-                        - sensor.ev9_session_kwh
-                        - sensor.ev9_session_cost
-                        - sensor.ev9_session_range_added
-                        - sensor.ev9_energy_to_limit
-                        - sensor.ev9_cost_to_limit
-                        - number.ev9_ac_charging_limit
-                    - type: history-graph
-                      title: 6-Hour Power & State of Charge
-                      hours_to_show: 6
-                      entities:
-                        - entity: sensor.ev9_ev_charging_power
-                          name: Charging Power (kW)
-                        - entity: sensor.ev9_ev_battery_level
-                          name: Battery SoC (%)
-                      card_mod:
-                        style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
-          styles:
+      - type: "custom:button-card"
+        entity: switch.ev9_climate
+        triggers_update:
+          - switch.ev9_climate
+          - climate.ev9_climate_control
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - background: "[[[ if (entity.state !== 'on') return 'rgba(15, 24, 38, 0.82)'; const a = states['climate.ev9_climate_control']?.attributes || {}; const t = Number(a.temperature), c = Number(a.current_temperature), f = (hass.config.unit_system.temperature || '°F') === '°F'; const w = isFinite(c) && isFinite(t) ? t > c + 0.5 : (isFinite(t) ? t >= (f ? 72 : 22) : false); return w ? 'linear-gradient(155deg, rgba(255, 123, 41, 0.24) 0%, rgba(22, 12, 8, 0.94) 100%)' : 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.94) 100%)'; ]]]"
+            - border: "[[[ if (entity.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)'; const a = states['climate.ev9_climate_control']?.attributes || {}; const t = Number(a.temperature), c = Number(a.current_temperature), f = (hass.config.unit_system.temperature || '°F') === '°F'; const w = isFinite(c) && isFinite(t) ? t > c + 0.5 : (isFinite(t) ? t >= (f ? 72 : 22) : false); return w ? '1px solid rgba(255, 123, 41, 0.58)' : '1px solid rgba(56, 189, 248, 0.52)'; ]]]"
+            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+            - border-radius: 22px
+            - padding: 14px
+            - height: 162px
+            - box-sizing: border-box
+            - overflow: hidden
+            - text-align: left
+          grid:
+            - grid-template-areas: '"top" "step"'
+            - grid-template-columns: 1fr
+            - grid-template-rows: 1fr auto
+            - row-gap: 12px
+            - width: 100%
+            - height: 100%
+          custom_fields:
+            top:
+              - width: 100%
+              - justify-self: stretch
+            step:
+              - width: 100%
+              - justify-self: stretch
+        custom_fields:
+          top:
             card:
-              - background: "rgba(15, 24, 38, 0.82)"
-              - border-radius: 22px
-              - border: "1px solid rgba(255, 255, 255, 0.10)"
-              - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
-              - padding: 14px
-              - height: 144px
-              - box-sizing: border-box
-              - cursor: pointer
-              - text-align: left
-            grid:
-              - grid-template-areas: '"c"'
-              - grid-template-columns: 1fr
+              type: "custom:button-card"
+              entity: switch.ev9_climate
+              show_name: false
+              show_icon: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: script.ev9_safe_action
+                service_data:
+                  target_action: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+                  target_entity: switch.ev9_climate
+              styles:
+                card:
+                  - background: transparent
+                  - border: none
+                  - box-shadow: none
+                  - padding: 0
+                  - margin: 0
+                  - cursor: pointer
+                  - text-align: left
+                  - overflow: visible
+                grid:
+                  - grid-template-areas: '"c"'
+                  - grid-template-columns: 1fr
+                  - width: 100%
+                custom_fields:
+                  c:
+                    - width: 100%
+                    - justify-self: stretch
+                    - text-align: left
+                    - overflow: visible
+              custom_fields:
+                c: |
+                  [[[
+                    const on = states['switch.ev9_climate']?.state === 'on';
+                    const a = states['climate.ev9_climate_control']?.attributes || {}, t = Number(a.temperature), c = Number(a.current_temperature);
+                    const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
+                    const tn = isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22);
+                    const mode = !on ? 'off' : (isFinite(c) && isFinite(t) && t > 0 ? (t >= c + 0.5 ? 'warming' : 'cooling') : (isFinite(t) && t >= (f ? 72 : 22) ? 'warming' : 'cooling'));
+                    const acc = mode === 'warming' ? '#ff7b29' : '#38bdf8';
+                    const sub = !on ? 'Tap to precondition' : (isFinite(c) && c > (f ? 32 : 0) ? `${Math.round(c)}${u} → ${tn}${u}` : (mode === 'warming' ? 'Warming cabin' : 'Cooling cabin'));
+                    return `<div style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="${mode === 'warming' ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;${on ? 'animation:bFan 2.2s linear infinite;' : ''}"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? acc : '#94a3b8'};background:${on ? acc + '22' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${!on ? 'OFF' : (mode === 'warming' ? 'HEAT' : 'A/C')}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><style>@keyframes bFan{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>`;
+                  ]]]
+          step:
+            card:
+              type: "custom:button-card"
+              entity: climate.ev9_climate_control
+              show_name: false
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: none
+              styles:
+                card:
+                  - background: "rgba(7, 12, 20, 0.62)"
+                  - border: "1px solid rgba(255, 255, 255, 0.08)"
+                  - border-radius: 999px
+                  - padding: 3px
+                  - box-shadow: none
+                grid:
+                  - grid-template-areas: '"m v p"'
+                  - grid-template-columns: 34px 1fr 34px
+                  - column-gap: 4px
+                  - align-items: center
+                  - width: 100%
+              custom_fields:
+                m:
+                  card:
+                    type: "custom:button-card"
+                    entity: climate.ev9_climate_control
+                    icon: "mdi:minus"
+                    show_name: false
+                    tap_action:
+                      action: call-service
+                      haptic: light
+                      service: script.ev9_safe_action
+                      service_data:
+                        target_action: climate.set_temperature
+                        target_entity: climate.ev9_climate_control
+                        action_data:
+                          temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b - 1)); ]]]"
+                    styles:
+                      card:
+                        - background: "rgba(255, 255, 255, 0.08)"
+                        - border: none
+                        - box-shadow: none
+                        - border-radius: 999px
+                        - width: 34px
+                        - height: 32px
+                        - padding: 0
+                        - cursor: pointer
+                      icon:
+                        - color: "#e2e8f0"
+                        - width: 17px
+                v:
+                  card:
+                    type: "custom:button-card"
+                    entity: climate.ev9_climate_control
+                    show_icon: false
+                    show_name: false
+                    show_label: true
+                    tap_action:
+                      action: fire-dom-event
+                      haptic: light
+                      browser_mod:
+                        service: browser_mod.popup
+                        data:
+                          title: Climate & Comfort Systems
+                          size: normal
+                          dismissable: true
+                          content:
+                            type: vertical-stack
+                            cards:
+                              - type: thermostat
+                                entity: climate.ev9_climate_control
+                                card_mod:
+                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+                              - type: entities
+                                title: Comfort Systems
+                                show_header_toggle: false
+                                entities:
+                                  - entity: switch.ev9_climate
+                                    name: Cabin Climate
+                                    icon: "mdi:fan"
+                                  - entity: switch.ev9_defrost
+                                    name: Front Defrost
+                                    icon: "mdi:car-defrost-front"
+                                  - entity: switch.ev9_ev_battery_precondition
+                                    name: Battery Preconditioning
+                                    icon: "mdi:battery-heart-variant"
+                                  - entity: binary_sensor.ev9_air_conditioner
+                                    name: A/C Compressor
+                                    icon: "mdi:snowflake"
+                                  - entity: binary_sensor.ev9_steering_wheel_heater
+                                    name: Steering Wheel Heater
+                                    icon: "mdi:steering"
+                                  - entity: binary_sensor.ev9_side_mirror_heater
+                                    name: Side Mirror Heaters
+                                    icon: "mdi:car-side"
+                                  - entity: binary_sensor.ev9_back_window_heater
+                                    name: Rear Defrost
+                                    icon: "mdi:car-defrost-rear"
+                                card_mod:
+                                  style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+                    label: "[[[ const u = hass.config.unit_system.temperature || '°F', f = u === '°F', r = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return (isFinite(r) && r > 0 ? Math.round(r) : (f ? 72 : 22)) + u; ]]]"
+                    styles:
+                      card:
+                        - background: transparent
+                        - border: none
+                        - box-shadow: none
+                        - height: 32px
+                        - padding: 0
+                        - cursor: pointer
+                      label:
+                        - font-size: 13.5px
+                        - font-weight: 900
+                        - color: "#ffffff"
+                        - font-variant-numeric: tabular-nums
+                p:
+                  card:
+                    type: "custom:button-card"
+                    entity: climate.ev9_climate_control
+                    icon: "mdi:plus"
+                    show_name: false
+                    tap_action:
+                      action: call-service
+                      haptic: light
+                      service: script.ev9_safe_action
+                      service_data:
+                        target_action: climate.set_temperature
+                        target_entity: climate.ev9_climate_control
+                        action_data:
+                          temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F'; const c = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const b = isFinite(c) && c > 0 ? Math.round(c) : (f ? 72 : 22); return Math.max(f ? 62 : 17, Math.min(f ? 82 : 27, b + 1)); ]]]"
+                    styles:
+                      card:
+                        - background: "rgba(255, 255, 255, 0.08)"
+                        - border: none
+                        - box-shadow: none
+                        - border-radius: 999px
+                        - width: 34px
+                        - height: 32px
+                        - padding: 0
+                        - cursor: pointer
+                      icon:
+                        - color: "#e2e8f0"
+                        - width: 17px
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: "custom:button-card"
+        entity: sensor.ev9_ev_battery_level
+        triggers_update:
+          - sensor.ev9_efficiency
+          - sensor.ev9_session_kwh
+          - sensor.ev9_session_cost
+          - sensor.ev9_session_range_added
+          - sensor.ev9_energy_to_limit
+          - sensor.ev9_cost_to_limit
+          - binary_sensor.ev9_ev_battery_charge
+          - number.ev9_ac_charging_limit
+        show_name: false
+        show_icon: false
+        tap_action:
+          action: fire-dom-event
+          haptic: light
+          browser_mod:
+            service: browser_mod.popup
+            data:
+              title: Energy & Charging Analytics
+              size: normal
+              dismissable: true
+              content:
+                type: vertical-stack
+                cards:
+                  - type: "custom:button-card"
+                    entity: sensor.ev9_ev_battery_level
+                    show_name: false
+                    show_icon: false
+                    tap_action:
+                      action: none
+                    styles:
+                      card:
+                        - background: "linear-gradient(160deg, #111c2b 0%, #070b11 100%)"
+                        - border: "1px solid rgba(255, 255, 255, 0.10)"
+                        - border-radius: 20px
+                        - padding: 14px 16px
+                        - text-align: left
+                      grid:
+                        - grid-template-areas: '"c"'
+                        - grid-template-columns: 1fr
+                        - width: 100%
+                      custom_fields:
+                        c:
+                          - width: 100%
+                          - justify-self: stretch
+                    custom_fields:
+                      c: |
+                        [[[
+                          const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
+                          const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
+                          const eL = n('sensor.ev9_energy_to_limit'), cL = n('sensor.ev9_cost_to_limit'), acR = n('number.ev9_ac_charging_limit'), lim = isFinite(acR) ? Math.round(acR) : 80;
+                          const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:9px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:2px;">${unit || '&nbsp;'}</div></div>`;
+                          const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Remaining to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · $' + cL.toFixed(2) : ''}</span></div>` : '';
+                          return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', 'mi/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? '$' + cost.toFixed(2) : '—', 'USD', '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', 'miles', '#c084fc')}</div>${ftr}</div>`;
+                        ]]]
+                    triggers_update:
+                      - binary_sensor.ev9_ev_battery_charge
+                      - sensor.ev9_efficiency
+                      - sensor.ev9_session_kwh
+                      - sensor.ev9_session_cost
+                      - sensor.ev9_session_range_added
+                      - sensor.ev9_energy_to_limit
+                      - sensor.ev9_cost_to_limit
+                      - number.ev9_ac_charging_limit
+                  - type: history-graph
+                    title: 6-Hour Power & State of Charge
+                    hours_to_show: 6
+                    entities:
+                      - entity: sensor.ev9_ev_charging_power
+                        name: Charging Power (kW)
+                      - entity: sensor.ev9_ev_battery_level
+                        name: Battery SoC (%)
+                    card_mod:
+                      style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+        styles:
+          card:
+            - background: "rgba(15, 24, 38, 0.82)"
+            - border-radius: 22px
+            - border: "1px solid rgba(255, 255, 255, 0.10)"
+            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+            - padding: 14px
+            - height: 144px
+            - box-sizing: border-box
+            - cursor: pointer
+            - text-align: left
+          grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+            - width: 100%
+            - height: 100%
+          custom_fields:
+            c:
               - width: 100%
               - height: 100%
-            custom_fields:
-              c:
-                - width: 100%
-                - height: 100%
-                - justify-self: stretch
-                - align-self: stretch
-          custom_fields:
-            c: |
-              [[[
-                const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
-                const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
-                const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) : '—', cV = isFinite(cost) ? '$' + cost.toFixed(2) : '—', gV = isFinite(gain) ? '+' + Math.round(gain) : '—';
-                const tile = (cap, val, unit, col) => `<div style="background:rgba(7,12,20,0.52);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:7px 8px;min-width:0;text-align:left;font-variant-numeric:tabular-nums;"><div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#64748b;line-height:1;">${cap}</div><div style="font-size:13.5px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}${unit ? `<span style="font-size:9px;font-weight:700;color:#94a3b8;margin-left:2px;">${unit}</span>` : ''}</div></div>`;
-                return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:9px;width:100%;height:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:${chg ? '#22c55e' : '#38bdf8'};">${chg ? 'LIVE SESSION' : 'LAST CHARGE'}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;">${tile('EFF', eV, eV === '—' ? '' : 'mi/kWh', '#38bdf8')}${tile('ENERGY', kV, kV === '—' ? '' : 'kWh', '#22c55e')}${tile('COST', cV, '', '#fbbf24')}${tile('ADDED', gV, gV === '—' ? '' : 'mi', '#c084fc')}</div></div>`;
-              ]]]
-      dep:
-        card:
-          type: "custom:button-card"
-          entity: sensor.ev9_ev_battery_level
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: fire-dom-event
-            haptic: light
-            browser_mod:
-              service: browser_mod.popup
-              data:
-                title: Departure Planner
-                size: normal
-                dismissable: true
-                content:
-                  type: vertical-stack
-                  cards:
-                    - type: "custom:button-card"
-                      entity: sensor.ev9_ev_battery_level
-                      show_name: false
-                      show_icon: false
-                      tap_action:
-                        action: none
-                      styles:
-                        card:
-                          - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.22) 0%, rgba(10, 20, 18, 0.96) 100%)' : 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'; ]]]"
-                          - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
-                          - border-radius: 20px
-                          - padding: 14px 16px
-                          - text-align: left
-                        grid:
-                          - grid-template-areas: '"c"'
-                          - grid-template-columns: 1fr
-                          - width: 100%
-                        custom_fields:
-                          c:
-                            - width: 100%
-                            - justify-self: stretch
+              - justify-self: stretch
+              - align-self: stretch
+        custom_fields:
+          c: |
+            [[[
+              const n = e => Number(states[e]?.state), chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on';
+              const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
+              const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) : '—', cV = isFinite(cost) ? '$' + cost.toFixed(2) : '—', gV = isFinite(gain) ? '+' + Math.round(gain) + ' mi added' : 'No recent session';
+              return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:100%;height:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;color:${chg ? '#22c55e' : '#38bdf8'};">${chg ? 'LIVE SESSION' : 'LAST CHARGE'}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div><div style="padding:0 1px;font-variant-numeric:tabular-nums;min-width:0;"><div style="display:flex;align-items:baseline;gap:4px;"><span style="font-size:21px;font-weight:900;color:#fff;line-height:1;letter-spacing:-0.02em;">${kV}</span>${kV === '—' ? '' : '<span style="font-size:10.5px;font-weight:700;color:#22c55e;">kWh</span>'}</div><div style="font-size:10px;font-weight:700;color:${isFinite(gain) ? '#c084fc' : '#94a3b8'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${gV}</div></div><div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:5px;width:100%;font-variant-numeric:tabular-nums;"><div style="background:rgba(7,12,20,0.54);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:5px 7px;min-width:0;text-align:left;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.05em;color:#64748b;line-height:1;">EFF</div><div style="font-size:11.5px;font-weight:900;color:#38bdf8;margin-top:2px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${eV}${eV === '—' ? '' : '<span style="font-size:8px;font-weight:700;color:#94a3b8;margin-left:1.5px;">mi/kWh</span>'}</div></div><div style="background:rgba(7,12,20,0.54);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:5px 7px;min-width:0;text-align:left;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.05em;color:#64748b;line-height:1;">COST</div><div style="font-size:11.5px;font-weight:900;color:#fbbf24;margin-top:2px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cV}</div></div></div></div>`;
+            ]]]
+      - type: "custom:button-card"
+        entity: sensor.ev9_ev_battery_level
+        triggers_update:
+          - input_boolean.ev9_departure_enabled
+          - input_datetime.ev9_ready_by
+          - input_boolean.ev9_departure_weekdays
+          - input_number.ev9_departure_lead
+          - input_number.ev9_departure_temp
+          - input_number.ev9_departure_buffer
+        show_name: false
+        show_icon: false
+        tap_action:
+          action: fire-dom-event
+          haptic: light
+          browser_mod:
+            service: browser_mod.popup
+            data:
+              title: Departure Planner
+              size: normal
+              dismissable: true
+              content:
+                type: vertical-stack
+                cards:
+                  - type: "custom:button-card"
+                    entity: sensor.ev9_ev_battery_level
+                    show_name: false
+                    show_icon: false
+                    tap_action:
+                      action: none
+                    styles:
+                      card:
+                        - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.22) 0%, rgba(10, 20, 18, 0.96) 100%)' : 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'; ]]]"
+                        - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+                        - border-radius: 20px
+                        - padding: 14px 16px
+                        - text-align: left
+                      grid:
+                        - grid-template-areas: '"c"'
+                        - grid-template-columns: 1fr
+                        - width: 100%
                       custom_fields:
-                        c: |
-                          [[[
-                            const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
-                            let tt = '7:30 AM';
-                            if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-                            const u = hass.config.unit_system.temperature || '°F', lR = Number(states['input_number.ev9_departure_lead']?.state), tR = Number(states['input_number.ev9_departure_temp']?.state);
-                            const lead = isFinite(lR) ? Math.round(lR) : 15, temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
-                            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;"><div style="min-width:0;"><div style="font-size:15px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;">${on ? 'Ready by ' + tt : 'Departure Inactive'}</div><div style="font-size:11px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;line-height:1.35;">${on ? `${wk ? 'Weekdays' : 'Daily'} · Precondition ${lead}m early to ${temp}` : 'Climate starts lead minutes early; NACS finishes charging before departure.'}</div></div><span style="font-size:9.5px;font-weight:800;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ACTIVE' : 'OFF'}</span></div>`;
-                          ]]]
-                      triggers_update:
-                        - input_boolean.ev9_departure_enabled
-                        - input_datetime.ev9_ready_by
-                        - input_boolean.ev9_departure_weekdays
-                        - input_number.ev9_departure_lead
-                        - input_number.ev9_departure_temp
-                    - type: entities
-                      title: Schedule & Targets
-                      show_header_toggle: false
-                      entities:
-                        - entity: input_boolean.ev9_departure_enabled
-                          name: Enable Schedule
-                          icon: "mdi:clock-check-outline"
-                        - entity: input_datetime.ev9_ready_by
-                          name: Ready By Time
-                          icon: "mdi:clock-outline"
-                        - entity: input_boolean.ev9_departure_weekdays
-                          name: Weekdays Only
-                          icon: "mdi:calendar-week"
-                        - entity: input_number.ev9_departure_temp
-                          name: Cabin Target Temp
-                          icon: "mdi:thermometer"
-                        - entity: input_number.ev9_departure_lead
-                          name: Climate Lead Time
-                          icon: "mdi:fan-clock"
-                        - entity: input_number.ev9_departure_buffer
-                          name: Charge Finish Buffer
-                          icon: "mdi:battery-clock-outline"
-                      card_mod:
-                        style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
-          styles:
-            card:
-              - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.20) 0%, rgba(10, 20, 18, 0.94) 100%)' : 'rgba(15, 24, 38, 0.82)'; ]]]"
-              - border-radius: 22px
-              - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
-              - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
-              - padding: 14px
-              - height: 144px
-              - box-sizing: border-box
-              - cursor: pointer
-              - text-align: left
-            grid:
-              - grid-template-areas: '"c"'
-              - grid-template-columns: 1fr
+                        c:
+                          - width: 100%
+                          - justify-self: stretch
+                    custom_fields:
+                      c: |
+                        [[[
+                          const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
+                          let tt = '7:30 AM';
+                          if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+                          const u = hass.config.unit_system.temperature || '°F', lR = Number(states['input_number.ev9_departure_lead']?.state), tR = Number(states['input_number.ev9_departure_temp']?.state);
+                          const lead = isFinite(lR) ? Math.round(lR) : 15, temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
+                          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;"><div style="min-width:0;"><div style="font-size:15px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;">${on ? 'Ready by ' + tt : 'Departure Inactive'}</div><div style="font-size:11px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;line-height:1.35;">${on ? `${wk ? 'Weekdays' : 'Daily'} · Precondition ${lead}m early to ${temp}` : 'Climate starts lead minutes early; NACS finishes charging before departure.'}</div></div><span style="font-size:9.5px;font-weight:800;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ACTIVE' : 'OFF'}</span></div>`;
+                        ]]]
+                    triggers_update:
+                      - input_boolean.ev9_departure_enabled
+                      - input_datetime.ev9_ready_by
+                      - input_boolean.ev9_departure_weekdays
+                      - input_number.ev9_departure_lead
+                      - input_number.ev9_departure_temp
+                  - type: entities
+                    title: Schedule & Targets
+                    show_header_toggle: false
+                    entities:
+                      - entity: input_boolean.ev9_departure_enabled
+                        name: Enable Schedule
+                        icon: "mdi:clock-check-outline"
+                      - entity: input_datetime.ev9_ready_by
+                        name: Ready By Time
+                        icon: "mdi:clock-outline"
+                      - entity: input_boolean.ev9_departure_weekdays
+                        name: Weekdays Only
+                        icon: "mdi:calendar-week"
+                      - entity: input_number.ev9_departure_temp
+                        name: Cabin Target Temp
+                        icon: "mdi:thermometer"
+                      - entity: input_number.ev9_departure_lead
+                        name: Climate Lead Time
+                        icon: "mdi:fan-clock"
+                      - entity: input_number.ev9_departure_buffer
+                        name: Charge Finish Buffer
+                        icon: "mdi:battery-clock-outline"
+                    card_mod:
+                      style: "ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }"
+        styles:
+          card:
+            - background: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.20) 0%, rgba(10, 20, 18, 0.94) 100%)' : 'rgba(15, 24, 38, 0.82)'; ]]]"
+            - border-radius: 22px
+            - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+            - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+            - padding: 14px
+            - height: 144px
+            - box-sizing: border-box
+            - cursor: pointer
+            - text-align: left
+          grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+            - width: 100%
+            - height: 100%
+          custom_fields:
+            c:
               - width: 100%
               - height: 100%
-            custom_fields:
-              c:
-                - width: 100%
-                - height: 100%
-                - justify-self: stretch
-                - align-self: stretch
-          custom_fields:
-            c: |
-              [[[
-                const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
-                let tt = '7:30 AM';
-                if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-                const u = hass.config.unit_system.temperature || '°F', tR = Number(states['input_number.ev9_departure_temp']?.state);
-                const temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
-                return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;width:100%;height:100%;padding:0 1px;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:34px;height:34px;border-radius:11px;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.45)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:${on ? '#22c55e' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9px;font-weight:800;letter-spacing:0.05em;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.38)' : 'rgba(255,255,255,0.09)'};padding:3.5px 8px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="min-width:0;width:100%;"><div style="font-size:9px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#94a3b8;">Departure</div><div style="font-size:17px;font-weight:900;color:#fff;margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? tt : 'Not Set'}</div><div style="font-size:10px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div>`;
-              ]]]
+              - justify-self: stretch
+              - align-self: stretch
+        custom_fields:
+          c: |
+            [[[
+              const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
+              let tt = '7:30 AM';
+              if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+              const u = hass.config.unit_system.temperature || '°F', tR = Number(states['input_number.ev9_departure_temp']?.state);
+              const temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
+              return `<div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;width:100%;height:100%;padding:0 1px;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:34px;height:34px;border-radius:11px;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(192,132,252,0.14)'};border:1px solid ${on ? 'rgba(34,197,94,0.45)' : 'rgba(192,132,252,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:${on ? '#22c55e' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9px;font-weight:800;letter-spacing:0.05em;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.38)' : 'rgba(255,255,255,0.09)'};padding:3.5px 8px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="min-width:0;width:100%;"><div style="font-size:9px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#94a3b8;">Departure</div><div style="font-size:18px;font-weight:900;color:#fff;margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? tt : 'Not Set'}</div><div style="font-size:10.5px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div>`;
+            ]]]
