@@ -79,7 +79,7 @@ homeassistant:
 
 - **Manual UI Mode**: Paste the pure standard block YAML from `ev9-phone.yaml` or `ev9-tablet.yaml` into a Lovelace dashboard view (using raw/YAML card configuration).
 - **Automated 1-Tap GitHub Sync (Recommended for HA Docker / Asustor NAS)**:
-  1. Download `ev9_sync.py` into `/config/ev9_sync.py` and run it once from your HA container or NAS shell (`python3 /config/ev9_sync.py --branch v2.0-reimagined --config-dir /config`).
+  1. Download `ev9_sync.py` into `/config/ev9_sync.py` and run it once from your HA container or NAS shell (`python3 /config/ev9_sync.py --branch main --config-dir /config`).
   2. Add the YAML-mode EV9 dashboards to `/config/configuration.yaml` (keeping `mode: storage` so all your other UI dashboards stay editable):
      ```yaml
      homeassistant:
@@ -104,7 +104,7 @@ homeassistant:
            show_in_sidebar: true
            filename: dashboards/ev9-tablet-dashboard.yaml
      ```
-  3. Restart Home Assistant once. From then on, choose your branch in `input_select.ev9_sync_branch` (`v2.0-reimagined` or `main`) and run **`script.ev9_sync_from_github`** (`EV9 Sync from GitHub`) to pull the latest dashboards, packages, scripts (`packages/ev9_scripts.yaml`), and `ev9-marker.png` atomically and reload HA automatically. *(If you previously pasted `ev9_safe_action`/`ev9_refresh` into `/config/scripts.yaml`, remove those duplicates once so `packages/ev9_scripts.yaml` manages them cleanly.)*
+  3. Restart Home Assistant once. From then on, open **EV9 Diagnostics & Health** (tap the EV9 car) to hot-swap between **`main`** (latest `v2.5.1`), **`Reimagined-2.5.1`**, **`Original-v1.14.3`**, or any new GitHub branch via the dynamic **`‹ branch ›`** picker and **`Sync Now`** button. *(If you previously pasted `ev9_safe_action`/`ev9_refresh` into `/config/scripts.yaml`, remove those duplicates once so `packages/ev9_scripts.yaml` manages them cleanly.)*
 
 ---
 

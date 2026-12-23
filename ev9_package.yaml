@@ -37,11 +37,12 @@ input_select:
     name: EV9 GitHub sync branch
     icon: mdi:source-branch
     options:
-      - v2.0-reimagined
       - main
+      - Reimagined-2.5.1
+      - Original-v1.14.3
 
 shell_command:
-  ev9_sync_github: "python3 /config/ev9_sync.py --branch {{ branch | default('v2.0-reimagined') }} --config-dir /config"
+  ev9_sync_github: "python3 /config/ev9_sync.py --branch {{ branch | default('main') }} --config-dir /config"
   ev9_list_branches: "python3 /config/ev9_sync.py --list-branches"
 
 input_number:
@@ -283,7 +284,7 @@ script:
     mode: single
     sequence:
       - variables:
-          target_branch: "{{ states('input_select.ev9_sync_branch') | default('v2.0-reimagined', true) }}"
+          target_branch: "{{ states('input_select.ev9_sync_branch') | default('main', true) }}"
       - action: shell_command.ev9_sync_github
         data:
           branch: "{{ target_branch }}"
@@ -329,7 +330,7 @@ script:
     mode: single
     sequence:
       - variables:
-          prev_branch: "{{ states('input_select.ev9_sync_branch') | default('v2.0-reimagined', true) }}"
+          prev_branch: "{{ states('input_select.ev9_sync_branch') | default('main', true) }}"
       - action: shell_command.ev9_list_branches
         response_variable: br_res
         continue_on_error: true

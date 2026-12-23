@@ -74,9 +74,9 @@ def list_branches() -> list[str]:
     url = f"https://api.github.com/repos/{REPO}/branches?per_page=100"
     data = json.loads(http_get(url).decode("utf-8"))
     names = [b["name"] for b in data if isinstance(b, dict) and isinstance(b.get("name"), str) and BRANCH_RE.fullmatch(b["name"])]
-    priority = ["v2.0-reimagined", "main"]
+    priority = ["main", "Reimagined-2.5.1", "Original-v1.14.3"]
     ordered = [b for b in priority if b in names] + sorted(b for b in names if b not in priority)
-    return ordered or ["v2.0-reimagined", "main"]
+    return ordered or ["main", "Original-v1.14.3"]
 
 
 def wrap_scripts_for_package(raw_bytes: bytes) -> bytes:
@@ -146,7 +146,7 @@ def atomic_write(dest: Path, data: bytes, executable: bool = False) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Kia EV9 HA Dashboard from GitHub.")
-    parser.add_argument("--branch", default="v2.0-reimagined", help="GitHub branch to sync from")
+    parser.add_argument("--branch", default="main", help="GitHub branch to sync from")
     parser.add_argument("--config-dir", default="/config", help="Home Assistant /config path")
     parser.add_argument("--skip-scripts", action="store_true", help="Do not write packages/ev9_scripts.yaml")
     parser.add_argument("--list-branches", action="store_true", help="Print JSON array of live GitHub branches and exit")
