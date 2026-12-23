@@ -1,10 +1,45 @@
-# Version: v2.0.0 | Date: 2026-12-23 | Layout: Atelier Bento Phone Cockpit — Open-Canvas Studio Hero, Frameless Floating Header, 2-Col Tactile Climate/Charging Bento Deck & Asymmetric 60/40 Footer
+# Version: v2.0.1 | Date: 2026-12-23 | Layout: Atelier Bento Phone Cockpit — Open-Canvas Studio Hero, Frameless Floating Header, 2-Col Tactile Climate/Charging Bento Deck & Asymmetric 60/40 Footer
 type: vertical-stack
 cards:
   # =========================================================================
   # 1. OPEN-CANVAS STUDIO HERO STAGE (FRAMELESS FLOATING HEADER + HORIZON BAR)
   # =========================================================================
   - type: custom:button-card
+    entity: sensor.ev9_ev_battery_level
+    triggers_update:
+      - device_tracker.ev9_location
+      - button.ev9_force_refresh
+      - sensor.ev9_last_updated_at
+      - sensor.ev9_data_last_updated_at
+      - sensor.time
+      - sensor.ev9_ev_battery_level
+      - sensor.ev9_ev_range
+      - binary_sensor.ev9_ev_battery_charge
+      - binary_sensor.ev9_ev_battery_plug
+      - sensor.ev9_ev_charging_power
+      - sensor.ev9_ev_battery_charge_remaining_time
+      - sensor.ev9_charging_time_left
+      - sensor.ev9_ev_time_to_full_charge
+      - sensor.ev9_car_battery_level
+      - number.ev9_ac_charging_limit
+      - number.ev9_dc_charging_limit
+      - lock.ev9_door_lock
+      - switch.ev9_climate
+      - climate.ev9_climate_control
+      - binary_sensor.ev9_front_left_door
+      - binary_sensor.ev9_front_right_door
+      - binary_sensor.ev9_back_left_door
+      - binary_sensor.ev9_back_right_door
+      - binary_sensor.ev9_hood
+      - binary_sensor.ev9_trunk
+      - binary_sensor.ev9_sunroof
+      - binary_sensor.ev9_tire_pressure_all
+      - sensor.ev9_energy_to_limit
+      - sensor.ev9_cost_to_limit
+      - sensor.ev9_odometer
+      - sensor.ev9_ev_state_of_health_battery
+      - sensor.ev9_next_service
+      - sensor.ev9_dtc_count
     show_name: false
     show_icon: false
     show_state: false
@@ -300,7 +335,7 @@ cards:
                           styles:
                             card:
                               - background: "linear-gradient(155deg, rgba(16, 185, 129, 0.18) 0%, rgba(10, 15, 23, 0.96) 100%)"
-                              - border: "[[[ return entity.state === 'locked' ? '1.5px solid rgba(52, 211, 153, 0.8)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+                              - border: "[[[ return states['lock.ev9_door_lock']?.state === 'locked' ? '1.5px solid rgba(52, 211, 153, 0.8)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
                               - border-radius: 999px
                               - height: 44px
                               - padding: 0 14px
@@ -321,7 +356,7 @@ cards:
                           custom_fields:
                             c: |
                               [[[
-                                const active = entity.state === 'locked';
+                                const active = states['lock.ev9_door_lock']?.state === 'locked';
                                 return `
                                   <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
                                     <ha-icon icon="mdi:lock" style="--mdc-icon-size:18px;color:${active ? '#34d399' : '#a3b3c6'};display:flex;"></ha-icon>
@@ -343,7 +378,7 @@ cards:
                           styles:
                             card:
                               - background: "linear-gradient(155deg, rgba(245, 158, 11, 0.18) 0%, rgba(12, 14, 19, 0.96) 100%)"
-                              - border: "[[[ return entity.state !== 'locked' ? '1.5px solid rgba(251, 191, 36, 0.85)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+                              - border: "[[[ return states['lock.ev9_door_lock']?.state !== 'locked' ? '1.5px solid rgba(251, 191, 36, 0.85)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
                               - border-radius: 999px
                               - height: 44px
                               - padding: 0 14px
@@ -364,7 +399,7 @@ cards:
                           custom_fields:
                             c: |
                               [[[
-                                const active = entity.state !== 'locked';
+                                const active = states['lock.ev9_door_lock']?.state !== 'locked';
                                 return `
                                   <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
                                     <ha-icon icon="mdi:lock-open-variant" style="--mdc-icon-size:18px;color:${active ? '#fbbf24' : '#a3b3c6'};display:flex;"></ha-icon>
@@ -589,9 +624,11 @@ cards:
             grid:
               - grid-template-areas: '"c"'
               - grid-template-columns: 1fr
+              - width: 100%
             custom_fields:
               c:
                 - width: 100%
+                - justify-self: stretch
           custom_fields:
             c: |
               [[[
@@ -1194,14 +1231,16 @@ cards:
                 grid:
                   - grid-template-areas: '"c"'
                   - grid-template-columns: 1fr
+                  - width: 100%
                 custom_fields:
                   c:
                     - width: 100%
+                    - justify-self: stretch
                     - text-align: left
               custom_fields:
                 c: |
                   [[[
-                    const on = entity.state === 'on';
+                    const on = states['switch.ev9_climate']?.state === 'on';
                     const attr = states['climate.ev9_climate_control']?.attributes || {};
                     const t = Number(attr.temperature);
                     const cur = Number(attr.current_temperature);
@@ -1231,7 +1270,7 @@ cards:
                     const badgeTxt = !on ? 'OFF' : (mode === 'warming' ? 'HEAT' : 'A/C');
 
                     return `
-                      <div style="display:flex;flex-direction:column;gap:10px;width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+                      <div style="display:flex;flex-direction:column;gap:10px;width:100%;padding:0 2px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                           <div style="width:34px;height:34px;border-radius:11px;background:${on ? accent : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${accent}77` : 'none'};">
                             <ha-icon icon="${mode === 'warming' ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:18px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;${on ? 'animation:bFan 2.2s linear infinite;' : ''}"></ha-icon>
@@ -1248,6 +1287,7 @@ cards:
           step:
             card:
               type: custom:button-card
+              entity: climate.ev9_climate_control
               show_name: false
               show_icon: false
               show_state: false
@@ -1280,7 +1320,7 @@ cards:
                       service: climate.set_temperature
                       service_data:
                         entity_id: climate.ev9_climate_control
-                        temperature: "[[[ const isF = (hass.config.unit_system.temperature || '°F') === '°F'; const min = isF ? 62 : 17; const max = isF ? 82 : 27; const cur = Number(entity.attributes?.temperature); const base = isFinite(cur) && cur > 0 ? Math.round(cur) : (isF ? 72 : 22); return Math.max(min, Math.min(max, base - 1)); ]]]"
+                        temperature: "[[[ const isF = (hass.config.unit_system.temperature || '°F') === '°F'; const min = isF ? 62 : 17; const max = isF ? 82 : 27; const cur = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const base = isFinite(cur) && cur > 0 ? Math.round(cur) : (isF ? 72 : 22); return Math.max(min, Math.min(max, base - 1)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.07)"
@@ -1328,7 +1368,7 @@ cards:
                                   - binary_sensor.ev9_steering_wheel_heater
                                   - binary_sensor.ev9_side_mirror_heater
                                   - binary_sensor.ev9_back_window_heater
-                    label: "[[[ const unit = hass.config.unit_system.temperature || '°F'; const isF = unit === '°F'; const raw = Number(entity.attributes?.temperature); const t = isFinite(raw) && raw > 0 ? Math.round(raw) : (isF ? 72 : 22); return t + unit; ]]]"
+                    label: "[[[ const unit = hass.config.unit_system.temperature || '°F'; const isF = unit === '°F'; const raw = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const t = isFinite(raw) && raw > 0 ? Math.round(raw) : (isF ? 72 : 22); return t + unit; ]]]"
                     styles:
                       card:
                         - background: transparent
@@ -1354,7 +1394,7 @@ cards:
                       service: climate.set_temperature
                       service_data:
                         entity_id: climate.ev9_climate_control
-                        temperature: "[[[ const isF = (hass.config.unit_system.temperature || '°F') === '°F'; const min = isF ? 62 : 17; const max = isF ? 82 : 27; const cur = Number(entity.attributes?.temperature); const base = isFinite(cur) && cur > 0 ? Math.round(cur) : (isF ? 72 : 22); return Math.max(min, Math.min(max, base + 1)); ]]]"
+                        temperature: "[[[ const isF = (hass.config.unit_system.temperature || '°F') === '°F'; const min = isF ? 62 : 17; const max = isF ? 82 : 27; const cur = Number(states['climate.ev9_climate_control']?.attributes?.temperature); const base = isFinite(cur) && cur > 0 ? Math.round(cur) : (isF ? 72 : 22); return Math.max(min, Math.min(max, base + 1)); ]]]"
                     styles:
                       card:
                         - background: "rgba(255, 255, 255, 0.07)"
@@ -1379,6 +1419,9 @@ cards:
           - sensor.ev9_ev_charging_power
           - number.ev9_ac_charging_limit
           - number.ev9_dc_charging_limit
+          - sensor.ev9_energy_to_limit
+          - sensor.ev9_cost_to_limit
+          - lock.ev9_charge_port
         show_name: false
         show_icon: false
         show_state: false
@@ -1426,7 +1469,7 @@ cards:
                 action: toggle
                 haptic: medium
                 confirmation:
-                  text: "[[[ return entity.state === 'on' ? 'Stop active EV9 charging session?' : 'Start EV9 charging?'; ]]]"
+                  text: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'Stop active EV9 charging session?' : 'Start EV9 charging?'; ]]]"
               hold_action:
                 action: fire-dom-event
                 haptic: light
@@ -1464,14 +1507,16 @@ cards:
                 grid:
                   - grid-template-areas: '"c"'
                   - grid-template-columns: 1fr
+                  - width: 100%
                 custom_fields:
                   c:
                     - width: 100%
+                    - justify-self: stretch
                     - text-align: left
               custom_fields:
                 c: |
                   [[[
-                    const on = entity.state === 'on';
+                    const on = states['switch.ev9_ev_charging']?.state === 'on';
                     const plug = states['binary_sensor.ev9_ev_battery_plug']?.state === 'on';
                     const kw = Number(states['sensor.ev9_ev_charging_power']?.state);
                     const isDc = on && isFinite(kw) && kw > 25;
@@ -1488,7 +1533,7 @@ cards:
                         : `DC ${dcTxt} · Unplugged`;
 
                     return `
-                      <div style="display:flex;flex-direction:column;gap:10px;width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+                      <div style="display:flex;flex-direction:column;gap:10px;width:100%;padding:0 2px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                           <div style="width:34px;height:34px;border-radius:11px;background:${on ? accent : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${accent}77` : 'none'};">
                             <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:18px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;"></ha-icon>
@@ -1504,6 +1549,7 @@ cards:
           step:
             card:
               type: custom:button-card
+              entity: number.ev9_ac_charging_limit
               show_name: false
               show_icon: false
               show_state: false
@@ -1643,6 +1689,18 @@ cards:
   # 4. ASYMMETRIC 60/40 BOTTOM BENTO ROW: CHARGE INSIGHTS | SMART DEPARTURE
   # =========================================================================
   - type: custom:button-card
+    entity: sensor.ev9_ev_battery_level
+    triggers_update:
+      - sensor.ev9_efficiency
+      - sensor.ev9_session_kwh
+      - sensor.ev9_session_cost
+      - sensor.ev9_session_range_added
+      - binary_sensor.ev9_ev_battery_charge
+      - input_boolean.ev9_departure_enabled
+      - input_datetime.ev9_ready_by
+      - input_boolean.ev9_departure_weekdays
+      - input_number.ev9_departure_lead
+      - input_number.ev9_departure_temp
     show_name: false
     show_icon: false
     show_state: false
@@ -1665,11 +1723,11 @@ cards:
       custom_fields:
         ins:
           - width: 100%
-          - height: 100%
+          - justify-self: stretch
           - align-self: stretch
         dep:
           - width: 100%
-          - height: 100%
+          - justify-self: stretch
           - align-self: stretch
     custom_fields:
       # --- LEFT (60%): LAST CHARGE / LIVE SESSION TELEMETRY (2x2 MICRO-GRID) ---
@@ -1707,17 +1765,20 @@ cards:
               - border: "1px solid rgba(255, 255, 255, 0.10)"
               - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
               - padding: 12px
-              - height: 100%
+              - height: 136px
               - box-sizing: border-box
               - cursor: pointer
             grid:
               - grid-template-areas: '"c"'
               - grid-template-columns: 1fr
+              - width: 100%
               - height: 100%
             custom_fields:
               c:
                 - width: 100%
                 - height: 100%
+                - justify-self: stretch
+                - align-self: stretch
           custom_fields:
             c: |
               [[[
@@ -1740,12 +1801,12 @@ cards:
                   </div>`;
 
                 return `
-                  <div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;height:100%;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:100%;height:100%;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
                       <span style="font-size:9.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${chg ? '#22c55e' : '#38bdf8'};">${chg ? 'LIVE SESSION' : 'LAST CHARGE'}</span>
-                      <ha-icon icon="mdi:chevron-right" style="--mdc-icon-size:15px;color:#94a3b8;display:flex;"></ha-icon>
+                      <ha-icon icon="mdi:chevron-right" style="--mdc-icon-size:15px;color:#94a3b8;display:flex;flex-shrink:0;"></ha-icon>
                     </div>
-                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;">
                       ${tile('EFF', effVal, effVal === '—' ? '' : 'mi/kWh', '#38bdf8')}
                       ${tile('ENERGY', kwhVal, kwhVal === '—' ? '' : 'kWh', '#22c55e')}
                       ${tile('COST', costVal, '', '#fbbf24')}
@@ -1797,17 +1858,20 @@ cards:
               - border: "[[[ return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
               - box-shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)"
               - padding: 12px
-              - height: 100%
+              - height: 136px
               - box-sizing: border-box
               - cursor: pointer
             grid:
               - grid-template-areas: '"c"'
               - grid-template-columns: 1fr
+              - width: 100%
               - height: 100%
             custom_fields:
               c:
                 - width: 100%
                 - height: 100%
+                - justify-self: stretch
+                - align-self: stretch
           custom_fields:
             c: |
               [[[
@@ -1828,15 +1892,15 @@ cards:
                 const sub = on ? `${sched} · ${temp}` : 'Tap to schedule';
 
                 return `
-                  <div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;height:100%;text-align:left;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                      <ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:18px;color:${on ? '#22c55e' : '#c084fc'};display:flex;"></ha-icon>
-                      <span style="display:inline-flex;align-items:center;font-size:9px;font-weight:800;letter-spacing:0.05em;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.38)' : 'rgba(255,255,255,0.09)'};padding:3px 8px;border-radius:999px;line-height:1;">${on ? 'ON' : 'OFF'}</span>
+                  <div style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:100%;height:100%;padding:0 1px;text-align:left;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;width:100%;">
+                      <ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:20px;color:${on ? '#22c55e' : '#c084fc'};display:flex;flex-shrink:0;"></ha-icon>
+                      <span style="display:inline-flex;align-items:center;font-size:9px;font-weight:800;letter-spacing:0.05em;color:${on ? '#22c55e' : '#94a3b8'};background:${on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? 'rgba(34,197,94,0.38)' : 'rgba(255,255,255,0.09)'};padding:3px 8px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span>
                     </div>
-                    <div style="min-width:0;">
+                    <div style="min-width:0;width:100%;">
                       <div style="font-size:9px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:#94a3b8;">Departure</div>
-                      <div style="font-size:16px;font-weight:900;color:#ffffff;margin-top:2px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${mainVal}</div>
-                      <div style="font-size:10px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div>
+                      <div style="font-size:16.5px;font-weight:900;color:#ffffff;margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${mainVal}</div>
+                      <div style="font-size:10px;font-weight:600;color:${on ? '#22c55e' : '#94a3b8'};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div>
                     </div>
                   </div>`;
               ]]]
