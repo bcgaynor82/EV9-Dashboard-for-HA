@@ -64,7 +64,7 @@ ev9_find_vehicle:
   sequence:
     - service: button.press
       target:
-        entity_id: button.ev9_start_hazard_lights_and_horn
+        entity_id: button.ev9_start_horn_and_lights
 
 ev9_flash_lights:
   alias: EV9 Flash Lights
@@ -93,11 +93,12 @@ ev9_charge_to_100:
 
 ev9_safe_action:
   alias: "EV9: Safe Action Wrapper"
+  description: "Executes a vehicle action safely without double-firing non-idempotent toggles or button presses."
   mode: parallel
   max: 10
   fields:
     target_action:
-      description: "The action to perform (e.g., lock.unlock, button.press, switch.toggle)"
+      description: "The action to perform (e.g., lock.unlock, button.press, switch.turn_on)"
       example: "lock.unlock"
       required: true
       selector:
@@ -111,18 +112,28 @@ ev9_safe_action:
     action_data:
       description: "Optional dictionary of parameters (e.g., temperature: 72)"
       default: {}
+    retry:
+      description: "Optional retry once for idempotent actions (ignored for *.toggle and button.press)"
+      default: false
+      selector:
+        boolean:
   sequence:
     - action: "{{ target_action }}"
       target:
         entity_id: "{{ target_entity }}"
       data: "{{ action_data | default({}, true) }}"
       continue_on_error: true
-
-    - delay:
-        milliseconds: 900
-
-    - action: "{{ target_action }}"
-      target:
-        entity_id: "{{ target_entity }}"
-      data: "{{ action_data | default({}, true) }}"
-      continue_on_error: true
+    - if:
+        - condition: template
+          value_template: >
+            {{ (retry | default(false))
+               and not (target_action is search('toggle$'))
+               and target_action != 'button.press' }}
+      then:
+        - delay:
+            milliseconds: 1200
+        - action: "{{ target_action }}"
+          target:
+            entity_id: "{{ target_entity }}"
+          data: "{{ action_data | default({}, true) }}"
+          continue_on_error: true
