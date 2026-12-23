@@ -1,44 +1,36 @@
 # Kia EV9 Home Assistant Cockpit Dashboard
 
-An interactive, responsive dark-mode vehicle cockpit for Home Assistant built for mobile phones and widescreen tablets. Designed around a cohesive pill-driven UI with quick-glance telemetry, tactile vehicle controls, and deep-dive diagnostic popups without clutter.
+An interactive, responsive dark-mode vehicle cockpit for Home Assistant built for mobile phones and widescreen tablets. Reimagined in **v2.4.0** as the **Atelier Spatial Cockpit** — an open-canvas obsidian/midnight-glass interface pairing instant glanceability, symmetric 50/50 bento controls, color-coded dual AC/DC Horizon markers, and bespoke midnight-glass popups with zero scrolling.
 
-- **Phone Layout (`ev9-phone.yaml`)**: `v1.14.3` (Dec 22, 2026)
-- **Tablet Layout (`ev9-tablet.yaml`)**: `v1.14.3` (Dec 22, 2026)
+- **Phone Layout (`ev9-phone.yaml`)**: `v2.4.0` (Dec 23, 2026)
+- **Tablet Layout (`ev9-tablet.yaml`)**: `v2.4.0` (Dec 23, 2026)
 
 ---
 
 ## 📸 Key Highlights & Features
 
-- **Adaptive 2-Column Top Status Bar**:
-  - Midnight-glass stadium pill grid (`border-radius: 999px`) isolating the brand/zone location pill on the left (`device_tracker.ev9_location`, tap to open dark-mode map popup) from the standalone sync-freshness & `SYNC` / `FORCE SYNC` pill on the right (direct native `button.press` on `button.ev9_force_refresh`).
-  - **Self-Resolving Live Sync Feedback**: Immediately animates `SYNCING…` on tap, resolves as soon as Home Assistant receives a fresh `sensor.ev9_last_updated_at` / `sensor.ev9_data_last_updated_at` update (including HA `last_updated` metadata for clock-skew resilience), and automatically settles back after 15 seconds via CSS fallback even without `sensor.time`. Also shows a low 12V auxiliary battery warning pill when `< 65%` and honest offline/stale indicators.
+- **Open-Canvas Studio Hero Stage**:
+  - Clean header bar pairing the **EV9** identity and clickable location badge (`• Home` → dark-mode Location & Quick Find popup) with a CSS Grid-overlaid **Sync** pill that immediately animates `SYNCING…` without text clipping, auto-resolves on fresh `sensor.ev9_last_updated_at` / `sensor.ev9_data_last_updated_at` updates, and includes a pure-CSS fallback.
+  - Midnight-blue radial studio spotlight behind `/local/ev9/hero.png` with aspect-locked perimeter pins, NACS cable flow animation, and split tap targets: tap the **vehicle** for **Diagnostics & Health**, or tap the **Horizon battery bar** for the **Energy & Charging Studio**.
+  - Paired left-aligned range & state-of-charge readout (e.g., `101 mi | 34%`), color-coded **Emerald `● AC`** and **Cyan `● DC`** limit markers directly on the Horizon battery bar, and live `+kWh · $cost` to target limit.
 
-- **Midnight-Glass Showroom Hero Stage**:
-  - Midnight-blue studio radial spotlight (`#1c3b5e → #0d1726 → #070d16`) with specular top rim lighting behind the right-facing EV9 render (`/local/ev9/hero.png`), dynamic underglow reflecting power and thermal states, and NACS charger cable animation (solid idle plugged state, dynamic DC `0.8s` / AC `1.3s` animated flow when charging).
-  - **Target Charge Prediction Hero Pill**: Displays live power, remaining duration to the active AC/DC charge limit, and calculated completion clock time (e.g., `CHARGING · 9.6 kW · 1h 15m to 80% (4:35 PM)`), wrapping cleanly on narrow screens and prioritizing native remaining-time telemetry with an automatic 99.8 kWh fallback.
-  - **Aspect-Locked Perimeter Callout Pins**: Seven exterior callout pins (`SUNROOF`, `RL DOOR`, `FL DOOR`, `FRUNK`, `FR DOOR`, `RR DOOR`, `TRUNK`) and NACS charging cable locked directly to `hero.png`'s native aspect ratio so anchors never drift across screen sizes.
-  - **Unified-Tier + Target-Zone Segmented Battery Gauge**: Segmented SoC gauge (20 segments on Phone, 24 segments on Tablet) using a unified current SoC tier color, translucent target-zone segments between current SoC and `CAP %`, glowing white limit marker, `tabular-nums`, and a chevron cue for the Diagnostics popup.
+- **Symmetric 4-Squircle Calm Dock**:
+  - Four balanced midnight-glass squircle tiles — **Locked/Unlocked**, **Flash**, **Horn**, and **Defrost** — that remain neutral when idle and illuminate strictly for active states or security alerts, with confirmation prompts on sensitive actions. (Battery Preconditioning remains accessible inside the Climate & Comfort Systems popup so the dock stays truthful to active runtime state.)
 
-- **5-Button Calm-Cockpit Quick Action Dock**:
-  - Labeled midnight-glass tactile tiles for **Lock/Unlock**, **Flash**, **Horn**, **Defrost**, and **Precond** (with **Charge Port** hold action + confirmation) wired directly to native HA services (`action: toggle`, `button.press`, `switch.toggle`, `lock.unlock`) that stay calm neutral when idle and illuminate strictly for active states and alerts.
+- **Native 50/50 Primary Bento Row (Charging Left | Climate Right)**:
+  - **Charging Card (Pure Mirror Twin)**: Displays live plug/power/ETA status, an adaptive **Emerald `− ● AC XX% +`** stepper (automatically switching to **Cyan `− ● DC XX% +`** during DC fast charging `> 25 kW`), and tap-to-open **Energy & Charging Studio** sheet with 1-tap `50%–100%` quick caps for both AC and DC limits.
+  - **Climate Card**: One-tap climate toggle with clamped `− XX°F +` stepper (`62°F–82°F` / `17°C–27°C`) and tap-to-open **Climate & Comfort Systems** popup (Defrost, Battery Preconditioning, Steering Wheel, Side Mirrors, and Rear Window heaters).
 
-- **Vehicle Diagnostics & Health Popup**:
-  - Dedicated **Lock/Unlock Doors** controls with confirmation safeguards.
-  - **Range & Limit Projections** with `sensor.ev9_energy_to_limit` and `sensor.ev9_cost_to_limit` footer (`Needed to XX% Cap: +XX.X kWh · $X.XX`).
-  - **Vehicle Vitals**: Odometer, 12V Aux, Battery Pack SoH, Upcoming Service interval, DTC Codes, and Cloud Sync age—with honest `—` / `Offline` states instead of stale placeholders and live `triggers_update`.
-  - **Perimeter & TPMS** security overview with unified pill badges (`NOMINAL`, `CHECK`, `CLEAR`, `OPEN`, `SECURED`).
+- **Native 50/50 Footer Row (Last Charge Left | Departure Right)**:
+  - **Last Charge Card (Editorial Split Ledger)**: Clean `XX.X kWh` hero figure with left-aligned `+XXX mi added`, compact `EFF` (`mi/kWh`) & `COST` (`$`) chips, and tap-to-open **6-Hour Charging Curve & Telemetry** analytics sheet.
+  - **Departure Card**: Displays schedule status and ready-by time (`Not Set` / `7:30 AM`) and opens the bespoke **Atelier Departure Planner** sheet — 100% custom midnight-glass controls replacing stock gray Home Assistant `entities` inputs.
 
-- **Cabin Climate Command Deck**:
-  - One-tap climate toggle with unified `ACTIVE` / `OFF` status pill readout and thermal wave/glow cues.
-  - Clamped native 3-column `−` / `SET / TARGET XX°F` / `+` temperature stepper row (`62°F–82°F` / `17°C–27°C`); tapping the center temperature pill opens the **Climate & Comfort Systems** popup with actionable Defrost & Battery Preconditioning switches.
+- **Tablet Widescreen Cockpit (`ev9-tablet.yaml`)**:
+  - Balanced 2-column landscape layout pairing the Studio Hero, 4-Squircle Calm Dock, and a panoramic inline dark-mode live map (`16:6` via `card_mod`) on the left with the 50/50 Charging/Climate Bento, 50/50 Last Charge/Departure Footer, and an inline **Vehicle Vitals & Perimeter** 5-tile glance strip (`ODOMETER`, `12V AUX`, `PORT`, `SERVICE`, `DTC`, `ALL CLEAR` badge) on the right.
 
-- **NACS Charging Suite & Symmetric 3-Pill Mode-Smart Limit Stepper**:
-  - Master charge toggle with accidental-tap confirmation, DC-adaptive cyan vs AC-green live styling, live kW, `+kWh ($cost)` to limit, and `lock.ev9_charge_port` inside the **Charging Details** popup.
-  - Symmetric 3-column `−` / `AC CAP XX%` (or `DC CAP XX%`) / `+` stepper row matching Climate's visual rhythm: automatically adjusts `number.ev9_dc_charging_limit` during DC fast charging (`> 25 kW`) and `number.ev9_ac_charging_limit` otherwise; tapping the center cap pill opens the **Charging Details** popup (6-hour graph, charge switch, charge port lock, and both AC & DC limits).
-
-- **Charge Session Telemetry & Smart Departure Scheduler**:
-  - Spacious 4-column metric tiles with clean stacked full units (`mi/kWh`, `kWh`, `USD`, `miles`) for `EFFICIENCY`, `ENERGY`, `COST`, and `ADDED`, with tap-to-open **6-Hour Charging Curve & Telemetry** popup on both Phone and Tablet.
-  - Smart Departure Scheduler card (`ACTIVE` / `IDLE`) displaying `Weekdays` vs `Daily`, preconditioning lead time, target temperature, offline `NaN` guards, and tap-to-edit settings popup.
+- **Kia Connect Stale-Socket Recovery (`scripts.yaml`)**:
+  - All vehicle actions route through `script.ev9_safe_action` (`service_data:`) using explicit idempotent services (`lock.lock`/`lock.unlock`, `switch.turn_on`/`switch.turn_off`, `climate.set_temperature`, `number.set_value`, `button.press`).
+  - Silently recovers from Kia Connect cloud `ConnectionResetError(104)` drops: retries `button.ev9_force_refresh` only if `sensor.ev9_last_updated_at` did not advance, retries Horn/Flash only if Attempt #1 aborted in `< 1.2s`, and retries idempotent commands once after `1000ms` with `continue_on_error: true`.
 
 ---
 
@@ -47,7 +39,7 @@ An interactive, responsive dark-mode vehicle cockpit for Home Assistant built fo
 Install the following via [HACS](https://hacs.xyz/):
 
 1. **[custom:button-card](https://github.com/custom-cards/button-card)** (required for both Phone and Tablet layouts)
-2. **[browser_mod](https://github.com/thomasloven/hass-browser_mod)** (required for diagnostics, location map, climate, charging, and departure popups)
+2. **[browser_mod](https://github.com/thomasloven/hass-browser_mod)** (required for Diagnostics, Location Map, Climate, Energy & Charging Studio, Analytics, and Departure Planner popups)
 3. **[card-mod](https://github.com/thomasloven/lovelace-card-mod)** (required for the styled native dark map card on the Tablet layout)
 
 Optional built-in Home Assistant integration:
@@ -78,11 +70,11 @@ homeassistant:
 ### 2. Backend Package & Scripts
 
 - **`ev9_package.yaml`**: Save as `/config/packages/ev9.yaml` (requires `packages: !include_dir_named packages` under `homeassistant:` in `configuration.yaml`). Provides input helpers, session telemetry template sensors (`sensor.ev9_session_kwh`, `sensor.ev9_session_cost`, `sensor.ev9_session_range_added`, `sensor.ev9_efficiency`, `sensor.ev9_energy_to_limit`, `sensor.ev9_cost_to_limit`), safety alert automations, and departure scheduler automations.
-- **`scripts.yaml`**: Optional helper scripts (merge into your Home Assistant scripts configuration if you use `script.ev9_safe_action` or `script.ev9_find_vehicle` in automations). As of `v1.14.1`, all dashboard buttons invoke native Home Assistant services directly (`action: toggle`, `button.press`, `switch.toggle`, `lock.lock`/`unlock`, `climate.set_temperature`, `number.set_value`) via `service_data:` for instant, reliable execution.
+- **`scripts.yaml`**: Merge `ev9_safe_action`, `ev9_refresh`, and `ev9_find_vehicle` into your Home Assistant scripts configuration (`/config/scripts.yaml`). Required in `v2.4.0` for resilient Kia Connect command execution and automatic `ConnectionResetError(104)` stale-socket recovery.
 
 ### 3. Lovelace Dashboards
 
-Paste the YAML from `ev9-phone.yaml` or `ev9-tablet.yaml` into a Lovelace dashboard view (using raw/YAML card configuration).
+Paste the pure standard block YAML from `ev9-phone.yaml` or `ev9-tablet.yaml` into a Lovelace dashboard view (using raw/YAML card configuration).
 
 ---
 
@@ -92,20 +84,20 @@ Update or verify the following entity IDs in your dashboard YAML to match your K
 
 | Category | Entities |
 | :--- | :--- |
-| **Battery, Range & Charging** | `sensor.ev9_ev_battery_level`, `sensor.ev9_ev_range`, `binary_sensor.ev9_ev_battery_charge`, `binary_sensor.ev9_ev_battery_plug`, `sensor.ev9_ev_charging_power`, `sensor.ev9_ev_battery_charge_remaining_time`, `sensor.ev9_charging_time_left`, `sensor.ev9_ev_time_to_full_charge`, `switch.ev9_ev_charging`, `number.ev9_ac_charging_limit`, `number.ev9_dc_charging_limit`, `lock.ev9_charge_port`, `switch.ev9_ev_battery_precondition`, `binary_sensor.ev9_ev_battery_precondition` |
-| **Access, Location & Vitals** | `lock.ev9_door_lock`, `device_tracker.ev9_location`, `button.ev9_force_refresh`, `button.ev9_start_hazard_lights`, `button.ev9_start_horn_and_lights`, `sensor.ev9_last_updated_at`, `sensor.ev9_data_last_updated_at` *(optional fallback)*, `sensor.ev9_car_battery_level`, `sensor.ev9_dtc_count`, `sensor.ev9_odometer`, `sensor.ev9_ev_state_of_health_battery`, `sensor.ev9_next_service`, `sensor.time` *(optional)* |
+| **Battery, Range & Charging** | `sensor.ev9_ev_battery_level`, `sensor.ev9_ev_range`, `binary_sensor.ev9_ev_battery_charge`, `binary_sensor.ev9_ev_battery_plug`, `sensor.ev9_ev_charging_power`, `sensor.ev9_ev_battery_charge_remaining_time`, `sensor.ev9_charging_time_left`, `sensor.ev9_ev_time_to_full_charge`, `switch.ev9_ev_charging`, `number.ev9_ac_charging_limit`, `number.ev9_dc_charging_limit`, `switch.ev9_ev_battery_precondition`, `binary_sensor.ev9_ev_battery_precondition` |
+| **Access, Location & Vitals** | `lock.ev9_door_lock`, `device_tracker.ev9_location`, `button.ev9_force_refresh`, `button.ev9_start_hazard_lights`, `button.ev9_start_horn_and_lights`, `sensor.ev9_last_updated_at`, `sensor.ev9_data_last_updated_at` *(optional fallback)*, `sensor.ev9_car_battery_level`, `sensor.ev9_dtc_count`, `sensor.ev9_odometer`, `sensor.ev9_ev_state_of_health_battery` *(auto-falls back to Charge Port if unavailable)*, `sensor.ev9_next_service`, `sensor.time` *(optional)* |
 | **Climate & Comfort** | `switch.ev9_climate`, `climate.ev9_climate_control`, `switch.ev9_defrost`, `binary_sensor.ev9_defrost`, `binary_sensor.ev9_air_conditioner`, `binary_sensor.ev9_steering_wheel_heater`, `binary_sensor.ev9_side_mirror_heater`, `binary_sensor.ev9_back_window_heater` |
 | **Perimeter & TPMS** | `binary_sensor.ev9_front_left_door`, `binary_sensor.ev9_front_right_door`, `binary_sensor.ev9_back_left_door`, `binary_sensor.ev9_back_right_door`, `binary_sensor.ev9_hood`, `binary_sensor.ev9_trunk`, `binary_sensor.ev9_sunroof`, `binary_sensor.ev9_tire_pressure_all` |
 | **Charge Session Telemetry** | `sensor.ev9_efficiency`, `sensor.ev9_session_kwh`, `sensor.ev9_session_cost`, `sensor.ev9_session_range_added`, `sensor.ev9_energy_to_limit`, `sensor.ev9_cost_to_limit` |
 | **Departure Scheduler Helpers** | `input_boolean.ev9_departure_enabled`, `input_datetime.ev9_ready_by`, `input_boolean.ev9_departure_weekdays`, `input_number.ev9_departure_temp`, `input_number.ev9_departure_lead`, `input_number.ev9_departure_buffer` |
-| **Scripts** *(optional)* | `script.ev9_safe_action`, `script.ev9_find_vehicle` |
+| **Scripts** *(required in v2.4.0)* | `script.ev9_safe_action`, `script.ev9_refresh`, `script.ev9_find_vehicle` |
 
 ---
 
 ## 📱 Layout Variants
 
-- **Phone Layout (`ev9-phone.yaml` — v1.14.3)**: Balanced zero-scroll single-column cockpit optimized for one-handed mobile use (`390×844` iPhone viewport) featuring the 2-column stadium status bar with self-resolving Sync pill, midnight-blue studio spotlight hero stage with aspect-locked pins and 20-segment unified-tier gauge, labeled calm-cockpit 5-button dock, symmetric 3-pill Climate and mode-smart Charging steppers, spacious 4-column Charge Insights with stacked full units and 6-hour curve popup, and Smart Departure scheduler.
-- **Tablet Layout (`ev9-tablet.yaml` — v1.14.3)**: Balanced zero-scroll 2-column widescreen cockpit pairing the midnight-blue spotlight hero stage (24-segment unified-tier gauge), labeled calm-cockpit 5-button dock, and clamped 3-pill Climate stepper on the left with an interactive native dark map card (`card_mod`), NACS Charging suite with symmetric 3-pill mode-smart Charging stepper, 4-column Charge Insights with stacked full units and 6-hour curve popup, and Smart Departure scheduler on the right.
+- **Phone Layout (`ev9-phone.yaml` — v2.4.0)**: Zero-scroll single-column Atelier Spatial Cockpit (`390×844` iPhone viewport) with open-canvas Studio Hero + dual AC/DC Horizon markers, symmetric 4-squircle Calm Dock, native 50/50 Primary Bento (`Charging` Emerald AC / auto-Cyan DC | `Climate`), native 50/50 Footer (`Last Charge` Editorial Split Ledger | `Departure`), and bespoke midnight-glass popups for Diagnostics, Location, Energy & Charging Studio, Climate & Comfort, Analytics, and Departure Planner.
+- **Tablet Layout (`ev9-tablet.yaml` — v2.4.0)**: Zero-scroll 2-column widescreen Atelier Spatial Cockpit pairing the Studio Hero, 4-squircle Calm Dock, and panoramic inline dark map (`16:6`, `card_mod`) on the left with the 50/50 Charging/Climate Bento, 50/50 Last Charge/Departure Footer, and inline 5-tile **Vehicle Vitals & Perimeter** glance strip (`ODOMETER`, `12V AUX`, `PORT`, `SERVICE`, `DTC`) on the right.
 
 ---
 
@@ -113,6 +105,7 @@ Update or verify the following entity IDs in your dashboard YAML to match your K
 
 | Version | Date | Scope | Key Changes |
 | :--- | :--- | :--- | :--- |
+| **v2.4.0** | Dec 23, 2026 | Phone, Tablet & Scripts | Complete **Atelier Spatial Cockpit** reimagination across Phone and Tablet: open-canvas Studio Hero with paired `range \| soc%` and dual color-coded **Emerald AC / Cyan DC** Horizon bar markers; symmetric 4-squircle Calm Dock (`Locked · Flash · Horn · Defrost`); native 50/50 Primary Bento (**Charging Pure Mirror Twin** left \| **Climate** right); native 50/50 Footer (**Last Charge Editorial Split Ledger** left \| **Departure** right); bespoke 100% Atelier midnight-glass **Energy & Charging Studio** (`50%–100%` quick caps) and **Departure Planner** popups; inline 5-tile Vitals & Perimeter strip on Tablet; removed non-existent `lock.ev9_charge_port` and hardened all `entity?.state` guards; upgraded `scripts.yaml` `ev9_safe_action` / `ev9_refresh` with smart `ConnectionResetError(104)` stale-socket retry; 100% pure standard block YAML validated across 4 parsers including HA's `eemeli/yaml` v2. |
 | **v1.14.3** | Dec 22, 2026 | Phone & Tablet | Fixed Sync pill stuck-spinning bug via HA `last_updated` check, broader entity triggers, and a pure-CSS 15-second self-resolving fallback; brought balanced midnight-glass spotlight, rim lighting, symmetric 3-pill mode-smart Charging stepper, stacked full units (`mi/kWh`, `kWh`, `USD`, `miles`), DC-adaptive Charging card styling, and offline `NaN` guards to full Phone & Tablet parity. |
 | **v1.14.2** | Dec 22, 2026 | Phone | Balanced zero-scroll mobile layout reinvesting ~128px across cards; fixed YAML `#` comment truncation on Hero/Diagnostics CSS gradients; unified midnight-glass surfaces with top specular rim lighting; introduced symmetric 3-pill mode-smart Charging row (`−` / `AC CAP` or `DC CAP` / `+`) and clean stacked Charge Insights units. |
 | **v1.14.1** | Dec 22, 2026 | Phone & Tablet | Fixed `custom:button-card` `call-service` bug by replacing `data:` with `service_data:` and switching controls to direct native HA services; added live `SYNCING…` state feedback and zero-scroll tightening. |
