@@ -5,8 +5,6 @@
     ["ev9_package.yaml", "packages/ev9.yaml", "yaml"],
     ["scripts.yaml", "packages/ev9_scripts.yaml", "ha_scripts_package"],
     ["dashboards/ev9-dashboard.yaml", "dashboards/ev9-dashboard.yaml", "yaml"],
-    ["dashboards/ev9-phone-dashboard.yaml", "dashboards/ev9-phone-dashboard.yaml", "yaml"],
-    ["dashboards/ev9-tablet-dashboard.yaml", "dashboards/ev9-tablet-dashboard.yaml", "yaml"],
     ["dashboards/ev9/layout.yaml", "dashboards/ev9/layout.yaml", "yaml"],
     ["dashboards/ev9/components/hero.yaml", "dashboards/ev9/components/hero.yaml", "yaml"],
     ["dashboards/ev9/components/quick_controls.yaml", "dashboards/ev9/components/quick_controls.yaml", "yaml"],
