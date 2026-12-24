@@ -11,8 +11,8 @@ cards:
     card:
     - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
     - border: 1px solid rgba(255, 255, 255, 0.10)
-    - border-radius: 20px
-    - padding: 14px 16px
+    - border-radius: 18px
+    - padding: 11px 14px
     - text-align: left
     grid:
     - grid-template-areas: '"c"'
@@ -47,7 +47,7 @@ cards:
         const isEvseSrc = src === 'EVSE' || src === 'CPH50';
         const metered = (chg && atHome && evseLive) || (!chg && isEvseSrc);
         const isDcfc = dcLive || (!chg && src === 'DCFC');
-        const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:9px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:2px;">${unit || '&nbsp;'}</div></div>`;
+        const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:7px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:2px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:1px;">${unit || '&nbsp;'}</div></div>`;
         const evseHas = (atHome || (!chg && isEvseSrc)) && (ok('sensor.ev9_evse_status') || ok('sensor.ev9_evse_power') || ok('sensor.ev9_evse_energy'));
         const evseE = n('sensor.ev9_evse_energy'), evseC = n('sensor.ev9_evse_cost');
         const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -59,11 +59,11 @@ cards:
         else if (ok('sensor.ev9_evse_status')) evseParts.push(evseSt.replace(/_/g, ' '));
         else evseParts.push('Ready');
         if (isFinite(evseC) && evseC > 0) evseParts.push(cur + evseC.toFixed(2));
-        const evseBar = evseHas ? `<div style="margin-top:10px;padding:9px 11px;border-radius:12px;background:rgba(7,12,20,0.58);border:1px solid rgba(56,189,248,0.16);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;"><span style="color:#94a3b8;display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:${evseLive ? '#22c55e' : '#38bdf8'};box-shadow:${evseLive ? '0 0 6px #22c55e' : 'none'};"></span>${evseNm}</span><span style="color:#e2e8f0;">${evseParts.join(' · ')}</span></div>` : '';
+        const evseBar = evseHas ? `<div style="margin-top:8px;padding:7px 10px;border-radius:11px;background:rgba(7,12,20,0.58);border:1px solid rgba(56,189,248,0.16);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;"><span style="color:#94a3b8;display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:${evseLive ? '#22c55e' : '#38bdf8'};box-shadow:${evseLive ? '0 0 6px #22c55e' : 'none'};"></span>${evseNm}</span><span style="color:#e2e8f0;">${evseParts.join(' · ')}</span></div>` : '';
         const rTxt = isFinite(rate) && rate > 0 ? ` · ${cur}${rate.toFixed(dcLive ? 2 : 3)}/kWh` : '';
-        const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>To ${lim}% ${dcLive ? 'DC ' : ''}Cap${rTxt}</span><span style="color:#e2e8f0;white-space:nowrap;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
+        const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>To ${lim}% ${dcLive ? 'DC ' : ''}Cap${rTxt}</span><span style="color:#e2e8f0;white-space:nowrap;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
         const mBadge = metered ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.34);padding:3px 7px;border-radius:999px;line-height:1;">${evseBg}</span>` : isDcfc ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.42);padding:3px 7px;border-radius:999px;line-height:1;">DCFC</span>` : '';
-        return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><div style="display:flex;align-items:center;gap:5px;">${mBadge}<span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', dUnit + '/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? cur + cost.toFixed(2) : '—', curLbl, '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', dUnit === 'km' ? 'km' : 'miles', '#c084fc')}</div>${evseBar}${ftr}</div>`;
+        return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><div style="display:flex;align-items:center;gap:5px;">${mBadge}<span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', dUnit + '/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? cur + cost.toFixed(2) : '—', curLbl, '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', dUnit === 'km' ? 'km' : 'miles', '#c084fc')}</div>${evseBar}${ftr}</div>`;
       ]]]
   triggers_update:
   - binary_sensor.ev9_ev_battery_charge
@@ -93,10 +93,25 @@ cards:
   hours_to_show: 6
   entities:
   - entity: sensor.ev9_evse_power
-    name: Home Charger Power
+    name: Charger
   - entity: sensor.ev9_ev_charging_power
-    name: Vehicle Power (kW)
+    name: Vehicle
   - entity: sensor.ev9_ev_battery_level
-    name: Battery SoC (%)
+    name: Battery (%)
   card_mod:
-    style: 'ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }'
+    style: |
+      ha-card {
+        background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
+        border: 1px solid rgba(255,255,255,0.10);
+        border-radius: 16px;
+      }
+      ha-card .card-header {
+        font-size: 14.5px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.01em;
+        padding: 8px 14px 0 !important;
+        line-height: 1.2 !important;
+      }
+      ha-card .content {
+        padding: 0 10px 2px !important;
+      }

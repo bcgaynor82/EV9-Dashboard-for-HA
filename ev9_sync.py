@@ -309,7 +309,7 @@ def apply_user_config(text: str, cfg: dict, src: str = "") -> str:
         not cfg["evse_enabled"] or evse_entities["power_entity"].startswith("sensor.ev9_evse_unused_")
     ):
         text = re.sub(
-            r"^[ \t]*- entity: sensor\.ev9_evse_power\n[ \t]*name: Home Charger Power\n",
+            r"^[ \t]*- entity: sensor\.ev9_evse_power\n[ \t]*name: [^\n]+\n",
             "",
             text,
             flags=re.MULTILINE,
@@ -325,7 +325,6 @@ def apply_user_config(text: str, cfg: dict, src: str = "") -> str:
         badge = cfg["evse_badge"]
         if name != "Home Charger":
             text = text.replace(">Home Charger</span>", f">{name}</span>")
-            text = text.replace("name: Home Charger Power", f"name: {name} Power")
         if badge != "EVSE":
             text = text.replace(">EVSE</span>", f">{badge}</span>")
 
