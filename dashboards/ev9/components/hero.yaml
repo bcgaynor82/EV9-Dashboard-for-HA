@@ -220,8 +220,9 @@ custom_fields:
             const k = String(Math.floor(bMs / 1000)).slice(-6);
             return `<div style="display:inline-grid;align-items:center;justify-items:end;"><div style="grid-area:1/1;opacity:0;animation:ev9Sh_${k} 0.25s ease ${rem}s forwards;">${idle}</div><div style="grid-area:1/1;display:inline-flex;align-items:center;gap:5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);padding:4.5px 10px;border-radius:999px;line-height:1;opacity:1;animation:ev9Hi_${k} 0.25s ease ${rem}s forwards;pointer-events:none;white-space:nowrap;">${syncSvg('#38bdf8', `animation:ev9Sp_${k} 1s linear ${rem};`)}<span style="font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.04em;">SYNCING…</span></div></div><style>@keyframes ev9Sp_${k}{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes ev9Hi_${k}{to{opacity:0;visibility:hidden}}@keyframes ev9Sh_${k}{to{opacity:1}}</style>`;
           ]]]
-  # Native HA `button` card so `browser_mod.popup` receives raw live templates in configuration.yaml (no pre-bake!)
+  # Native HA `button` card + `do_not_eval: true` so hero button-card passes raw live templates to browser_mod.popup!
   hdr_cfg:
+    do_not_eval: true
     card:
       type: button
       icon: mdi:cog-outline
