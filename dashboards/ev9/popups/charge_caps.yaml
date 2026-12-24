@@ -1,0 +1,273 @@
+# EV9 Popup: Charge Caps (AC & DC Steppers + Presets)
+type: vertical-stack
+cards:
+- type: grid
+  columns: 2
+  square: false
+  cards:
+  - type: custom:button-card
+    entity: number.ev9_ac_charging_limit
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles: &ev9_s1
+      card:
+      - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
+      - border: 1px solid rgba(255, 255, 255, 0.10)
+      - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+      - border-radius: 20px
+      - padding: 14px
+      - text-align: left
+      grid:
+      - grid-template-areas: '"h h h" "m v p"'
+      - grid-template-columns: 34px 1fr 34px
+      - row-gap: 10px
+      - column-gap: 6px
+      - align-items: center
+      - width: 100%
+      custom_fields:
+        h:
+        - width: 100%
+        - justify-self: stretch
+    custom_fields:
+      h:
+        card:
+          type: custom:button-card
+          name: AC HOME CAP
+          show_name: true
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: none
+          styles:
+            card:
+            - background: transparent
+            - border: none
+            - box-shadow: none
+            - padding: '0'
+            - margin: '0'
+            name:
+            - font-size: 10px
+            - font-weight: 900
+            - letter-spacing: 0.09em
+            - color: "#4ade80"
+            - justify-self: start
+      m:
+        card:
+          type: custom:button-card
+          icon: mdi:minus
+          show_name: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_step_charge_limit
+            service_data:
+              target_entity: number.ev9_ac_charging_limit
+              delta: -10
+          styles: &ev9_s2
+            card:
+            - background: rgba(255, 255, 255, 0.08)
+            - border: none
+            - box-shadow: none
+            - border-radius: 999px
+            - width: 34px
+            - height: 34px
+            - padding: '0'
+            - cursor: pointer
+            icon:
+            - color: "#4ade80"
+            - width: 17px
+      v:
+        card:
+          type: custom:button-card
+          entity: number.ev9_ac_charging_limit
+          show_icon: false
+          show_name: false
+          show_state: true
+          tap_action:
+            action: none
+          styles:
+            card:
+            - background: rgba(7, 12, 20, 0.65)
+            - border: 1px solid rgba(255, 255, 255, 0.08)
+            - border-radius: 999px
+            - height: 34px
+            - padding: '0'
+            - box-shadow: none
+            state:
+            - font-size: 14px
+            - font-weight: 900
+            - color: "#4ade80"
+            - font-variant-numeric: tabular-nums
+      p:
+        card:
+          type: custom:button-card
+          icon: mdi:plus
+          show_name: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_step_charge_limit
+            service_data:
+              target_entity: number.ev9_ac_charging_limit
+              delta: 10
+          styles: *ev9_s2
+  - type: custom:button-card
+    entity: number.ev9_dc_charging_limit
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles: *ev9_s1
+    custom_fields:
+      h:
+        card:
+          type: custom:button-card
+          name: DC FAST CAP
+          show_name: true
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: none
+          styles:
+            card:
+            - background: transparent
+            - border: none
+            - box-shadow: none
+            - padding: '0'
+            - margin: '0'
+            name:
+            - font-size: 10px
+            - font-weight: 900
+            - letter-spacing: 0.09em
+            - color: "#38bdf8"
+            - justify-self: start
+      m:
+        card:
+          type: custom:button-card
+          icon: mdi:minus
+          show_name: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_step_charge_limit
+            service_data:
+              target_entity: number.ev9_dc_charging_limit
+              delta: -10
+          styles: &ev9_s3
+            card:
+            - background: rgba(255, 255, 255, 0.08)
+            - border: none
+            - box-shadow: none
+            - border-radius: 999px
+            - width: 34px
+            - height: 34px
+            - padding: '0'
+            - cursor: pointer
+            icon:
+            - color: "#38bdf8"
+            - width: 17px
+      v:
+        card:
+          type: custom:button-card
+          entity: number.ev9_dc_charging_limit
+          show_icon: false
+          show_name: false
+          show_state: true
+          tap_action:
+            action: none
+          styles:
+            card:
+            - background: rgba(7, 12, 20, 0.65)
+            - border: 1px solid rgba(255, 255, 255, 0.08)
+            - border-radius: 999px
+            - height: 34px
+            - padding: '0'
+            - box-shadow: none
+            state:
+            - font-size: 14px
+            - font-weight: 900
+            - color: "#38bdf8"
+            - font-variant-numeric: tabular-nums
+      p:
+        card:
+          type: custom:button-card
+          icon: mdi:plus
+          show_name: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_step_charge_limit
+            service_data:
+              target_entity: number.ev9_dc_charging_limit
+              delta: 10
+          styles: *ev9_s3
+- type: custom:button-card
+  entity: switch.ev9_ev_charging
+  name: Start EV9 Charging
+  icon: mdi:lightning-bolt
+  show_name: true
+  show_icon: true
+  show_state: false
+  tap_action:
+    action: call-service
+    haptic: medium
+    service: script.ev9_safe_action
+    service_data:
+      target_action: switch.turn_on
+      target_entity: switch.ev9_ev_charging
+    confirmation:
+      text: Start EV9 charging?
+  styles:
+    card:
+    - background: rgba(15, 24, 38, 0.88)
+    - border: 1px solid rgba(255, 255, 255, 0.10)
+    - border-radius: 999px
+    - height: 42px
+    - padding: 0 14px
+    - box-shadow: none
+    - cursor: pointer
+    grid:
+    - grid-template-areas: '"i n"'
+    - grid-template-columns: min-content min-content
+    - justify-content: center
+    - align-items: center
+    - column-gap: 7px
+    img_cell:
+    - width: 17px
+    - height: 17px
+    icon:
+    - width: 17px
+    - height: 17px
+    - color: "#7dd3fc"
+    name:
+    - font-size: 12px
+    - font-weight: 800
+    - color: "#ffffff"
+    - white-space: nowrap
+  state:
+  - value: 'on'
+    name: Charging Active · Tap to Stop
+    icon: mdi:stop-circle-outline
+    tap_action:
+      action: call-service
+      haptic: medium
+      service: script.ev9_safe_action
+      service_data:
+        target_action: switch.turn_off
+        target_entity: switch.ev9_ev_charging
+      confirmation:
+        text: Stop active EV9 charging session?
+    styles:
+      card:
+      - background: linear-gradient(155deg, rgba(34, 197, 94, 0.24) 0%, rgba(10, 20, 18, 0.96) 100%)
+      - border: 1.5px solid rgba(34, 197, 94, 0.72)
+      icon:
+      - color: "#4ade80"

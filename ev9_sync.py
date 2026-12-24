@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """
-EV9 Dashboard GitHub Sync for Home Assistant (Docker / HAOS / Core).
+Kia EV Dashboard GitHub Sync for Home Assistant (Docker / HAOS / Core).
 
-Supports both modular manifest-driven branches (via `sync_manifest.json`, e.g. 3.0-unified)
-and legacy monolithic branches (e.g. main v2.5.1, Reimagined-2.5.1, Original-v1.14.3).
-
-Fetches the latest commit SHA for the requested branch from GitHub's API
-(bypassing raw.githubusercontent.com's 5-minute CDN cache), downloads all EV9
-dashboards, modular components, popups, packages, scripts, and visual assets,
-validates every file before replacing live files, and writes atomically.
+Supports:
+- Modular manifest-driven branches (`sync_manifest.json`, `main` v3.0+)
+- Legacy monolithic branches (`Reimagined-2.5.1`, `Original-v1.14.3`)
+- Optional per-user `/config/kia_ev_config.yaml` templating for any Kia EV
+  using `kia_uvo` (EV9, EV6, EV3, EV5, Niro EV, etc.) and optional home EVSE.
 
 Usage:
-  python3 /config/ev9_sync.py --branch 3.0-unified --config-dir /config
+  python3 /config/ev9_sync.py --branch main --config-dir /config
 """
 
 import argparse
@@ -30,9 +28,10 @@ try:
 except ImportError:
     yaml = None
 
-SYNC_SCHEMA_VERSION = 2
+SYNC_SCHEMA_VERSION = 3
 REPO = "bcgaynor82/EV9-Dashboard-for-HA"
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
+PREFIX_RE = re.compile(r"^[a-z0-9_]{1,40}$")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 JPEG_MAGIC = b"\xff\xd8\xff"
 
@@ -49,12 +48,115 @@ LEGACY_MANIFEST = [
     ("ev9_sync.py", "ev9_sync.py", "python"),
 ]
 
+# Exact `kia_uvo` entity IDs parameterized when `kia_uvo_prefix` != "ev9"
+KIA_UVO_ENTITIES = [
+    "sensor.ev9_ev_battery_level",
+    "sensor.ev9_ev_range",
+    "sensor.ev9_ev_charging_power",
+    "sensor.ev9_ev_battery_charge_remaining_time",
+    "sensor.ev9_charging_time_left",
+    "sensor.ev9_ev_time_to_full_charge",
+    "sensor.ev9_car_battery_level",
+    "sensor.ev9_ev_state_of_health_battery",
+    "sensor.ev9_odometer",
+    "sensor.ev9_next_service",
+    "sensor.ev9_dtc_count",
+    "sensor.ev9_last_updated_at",
+    "sensor.ev9_data_last_updated_at",
+    "sensor.ev9_geocoded_location",
+    "binary_sensor.ev9_ev_battery_charge",
+    "binary_sensor.ev9_ev_battery_plug",
+    "binary_sensor.ev9_front_left_door",
+    "binary_sensor.ev9_front_right_door",
+    "binary_sensor.ev9_back_left_door",
+    "binary_sensor.ev9_back_right_door",
+    "binary_sensor.ev9_hood",
+    "binary_sensor.ev9_trunk",
+    "binary_sensor.ev9_sunroof",
+    "binary_sensor.ev9_tire_pressure_all",
+    "binary_sensor.ev9_air_conditioner",
+    "binary_sensor.ev9_defrost",
+    "binary_sensor.ev9_steering_wheel_heater",
+    "binary_sensor.ev9_side_mirror_heater",
+    "binary_sensor.ev9_back_window_heater",
+    "binary_sensor.ev9_ev_battery_precondition",
+    "binary_sensor.ev9_engine",
+    "binary_sensor.ev9_locked",
+    "number.ev9_ac_charging_limit",
+    "number.ev9_dc_charging_limit",
+    "switch.ev9_ev_charging",
+    "switch.ev9_climate",
+    "switch.ev9_defrost",
+    "switch.ev9_battery_conditioning",
+    "climate.ev9_climate_control",
+    "lock.ev9_door_lock",
+    "device_tracker.ev9_location",
+    "button.ev9_force_refresh",
+    "button.ev9_start_hazard_lights",
+    "button.ev9_start_horn_and_lights",
+    "button.ev9_start_climate",
+    "button.ev9_stop_climate",
+]
+
+
+def load_local_config(config_dir: Path) -> dict:
+    """Load optional `/config/kia_ev_config.yaml` (never overwritten by sync)."""
+    cfg_path = config_dir / "kia_ev_config.yaml"
+    defaults = {
+        "kia_uvo_prefix": "ev9",
+        "evse_enabled": True,
+        "evse_prefix": "home_cph50",
+        "keep_local_hero": False,
+    }
+    if not cfg_path.exists():
+        return defaults
+    raw = cfg_path.read_text(encoding="utf-8")
+    parsed = {}
+    if yaml is not None:
+        loaded = yaml.safe_load(raw)
+        if isinstance(loaded, dict):
+            parsed = loaded
+    else:
+        for line in raw.splitlines():
+            m = re.match(r"^\s*([a-z_]+)\s*:\s*(.+?)\s*$", line)
+            if m and not line.lstrip().startswith("#"):
+                k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
+                if v.lower() in ("true", "false"):
+                    parsed[k] = v.lower() == "true"
+                else:
+                    parsed[k] = v
+    merged = {**defaults, **{k: v for k, v in parsed.items() if v is not None}}
+    prefix = str(merged.get("kia_uvo_prefix", "ev9")).strip().lower()
+    if not PREFIX_RE.fullmatch(prefix):
+        raise ValueError(f"Invalid kia_uvo_prefix in kia_ev_config.yaml: {prefix!r}")
+    merged["kia_uvo_prefix"] = prefix
+    if not merged.get("evse_enabled", True):
+        merged["evse_prefix"] = "ev9_evse_disabled"
+    else:
+        ep = str(merged.get("evse_prefix", "home_cph50")).strip().lower()
+        merged["evse_prefix"] = ep if ep else "ev9_evse_disabled"
+    return merged
+
+
+def apply_user_config(text: str, cfg: dict) -> str:
+    """Substitute user's Kia UVO vehicle prefix and optional EVSE prefix."""
+    prefix = cfg["kia_uvo_prefix"]
+    if prefix != "ev9":
+        for ent in KIA_UVO_ENTITIES:
+            domain, obj = ent.split(".", 1)
+            new_ent = f"{domain}.{prefix}_{obj[4:]}"
+            text = text.replace(ent, new_ent)
+    evse_prefix = cfg["evse_prefix"]
+    if evse_prefix != "home_cph50":
+        text = text.replace("home_cph50", evse_prefix)
+    return text
+
 
 def http_get(url: str, timeout: int = 25) -> bytes:
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "HA-EV9-Dashboard-Sync/2.0",
+            "User-Agent": "HA-EV9-Dashboard-Sync/3.0",
             "Accept": "application/vnd.github+json" if "api.github.com" in url else "*/*",
         },
     )
@@ -176,7 +278,7 @@ def atomic_write(dest: Path, data: bytes, executable: bool = False) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Sync Kia EV9 HA Dashboard from GitHub.")
+    parser = argparse.ArgumentParser(description="Sync Kia EV HA Dashboard from GitHub.")
     parser.add_argument("--branch", default="main", help="GitHub branch to sync from")
     parser.add_argument("--config-dir", default="/config", help="Home Assistant /config path")
     parser.add_argument("--skip-scripts", action="store_true", help="Do not write packages/ev9_scripts.yaml")
@@ -202,12 +304,16 @@ def main() -> int:
         return 2
 
     try:
+        user_cfg = load_local_config(config_dir)
         sha, commit_msg = resolve_commit_sha(branch)
         manifest = resolve_manifest(sha)
         staged: list[tuple[Path, bytes, bool, str]] = []
 
         for src, rel_dest, kind in manifest:
             if args.skip_scripts and src == "scripts.yaml":
+                continue
+            dest_path = config_dir / rel_dest
+            if kind == "image" and user_cfg.get("keep_local_hero") and dest_path.exists():
                 continue
             raw_url = f"https://raw.githubusercontent.com/{REPO}/{sha}/{src}"
             try:
@@ -216,18 +322,21 @@ def main() -> int:
                 if e.code == 404 and (src.startswith("dashboards/") or src == "ev9_sync.py"):
                     continue
                 raise
-            # Never downgrade manifest-aware ev9_sync.py when hot-swapping to an older branch
+            # Never downgrade manifest/config-aware ev9_sync.py when hot-swapping to an older branch
             if src == "ev9_sync.py" and remote_sync_schema_version(payload) < SYNC_SCHEMA_VERSION:
                 continue
             if kind == "ha_scripts_package":
                 payload = wrap_scripts_for_package(payload)
-            if src.startswith("dashboards/") and src.endswith("-dashboard.yaml"):
-                # Stamp branch@sha so HA YAML-mode Lovelace always sees a changed file & mtime
-                # and re-parses `!include`d modular files immediately on refresh.
+            if kind in ("yaml", "ha_scripts_package"):
                 txt = payload.decode("utf-8").replace("\r\n", "\n")
-                payload = f"# synced: {branch}@{sha[:7]}\n{txt}".encode("utf-8")
+                txt = apply_user_config(txt, user_cfg)
+                if src.startswith("dashboards/") and src.endswith("-dashboard.yaml"):
+                    # Stamp branch@sha so HA YAML-mode Lovelace always sees a changed file & mtime
+                    # and re-parses `!include`d modular files immediately on refresh.
+                    txt = f"# synced: {branch}@{sha[:7]}\n{txt}"
+                payload = txt.encode("utf-8")
             validate_payload(src, payload, kind)
-            staged.append((config_dir / rel_dest, payload, kind == "python", rel_dest))
+            staged.append((dest_path, payload, kind == "python", rel_dest))
 
         updated = []
         unchanged = []
@@ -243,6 +352,8 @@ def main() -> int:
             "sha": sha,
             "short_sha": sha[:7],
             "commit": commit_msg,
+            "vehicle_prefix": user_cfg["kia_uvo_prefix"],
+            "evse_enabled": user_cfg["evse_enabled"],
             "synced_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "updated": updated,
             "unchanged": unchanged,

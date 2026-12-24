@@ -1,0 +1,495 @@
+# EV9 Shared Component: Studio Hero Card (Adaptive Phone / 305px Tablet)
+type: custom:button-card
+entity: sensor.ev9_ev_battery_level
+triggers_update:
+- device_tracker.ev9_location
+- button.ev9_force_refresh
+- sensor.ev9_last_updated_at
+- sensor.ev9_data_last_updated_at
+- sensor.time
+- sensor.ev9_ev_battery_level
+- sensor.ev9_ev_range
+- binary_sensor.ev9_ev_battery_charge
+- binary_sensor.ev9_ev_battery_plug
+- sensor.ev9_ev_charging_power
+- sensor.ev9_ev_battery_charge_remaining_time
+- sensor.ev9_charging_time_left
+- sensor.ev9_ev_time_to_full_charge
+- sensor.ev9_car_battery_level
+- number.ev9_ac_charging_limit
+- number.ev9_dc_charging_limit
+- lock.ev9_door_lock
+- switch.ev9_climate
+- climate.ev9_climate_control
+- binary_sensor.ev9_front_left_door
+- binary_sensor.ev9_front_right_door
+- binary_sensor.ev9_back_left_door
+- binary_sensor.ev9_back_right_door
+- binary_sensor.ev9_hood
+- binary_sensor.ev9_trunk
+- binary_sensor.ev9_sunroof
+- binary_sensor.ev9_tire_pressure_all
+- sensor.ev9_energy_to_limit
+- sensor.ev9_cost_to_limit
+- sensor.ev9_odometer
+- sensor.ev9_ev_state_of_health_battery
+- sensor.ev9_next_service
+- sensor.ev9_dtc_count
+- input_select.ev9_charge_anim_style
+- input_text.ev9_vehicle_name
+- input_text.ev9_hero_image
+- input_number.ev9_port_x
+- input_number.ev9_port_y
+- input_select.ev9_port_side
+- input_boolean.ev9_calibrate_port
+- input_select.ev9_closure_style
+- input_select.ev9_currency
+- input_number.ev9_battery_kwh
+- input_boolean.ev9_session_was_dc
+show_name: false
+show_icon: false
+show_state: false
+tap_action:
+  action: none
+styles:
+  card:
+  - background: 'radial-gradient(ellipse at 50% 0%, #1e4066 0%, #0b1524 54%, #060b13 100%)'
+  - border-radius: 24px
+  - border: 1px solid rgba(255, 255, 255, 0.11)
+  - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 36px rgba(0, 0, 0, 0.65)
+  - padding: 14px 15px 16px 15px
+  - overflow: hidden
+  - box-sizing: border-box
+  - text-align: left
+  grid:
+  - grid-template-areas: '"hdr_l hdr_r hdr_cfg" "car car car" "bar bar bar"'
+  - grid-template-columns: 1fr auto auto
+  - grid-template-rows: auto auto auto
+  - row-gap: 8px
+  - column-gap: 6px
+  - align-items: center
+  - width: 100%
+  custom_fields:
+    hdr_l:
+    - justify-self: start
+    - align-self: center
+    - min-width: 0
+    - max-width: 100%
+    hdr_r:
+    - justify-self: end
+    - align-self: center
+    - overflow: visible
+    hdr_cfg:
+    - justify-self: end
+    - align-self: center
+    - overflow: visible
+    car:
+    - width: 100%
+    - justify-self: stretch
+    bar:
+    - width: 100%
+    - justify-self: stretch
+custom_fields:
+  hdr_l:
+    card:
+      type: custom:button-card
+      entity: device_tracker.ev9_location
+      triggers_update:
+      - device_tracker.ev9_location
+      - input_text.ev9_vehicle_name
+      - input_select.ev9_closure_style
+      - binary_sensor.ev9_front_left_door
+      - binary_sensor.ev9_front_right_door
+      - binary_sensor.ev9_back_left_door
+      - binary_sensor.ev9_back_right_door
+      - binary_sensor.ev9_hood
+      - binary_sensor.ev9_trunk
+      - binary_sensor.ev9_sunroof
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: fire-dom-event
+        haptic: light
+        browser_mod:
+          service: browser_mod.popup
+          data:
+            title: Vehicle Location & Quick Find
+            size: normal
+            dismissable: true
+            content: !include ../popups/location.yaml
+      styles:
+        card:
+        - background: transparent
+        - border: none
+        - box-shadow: none
+        - padding: 2px 0
+        - margin: 0
+        - cursor: pointer
+        - text-align: left
+        grid:
+        - grid-template-areas: '"z"'
+        - grid-template-columns: 1fr
+        custom_fields:
+          z:
+          - display: flex
+          - align-items: center
+      custom_fields:
+        z: |
+          [[[
+            const ok = v => v && !['unknown','unavailable',''].includes(String(v).toLowerCase());
+            const vName = ok(states['input_text.ev9_vehicle_name']?.state) ? states['input_text.ev9_vehicle_name'].state : 'EV9';
+            const le = states['device_tracker.ev9_location'];
+            const raw = (le?.state || '').trim();
+            const low = raw.toLowerCase();
+            const attr = le?.attributes || {};
+            const off = !le || ['unavailable','unknown',''].includes(low);
+            let lbl = off ? 'Offline' : 'Away', col = off ? '#f43f5e' : '#a3b3c6', bg = off ? 'rgba(244,63,94,0.16)' : 'rgba(148,163,184,0.12)', bdr = off ? 'rgba(244,63,94,0.42)' : 'rgba(148,163,184,0.28)';
+            if (!off && !['not_home','away','none'].includes(low)) {
+              lbl = raw.replace(/\b\w/g, c => c.toUpperCase());
+              if (low === 'home') { lbl = 'Home'; col = '#7dd3fc'; bg = 'rgba(56,189,248,0.14)'; bdr = 'rgba(56,189,248,0.34)'; }
+              else if (['work','office'].includes(low)) { col = '#c084fc'; bg = 'rgba(192,132,252,0.14)'; bdr = 'rgba(192,132,252,0.38)'; }
+              else { col = '#fbbf24'; bg = 'rgba(251,191,36,0.14)'; bdr = 'rgba(251,191,36,0.38)'; }
+            } else if (!off) {
+              const city = (attr.city || attr.locality || attr.town || attr.suburb || '').trim();
+              const st = (attr.state || attr.region || attr.state_code || '').trim();
+              if (city && st) lbl = `${city}, ${st}`;
+              else if (city) lbl = city;
+              else if (attr.address) lbl = String(attr.address).split(',')[0].trim();
+            }
+            const on = e => states[e]?.state === 'on';
+            const univ = states['input_select.ev9_closure_style']?.state === 'Universal Pill';
+            const openList = [['binary_sensor.ev9_sunroof','SUNROOF'],['binary_sensor.ev9_front_left_door','FL DOOR'],['binary_sensor.ev9_front_right_door','FR DOOR'],['binary_sensor.ev9_back_left_door','RL DOOR'],['binary_sensor.ev9_back_right_door','RR DOOR'],['binary_sensor.ev9_hood','FRUNK'],['binary_sensor.ev9_trunk','TRUNK']].filter(([e]) => on(e)).map(([,l]) => l);
+            const openBadge = (univ && openList.length) ? `<div style="display:inline-flex;align-items:center;gap:4px;background:rgba(244,63,94,0.18);border:1px solid rgba(244,63,94,0.52);color:#fda4af;font-size:9.5px;font-weight:900;padding:3.5px 8px;border-radius:999px;line-height:1;white-space:nowrap;"><span style="width:5px;height:5px;border-radius:999px;background:#f43f5e;"></span>${openList.length === 1 ? openList[0] + ' OPEN' : openList.length + ' OPEN'}</div>` : '';
+            return `<div style="display:inline-flex;align-items:center;gap:7px;max-width:100%;"><span style="font-size:16px;font-weight:900;letter-spacing:0.06em;color:#fff;line-height:1;white-space:nowrap;">${vName}</span><div style="display:inline-flex;align-items:center;gap:5px;background:${bg};border:1px solid ${bdr};color:${col};font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:999px;background:${col};flex-shrink:0;box-shadow:0 0 6px ${col}aa;"></span><span style="overflow:hidden;text-overflow:ellipsis;">${lbl}</span></div>${openBadge}</div>`;
+          ]]]
+  hdr_r:
+    card:
+      type: custom:button-card
+      entity: button.ev9_force_refresh
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: call-service
+        haptic: medium
+        service: script.ev9_safe_action
+        service_data:
+          target_action: button.press
+          target_entity: button.ev9_force_refresh
+      styles:
+        card:
+        - background: transparent
+        - border: none
+        - box-shadow: none
+        - padding: 2px 0
+        - margin: 0
+        - cursor: pointer
+        - overflow: visible
+        grid:
+        - grid-template-areas: '"r"'
+        - grid-template-columns: 1fr
+        custom_fields:
+          r:
+          - display: flex
+          - align-items: center
+          - justify-content: flex-end
+          - overflow: visible
+      custom_fields:
+        r: |
+          [[[
+            const S = e => states[e]?.state;
+            const pMs = v => { if (!v || ['unavailable','unknown',''].includes(String(v).toLowerCase())) return NaN; const t = new Date(v).getTime(); return isNaN(t) ? NaN : t; };
+            const se = states['sensor.ev9_last_updated_at'], de = states['sensor.ev9_data_last_updated_at'];
+            const sMs = pMs(se?.state) || pMs(de?.state);
+            const uMs = Math.max(pMs(se?.last_updated) || 0, pMs(de?.last_updated) || 0) || NaN;
+            const bMs = pMs(S('button.ev9_force_refresh'));
+            const win = 15000, age = isFinite(bMs) ? (Date.now() - bMs) : Infinity;
+            const done = isFinite(bMs) && ((isFinite(sMs) && sMs >= bMs) || (isFinite(uMs) && uMs > bMs + 500));
+            const syncing = isFinite(bMs) && age > -60000 && age < win && !done;
+            let sAge = '—', sMin = NaN;
+            if (isFinite(sMs)) {
+              sMin = Math.max(0, Math.round((Date.now() - sMs) / 60000));
+              sAge = sMin < 1 ? 'now' : sMin < 60 ? `${sMin}m` : sMin < 1440 ? `${Math.floor(sMin/60)}h` : `${Math.floor(sMin/1440)}d`;
+            }
+            const stale = !isFinite(sMin) || sMin >= 30;
+            const auxRaw = Number(S('sensor.ev9_car_battery_level'));
+            const auxPill = isFinite(auxRaw) && auxRaw > 0 && auxRaw < 65 ? `<span style="font-size:10px;font-weight:900;color:#fbbf24;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);padding:4px 8px;border-radius:999px;line-height:1;font-variant-numeric:tabular-nums;">12V ${Math.round(auxRaw)}%</span>` : '';
+            const syncSvg = (col, anim) => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;${anim || ''}"><path d="M21 12a9 9 0 0 1-15.5 6.36L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.36L21 8"/><path d="M21 3v5h-5"/></svg>`;
+            const idle = `<div style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">${auxPill}<div style="display:inline-flex;align-items:center;gap:5px;background:${stale ? 'rgba(251,191,36,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${stale ? 'rgba(251,191,36,0.42)' : 'rgba(255,255,255,0.11)'};padding:4.5px 10px;border-radius:999px;line-height:1;">${syncSvg(stale ? '#fbbf24' : '#c084fc', '')}<span style="font-size:11px;font-weight:800;color:${stale ? '#fbbf24' : '#cbd5e1'};font-variant-numeric:tabular-nums;">${sAge}</span></div></div>`;
+            if (!syncing) return idle;
+            const rem = Math.max(1, Math.min(15, Math.ceil((win - Math.max(0, age)) / 1000)));
+            const k = String(Math.floor(bMs / 1000)).slice(-6);
+            return `<div style="display:inline-grid;align-items:center;justify-items:end;"><div style="grid-area:1/1;opacity:0;animation:ev9Sh_${k} 0.25s ease ${rem}s forwards;">${idle}</div><div style="grid-area:1/1;display:inline-flex;align-items:center;gap:5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);padding:4.5px 10px;border-radius:999px;line-height:1;opacity:1;animation:ev9Hi_${k} 0.25s ease ${rem}s forwards;pointer-events:none;white-space:nowrap;">${syncSvg('#38bdf8', `animation:ev9Sp_${k} 1s linear ${rem};`)}<span style="font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.04em;">SYNCING…</span></div></div><style>@keyframes ev9Sp_${k}{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes ev9Hi_${k}{to{opacity:0;visibility:hidden}}@keyframes ev9Sh_${k}{to{opacity:1}}</style>`;
+          ]]]
+  # Native HA `button` card + `do_not_eval: true` so hero button-card passes raw live templates to browser_mod.popup!
+  hdr_cfg:
+    do_not_eval: true
+    card:
+      type: button
+      icon: mdi:cog-outline
+      show_name: false
+      show_icon: true
+      tap_action:
+        action: fire-dom-event
+        haptic: light
+        browser_mod:
+          service: browser_mod.popup
+          data:
+            title: Dashboard Configuration
+            size: normal
+            dismissable: true
+            content: !include ../popups/configuration.yaml
+      card_mod:
+        style: |
+          :host {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 24px !important;
+            height: 24px !important;
+          }
+          ha-card {
+            box-sizing: border-box !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            border: 1px solid rgba(255, 255, 255, 0.11) !important;
+            border-radius: 999px !important;
+            width: 24px !important;
+            height: 24px !important;
+            min-width: 24px !important;
+            min-height: 24px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: none !important;
+            --paper-item-icon-color: #cbd5e1;
+            --state-icon-color: #cbd5e1;
+          }
+          ha-state-icon {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 14px !important;
+            height: 14px !important;
+            line-height: 1 !important;
+            --mdc-icon-size: 14px !important;
+            color: #cbd5e1 !important;
+          }
+  car:
+    card:
+      type: custom:button-card
+      entity: sensor.ev9_ev_battery_level
+      triggers_update:
+      - input_select.ev9_charge_anim_style
+      - input_text.ev9_hero_image
+      - input_number.ev9_port_x
+      - input_number.ev9_port_y
+      - input_select.ev9_port_side
+      - input_boolean.ev9_calibrate_port
+      - input_select.ev9_closure_style
+      - input_boolean.ev9_session_was_dc
+      - binary_sensor.ev9_ev_battery_charge
+      - binary_sensor.ev9_ev_battery_plug
+      - sensor.ev9_ev_charging_power
+      - switch.ev9_climate
+      - climate.ev9_climate_control
+      - binary_sensor.ev9_front_left_door
+      - binary_sensor.ev9_front_right_door
+      - binary_sensor.ev9_back_left_door
+      - binary_sensor.ev9_back_right_door
+      - binary_sensor.ev9_hood
+      - binary_sensor.ev9_trunk
+      - binary_sensor.ev9_sunroof
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: fire-dom-event
+        haptic: light
+        browser_mod:
+          service: browser_mod.popup
+          data:
+            title: Vehicle Diagnostics & Health
+            size: normal
+            dismissable: true
+            content: !include ../popups/diagnostics.yaml
+      styles:
+        card:
+        - background: transparent
+        - border: none
+        - box-shadow: none
+        - padding: 0
+        - margin: 0
+        - overflow: visible
+        - cursor: pointer
+        - text-align: left
+        grid:
+        - grid-template-areas: '"c"'
+        - grid-template-columns: 1fr
+        - width: 100%
+        custom_fields:
+          c:
+          - width: 100%
+          - justify-self: stretch
+      custom_fields:
+        c: |
+          [[[
+            const S = e => states[e]?.state, num = e => Number(S(e)), on = e => S(e) === 'on';
+            const ok = v => v && !['unknown','unavailable',''].includes(String(v).toLowerCase());
+            const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
+            const climOn = on('switch.ev9_climate'), cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
+            const isF = (hass.config.unit_system.temperature || '°F') === '°F';
+            const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
+            const isDc = chg && (on('input_boolean.ev9_session_was_dc') || (isFinite(kw) && kw > 25)), chgCol = isDc ? '#38bdf8' : '#22c55e', tCol = thermal === 'warming' ? '#ff7b29' : '#38bdf8';
+            const useUnivPill = S('input_select.ev9_closure_style') === 'Universal Pill';
+            const pins = [];
+            if (on('binary_sensor.ev9_sunroof')) pins.push({ ax: 46, ay: 25, px: 40, py: 11, dir: 'up', label: 'SUNROOF', col: '#fbbf24' });
+            if (on('binary_sensor.ev9_back_left_door')) pins.push({ ax: 53, ay: 25, px: 58, py: 11, dir: 'up', label: 'RL DOOR', col: '#f43f5e' });
+            if (on('binary_sensor.ev9_front_left_door')) pins.push({ ax: 61, ay: 29, px: 75, py: 18, dir: 'up', label: 'FL DOOR', col: '#f43f5e' });
+            if (on('binary_sensor.ev9_hood')) pins.push({ ax: 77, ay: 45, px: 90, py: 38, dir: 'up', label: 'FRUNK', col: '#f43f5e' });
+            if (on('binary_sensor.ev9_front_right_door')) pins.push({ ax: 42, ay: 74, px: 44, py: 89, dir: 'down', label: 'FR DOOR', col: '#f43f5e' });
+            if (on('binary_sensor.ev9_back_right_door')) pins.push({ ax: 35, ay: 72, px: 24, py: 86, dir: 'down', label: 'RR DOOR', col: '#f43f5e' });
+            if (on('binary_sensor.ev9_trunk')) pins.push({ ax: 28.5, ay: 42, px: 15, py: 31, dir: 'up', label: 'TRUNK', col: '#f43f5e' });
+            const showPins = pins.length && !useUnivPill;
+            const hMargin = `${showPins && pins.some(p => p.dir === 'up') ? '8px' : '-8px'} 0 ${showPins && pins.some(p => p.dir === 'down') ? '8px' : '-2px'} 0`;
+            const sCol = pins.length ? '#f43f5e' : chg ? chgCol : climOn ? tCol : '#38bdf8';
+            const aura = pins.length ? 'rgba(244,63,94,0.40)' : chg ? (isDc ? 'rgba(56,189,248,0.48)' : 'rgba(34,197,94,0.45)') : climOn ? (thermal === 'warming' ? 'rgba(255,123,41,0.44)' : 'rgba(56,189,248,0.42)') : 'rgba(56,189,248,0.30)';
+            const pinsHtml = showPins ? `<div style="position:absolute;inset:0;pointer-events:none;z-index:3;"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">${pins.map(p => `<line x1="${p.ax}" y1="${p.ay}" x2="${p.px}" y2="${p.py}" stroke="${p.col}" stroke-width="0.6" opacity="0.9"/><circle cx="${p.ax}" cy="${p.ay}" r="1.2" fill="${p.col}"/>`).join('')}</svg>${pins.map(p => `<div class="pin-pulse" style="position:absolute;left:${p.px}%;top:${p.py}%;transform:${p.dir === 'down' ? 'translate(-50%,0%)' : 'translate(-50%,-100%)'};"><div style="background:rgba(10,15,24,0.94);border:1px solid ${p.col};color:#fff;font-size:9.5px;font-weight:900;padding:2.5px 7px;border-radius:999px;line-height:1;white-space:nowrap;">${p.label}</div></div>`).join('')}</div>` : '';
+            const heroImg = ok(S('input_text.ev9_hero_image')) ? S('input_text.ev9_hero_image') : '/local/ev9/hero.png';
+            const pxRaw = num('input_number.ev9_port_x'), pyRaw = num('input_number.ev9_port_y');
+            const pxN = (isFinite(pxRaw) && pxRaw > 5) ? pxRaw : 27.6;
+            const pyN = (isFinite(pyRaw) && pyRaw > 10) ? pyRaw : 46.0;
+            const isR = (S('input_select.ev9_port_side') || 'Left').toLowerCase() === 'right';
+            const cal = on('input_boolean.ev9_calibrate_port');
+            const W = 731, H = 324, px = (pxN / 100) * W, py = (pyN / 100) * H;
+            const bDx = isR ? 12 : -12;
+            const cabCol = chg ? chgCol : '#38bdf8', cabSoft = isDc ? '#7dd3fc' : chg ? '#86efac' : '#7dd3fc';
+            const rawSt = S('input_select.ev9_charge_anim_style');
+            const animSt = (rawSt === 'Tether' || rawSt === 'Wallbox' || rawSt === 'Beacon') ? rawSt : 'Wallbox';
+            const portSvg = `<circle cx="${px}" cy="${py}" r="22" fill="url(#ev9cPH)"/>${chg ? `<circle cx="${px}" cy="${py}" r="24" fill="none" stroke="${cabCol}" stroke-width="1.6" class="ev9-rp1"/><circle cx="${px}" cy="${py}" r="24" fill="none" stroke="${cabSoft}" stroke-width="1.4" class="ev9-rp2"/>` : ''}<circle cx="${px}" cy="${py}" r="6.5" fill="#09111d" stroke="${cabCol}" stroke-width="2" filter="url(#ev9cG)"/><circle cx="${px}" cy="${py}" r="2.8" fill="${cabSoft}" class="${chg ? 'ev9-pc' : ''}"/>`;
+            const cometPath = (d) => `<path d="${d}" fill="none" stroke="#1e293b" stroke-width="7.2" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#0b1220" stroke-width="5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.1" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${cabCol}" stroke-width="1.9" stroke-opacity="${chg ? 0.34 : 0.26}" stroke-linecap="round"/>${chg ? `<path d="${d}" fill="none" stroke="${cabCol}" stroke-width="3.5" stroke-linecap="round" filter="url(#ev9cG)" class="ev9-cm1"/><path d="${d}" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.88" stroke-linecap="round" class="ev9-cm1"/><path d="${d}" fill="none" stroke="${cabSoft}" stroke-width="2.5" stroke-linecap="round" filter="url(#ev9cG)" class="ev9-cm2"/>` : ''}`;
+            const wbX = isR ? W - 74 : 74, wbOut = isR ? wbX - 12 : wbX + 12;
+            const wbD = isR
+              ? `M ${wbOut} 196 C ${wbOut - 18} 256, ${Math.min(W - 110, px + 52)} ${Math.max(py + 76, 232)}, ${px + 20} ${py + 32} C ${px + 12} ${py + 16}, ${px + 6} ${py + 6}, ${px} ${py}`
+              : `M ${wbOut} 196 C ${wbOut + 18} 256, ${Math.max(110, px - 52)} ${Math.max(py + 76, 232)}, ${px - 20} ${py + 32} C ${px - 12} ${py + 16}, ${px - 6} ${py + 6}, ${px} ${py}`;
+            const teD = isR
+              ? `M ${W + 8} 242 C ${W - 64} 256, ${Math.min(W - 90, px + 72)} 240, ${px + 30} ${py + 34} C ${px + 18} ${py + 18}, ${px + 9} ${py + 6}, ${px} ${py}`
+              : `M -8 242 C 64 256, ${Math.max(90, px - 72)} 240, ${px - 30} ${py + 34} C ${px - 18} ${py + 18}, ${px - 9} ${py + 6}, ${px} ${py}`;
+            const bodySvg = animSt === 'Wallbox'
+              ? `<ellipse cx="${wbX}" cy="176" rx="44" ry="62" fill="${cabCol}" opacity="${chg ? 0.14 : 0.06}" filter="url(#ev9cSG)"/><rect x="${wbX - 28}" y="274" width="56" height="5.5" rx="2.75" fill="#475569"/><rect x="${wbX - 7}" y="196" width="14" height="79" rx="3" fill="#1e293b" stroke="rgba(255,255,255,0.12)" stroke-width="1"/><rect x="${wbX - 25}" y="114" width="50" height="86" rx="14" fill="url(#ev9cWB)" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/><rect x="${wbX - 19}" y="121" width="38" height="44" rx="10" fill="#070c14" stroke="rgba(255,255,255,0.08)" stroke-width="1"/><circle cx="${wbX}" cy="143" r="11" fill="none" stroke="${cabCol}" stroke-width="2.6" opacity="${chg ? 0.95 : 0.55}" filter="url(#ev9cG)"/><circle cx="${wbX}" cy="143" r="4" fill="${cabSoft}" class="${chg ? 'ev9-pc' : ''}"/><rect x="${wbX - 10}" y="176" width="20" height="3.2" rx="1.6" fill="rgba(255,255,255,0.22)"/><path d="${wbD}" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="10" stroke-linecap="round" filter="url(#ev9cSG)"/>${cometPath(wbD)}<path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke="#334155" stroke-width="7.5" stroke-linecap="round"/>`
+              : animSt === 'Tether'
+              ? `<g mask="url(#${isR ? 'ev9cMR' : 'ev9cM'})">${cometPath(teD)}</g><path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke="#334155" stroke-width="8" stroke-linecap="round"/>`
+              : `<ellipse cx="365" cy="274" rx="220" ry="16" fill="${cabCol}" opacity="${chg ? 0.20 : 0.08}" filter="url(#ev9cSG)"/>`;
+            const calSvg = cal ? `<g><line x1="${px}" y1="0" x2="${px}" y2="${H}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.85"/><line x1="0" y1="${py}" x2="${W}" y2="${py}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.85"/><circle cx="${px}" cy="${py}" r="18" fill="none" stroke="#fbbf24" stroke-width="2"/><rect x="${Math.min(W - 118, Math.max(8, px + 22))}" y="${Math.max(10, py - 24)}" width="110" height="22" rx="11" fill="rgba(10,15,24,0.92)" stroke="#fbbf24" stroke-width="1.2"/><text x="${Math.min(W - 63, Math.max(63, px + 77))}" y="${Math.max(25, py - 9)}" fill="#fde047" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace">${pxN.toFixed(1)}%, ${pyN.toFixed(1)}%</text></g>` : '';
+            const cable = (chg || plug || cal) ? `<svg viewBox="0 0 731 324" class="${isDc ? 'ev9-dc' : ''}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;"><defs><filter id="ev9cG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ev9cSG" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="ev9cWB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#273449"/><stop offset="55%" stop-color="#111a28"/><stop offset="100%" stop-color="#070c14"/></linearGradient><radialGradient id="ev9cPH" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${cabCol}" stop-opacity="${chg ? 0.85 : 0.4}"/><stop offset="55%" stop-color="${cabCol}" stop-opacity="${chg ? 0.28 : 0.1}"/><stop offset="100%" stop-color="${cabCol}" stop-opacity="0"/></radialGradient><linearGradient id="ev9cML" gradientUnits="userSpaceOnUse" x1="-8" y1="0" x2="68" y2="0"><stop offset="0%" stop-color="#000"/><stop offset="100%" stop-color="#fff"/></linearGradient><linearGradient id="ev9cMLR" gradientUnits="userSpaceOnUse" x1="663" y1="0" x2="739" y2="0"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#000"/></linearGradient><mask id="ev9cM"><rect x="-30" y="0" width="790" height="340" fill="url(#ev9cML)"/></mask><mask id="ev9cMR"><rect x="-30" y="0" width="790" height="340" fill="url(#ev9cMLR)"/></mask></defs>${(chg || plug) ? bodySvg + portSvg : ''}${calSvg}</svg>` : '';
+            const thFx = climOn ? `<div style="position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,${thermal === 'warming' ? 'rgba(255,123,41,0.28)' : 'rgba(56,189,248,0.26)'} 0%,transparent 70%);animation:hBr 2.4s ease-in-out infinite alternate;"></div>` : '';
+            return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,${sCol},transparent);opacity:0.65;z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:370px;margin:${hMargin};"><img src="${heroImg}" style="width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(0 20px 26px rgba(0,0,0,0.92)) ${climOn ? `drop-shadow(0 0 14px ${tCol}66)` : ''};"/>${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
+          ]]]
+  bar:
+    card:
+      type: custom:button-card
+      entity: sensor.ev9_ev_battery_level
+      triggers_update:
+      - sensor.ev9_ev_battery_level
+      - sensor.ev9_ev_range
+      - binary_sensor.ev9_ev_battery_charge
+      - binary_sensor.ev9_ev_battery_plug
+      - sensor.ev9_ev_charging_power
+      - input_boolean.ev9_session_was_dc
+      - number.ev9_ac_charging_limit
+      - number.ev9_dc_charging_limit
+      - input_number.ev9_battery_kwh
+      - input_select.ev9_currency
+      - sensor.ev9_energy_to_limit
+      - sensor.ev9_cost_to_limit
+      - lock.ev9_door_lock
+      - switch.ev9_climate
+      - climate.ev9_climate_control
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: fire-dom-event
+        haptic: light
+        browser_mod:
+          service: browser_mod.popup
+          data:
+            title: Energy & Charging Studio
+            size: normal
+            dismissable: true
+            content: !include ../popups/charging_studio.yaml
+      styles:
+        card:
+        - background: transparent
+        - border: none
+        - box-shadow: none
+        - padding: 2px 2px 0
+        - margin: 0
+        - overflow: visible
+        - cursor: pointer
+        - text-align: left
+        grid:
+        - grid-template-areas: '"c"'
+        - grid-template-columns: 1fr
+        - width: 100%
+        custom_fields:
+          c:
+          - width: 100%
+          - justify-self: stretch
+          - overflow: visible
+      custom_fields:
+        c: |
+          [[[
+            const S = e => states[e]?.state, num = e => Number(S(e)), on = e => S(e) === 'on';
+            const dUnit = hass.config.unit_system.length || 'mi';
+            const rawCur = S('input_select.ev9_currency');
+            const cur = (rawCur && !['unknown','unavailable'].includes(rawCur)) ? rawCur : '$';
+            const packKwh = (isFinite(num('input_number.ev9_battery_kwh')) && num('input_number.ev9_battery_kwh') > 40) ? num('input_number.ev9_battery_kwh') : 99.8;
+            const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
+            const okS = isFinite(socR) && socR >= 0, okR = isFinite(rngR) && rngR >= 0;
+            const soc = okS ? Math.min(100, Math.max(0, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
+            const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
+            const locked = S('lock.ev9_door_lock') === 'locked', climOn = on('switch.ev9_climate');
+            const cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
+            const unit = hass.config.unit_system.temperature || '°F', isF = unit === '°F';
+            const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
+            const isDc = chg && (on('input_boolean.ev9_session_was_dc') || (isFinite(kw) && kw > 25)), chgCol = isDc ? '#38bdf8' : '#22c55e', tCol = thermal === 'warming' ? '#ff7b29' : '#38bdf8';
+            const acR = num('number.ev9_ac_charging_limit'), dcR = num('number.ev9_dc_charging_limit');
+            const acLim = Math.min(100, Math.max(50, isFinite(acR) ? Math.round(acR) : 80));
+            const dcLim = Math.min(100, Math.max(50, isFinite(dcR) ? Math.round(dcR) : 100));
+            const lim = isDc ? dcLim : acLim;
+            const rawM = Number(states['sensor.ev9_ev_battery_charge_remaining_time']?.state ?? states['sensor.ev9_charging_time_left']?.state ?? states['sensor.ev9_ev_time_to_full_charge']?.state ?? states['sensor.ev9_ev_battery_level']?.attributes?.time_to_full_charge ?? NaN);
+            let mins = (isFinite(rawM) && rawM > 0) ? Math.round(rawM) : (chg && okS && isFinite(kw) && kw > 0.5 && lim > soc ? Math.round(((packKwh * ((lim - soc) / 100)) / (isDc ? 0.92 : 0.88) / kw) * 60) : NaN);
+            let eta = '';
+            if (chg && isFinite(mins) && mins > 0) {
+              const h = Math.floor(mins / 60), m = mins % 60;
+              const rt = new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+              eta = ` · ${h > 0 ? h + 'h ' + m + 'm' : m + 'm'} to ${lim}% (${rt})`;
+            }
+            const socCol = !okS ? '#a3b3c6' : soc <= 20 ? '#ef4444' : soc <= 40 ? '#f59e0b' : soc <= 70 ? '#38bdf8' : '#22c55e';
+            const alerts = [['binary_sensor.ev9_sunroof','Sunroof'],['binary_sensor.ev9_front_left_door','FL Door'],['binary_sensor.ev9_front_right_door','FR Door'],['binary_sensor.ev9_back_left_door','RL Door'],['binary_sensor.ev9_back_right_door','RR Door'],['binary_sensor.ev9_hood','Frunk'],['binary_sensor.ev9_trunk','Trunk']].filter(([e]) => on(e)).map(([,l]) => l);
+            const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
+            let hL = `To ${acLim}% AC cap · Tap for caps`, hR = '', hC = '#94a3b8';
+            if (!okS) { hL = 'Telemetry offline · Tap Sync above'; hC = '#fb7185'; }
+            else if (alerts.length) { hL = `Perimeter alert · ${alerts.join(', ')} open`; hC = '#fb7185'; }
+            else if (chg) { hL = `${isDc ? 'DC Fast' : 'Charging'}${isFinite(kw) && kw > 0 ? ' · ' + kw.toFixed(1) + ' kW' : ''}${eta}`; hC = chgCol; }
+            else if (climOn) { hL = `${thermal === 'warming' ? 'Warming cabin' : 'Cooling cabin'}${isFinite(cT) && cT > 0 ? ' to ' + Math.round(cT) + unit : ''}`; hC = tCol; }
+            else if (!locked && states['lock.ev9_door_lock'] && !['unavailable','unknown'].includes(S('lock.ev9_door_lock'))) { hL = 'Doors unlocked · Tap Lock or Car'; hC = '#fbbf24'; }
+            else if (isFinite(eL) && eL > 0) { hL = `${plug ? 'Plugged in · ' : ''}To ${acLim}% AC cap`; hR = `+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}`; }
+            const fill = okS ? soc : 0, same = acLim === dcLim;
+            const marks = same
+              ? `<div style="position:absolute;left:calc(${acLim}% - 2px);top:-4px;bottom:-4px;width:4px;border-radius:3px;background:linear-gradient(180deg,#22c55e 50%,#38bdf8 50%);box-shadow:0 0 8px rgba(56,189,248,0.85);"></div>`
+              : `<div style="position:absolute;left:calc(${acLim}% - 1.5px);top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,0.95);"></div><div style="position:absolute;left:calc(${dcLim}% - 1.5px);top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#38bdf8;box-shadow:0 0 8px rgba(56,189,248,0.95);"></div>`;
+            return `<div style="width:100%;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;width:100%;"><div style="display:inline-flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums;"><div style="display:inline-flex;align-items:baseline;gap:4px;"><span style="font-size:40px;font-weight:900;letter-spacing:-0.035em;color:#fff;line-height:0.92;">${okR ? rng : '—'}</span><span style="font-size:13px;font-weight:700;color:#94a3b8;">${dUnit}</span></div><span style="width:1px;height:20px;background:rgba(255,255,255,0.14);align-self:center;"></span><div style="display:inline-flex;align-items:baseline;gap:1px;"><span style="font-size:22px;font-weight:900;color:${socCol};line-height:1;">${okS ? soc : '—'}</span><span style="font-size:12px;font-weight:800;color:${socCol};line-height:1;">%</span></div></div><div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;font-variant-numeric:tabular-nums;"><span style="display:inline-flex;align-items:center;font-size:9px;font-weight:800;color:#86efac;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.38);padding:3.5px 8px;border-radius:999px;line-height:1;">AC ${acLim}%</span><span style="display:inline-flex;align-items:center;font-size:9px;font-weight:800;color:#7dd3fc;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.38);padding:3.5px 8px;border-radius:999px;line-height:1;">DC ${dcLim}%</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div><div style="position:relative;width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,0.08);margin-top:11px;overflow:visible;"><div style="position:absolute;left:0;top:0;bottom:0;width:${dcLim}%;border-radius:999px;background:rgba(56,189,248,0.14);"></div><div style="position:absolute;left:0;top:0;bottom:0;width:${acLim}%;border-radius:999px;background:rgba(34,197,94,0.20);"></div><div class="${chg ? 'tr-p' : ''}" style="position:absolute;left:0;top:0;bottom:0;width:${fill}%;border-radius:999px;background:linear-gradient(90deg,${socCol}cc,${socCol});box-shadow:0 0 12px ${socCol}88;"></div>${marks}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;width:100%;"><span style="color:${hC};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${hL}</span>${hR ? `<span style="color:#cbd5e1;white-space:nowrap;flex-shrink:0;">${hR}</span>` : ''}</div></div><style>.tr-p{animation:tG 1.3s ease-in-out infinite alternate}@keyframes tG{from{opacity:.78}to{opacity:1}}</style>`;
+          ]]]
+extra_styles: |
+  @media (min-width: 840px) {
+    ha-card {
+      height: 305px !important;
+      padding: 13px 15px 14px 15px !important;
+    }
+    #container {
+      grid-template-rows: auto 1fr auto !important;
+      row-gap: 6px !important;
+    }
+  }

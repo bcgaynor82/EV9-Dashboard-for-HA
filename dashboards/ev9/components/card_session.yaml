@@ -1,0 +1,81 @@
+# EV9 Shared Component: Live/Last Charge Session Bento Card (Adaptive Phone 158px / Tablet 148px)
+type: custom:button-card
+entity: sensor.ev9_ev_battery_level
+triggers_update:
+- sensor.ev9_efficiency
+- sensor.ev9_session_kwh
+- sensor.ev9_session_cost
+- sensor.ev9_session_range_added
+- sensor.ev9_energy_to_limit
+- sensor.ev9_cost_to_limit
+- binary_sensor.ev9_ev_battery_charge
+- number.ev9_ac_charging_limit
+- input_text.ev9_last_session_source
+- input_number.ev9_electricity_rate
+- input_select.ev9_currency
+- sensor.home_cph50_charging_status
+- sensor.home_cph50_power_output
+- sensor.home_cph50_energy_output
+- sensor.home_cph50_charge_cost
+show_name: false
+show_icon: false
+tap_action:
+  action: fire-dom-event
+  haptic: light
+  browser_mod:
+    service: browser_mod.popup
+    data:
+      title: Energy & Charging Analytics
+      size: normal
+      dismissable: true
+      content: !include ../popups/session_analytics.yaml
+styles:
+  card:
+  - background: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; return c ? 'linear-gradient(155deg, rgba(34, 197, 94, 0.20) 0%, rgba(10, 20, 18, 0.94) 100%)' : 'rgba(15, 24, 38, 0.82)'; ]]]"
+  - border-radius: 22px
+  - border: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on'; return c ? '1px solid rgba(34, 197, 94, 0.48)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+  - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+  - padding: 14px
+  - height: 158px
+  - box-sizing: border-box
+  - cursor: pointer
+  - text-align: left
+  grid:
+  - grid-template-areas: '"c"'
+  - grid-template-columns: 1fr
+  - width: 100%
+  - height: 100%
+  custom_fields:
+    c:
+    - width: 100%
+    - height: 100%
+    - justify-self: stretch
+    - align-self: stretch
+    - text-align: left
+custom_fields:
+  c: |
+    [[[
+      const n = e => Number(states[e]?.state);
+      const dUnit = hass.config.unit_system.length || 'mi';
+      const rawCur = states['input_select.ev9_currency']?.state;
+      const cur = (rawCur && !['unknown','unavailable'].includes(rawCur)) ? rawCur : '$';
+      const cphSt = (states['sensor.home_cph50_charging_status']?.state || '').toLowerCase();
+      const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' || (states['device_tracker.ev9_location']?.state === 'home' && (cphSt === 'charging' || cphSt === 'in_use'));
+      const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
+      const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) + ' kWh' : '—', cV = isFinite(cost) ? cur + cost.toFixed(2) : '—';
+      const sub = isFinite(kwh) ? `<span style="color:#4ade80;font-weight:700;">${kV}</span>${isFinite(gain) ? ' · <span style="color:#c084fc;font-weight:700;">+' + Math.round(gain) + ' ' + dUnit + '</span>' : ''}` : 'No recent session';
+      return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div class="ev9-bt" style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${chg ? '#22c55e' : 'rgba(56,189,248,0.14)'};border:1px solid ${chg ? 'rgba(34,197,94,0.65)' : 'rgba(56,189,248,0.32)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${chg ? '0 0 14px rgba(34,197,94,0.48)' : 'none'};"><ha-icon icon="mdi:chart-timeline-variant" style="--mdc-icon-size:19px;width:19px;height:19px;color:${chg ? '#070b11' : '#38bdf8'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${chg ? '#4ade80' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.42)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${chg ? 'LIVE' : 'DONE'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">${chg ? 'Live Session' : 'Last Charge'}</div><div style="font-size:10.5px;font-weight:600;color:#94a3b8;margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div><div style="height:38px;border-radius:999px;background:rgba(7,12,20,0.62);border:1px solid rgba(255,255,255,0.08);box-sizing:border-box;display:grid;grid-template-columns:1.14fr 1px 0.86fr;align-items:center;padding:0 10px;width:100%;font-variant-numeric:tabular-nums;"><div style="display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#38bdf8;">${eV}</span>${eV === '—' ? '' : '<span style="font-size:8.5px;font-weight:700;color:#94a3b8;">' + dUnit + '/kWh</span>'}</div><div style="width:1px;height:16px;background:rgba(255,255,255,0.10);"></div><div style="display:flex;align-items:baseline;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden;"><span style="font-size:11.5px;font-weight:800;color:#fbbf24;">${cV}</span></div></div></div>`;
+    ]]]
+extra_styles: |
+  @media (min-width: 840px) {
+    ha-card {
+      height: 148px !important;
+      padding: 12px 13px !important;
+    }
+    #container {
+      row-gap: 8px !important;
+    }
+    .ev9-bt {
+      gap: 7px !important;
+    }
+  }

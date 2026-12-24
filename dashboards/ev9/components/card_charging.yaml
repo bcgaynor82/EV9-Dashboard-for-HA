@@ -1,0 +1,209 @@
+# EV9 Shared Component: Charging Bento Card (Adaptive Phone 162px / Tablet 148px)
+type: custom:button-card
+entity: switch.ev9_ev_charging
+triggers_update:
+- switch.ev9_ev_charging
+- binary_sensor.ev9_ev_battery_charge
+- binary_sensor.ev9_ev_battery_plug
+- sensor.ev9_ev_charging_power
+- number.ev9_ac_charging_limit
+- number.ev9_dc_charging_limit
+- sensor.ev9_energy_to_limit
+- sensor.ev9_cost_to_limit
+- sensor.ev9_ev_battery_charge_remaining_time
+- sensor.ev9_charging_time_left
+- sensor.ev9_ev_time_to_full_charge
+show_name: false
+show_icon: false
+show_state: false
+tap_action:
+  action: none
+styles:
+  card:
+  - background: "[[[ if (entity?.state !== 'on') return 'rgba(15, 24, 38, 0.82)'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (isFinite(kw) && kw > 25) ? 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.94) 100%)' : 'linear-gradient(155deg, rgba(34, 197, 94, 0.22) 0%, rgba(10, 20, 18, 0.94) 100%)'; ]]]"
+  - border: "[[[ if (entity?.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (isFinite(kw) && kw > 25) ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid rgba(34, 197, 94, 0.52)'; ]]]"
+  - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+  - border-radius: 22px
+  - padding: 14px
+  - height: 162px
+  - box-sizing: border-box
+  - overflow: hidden
+  - text-align: left
+  grid:
+  - grid-template-areas: '"top" "step"'
+  - grid-template-columns: 1fr
+  - grid-template-rows: 1fr auto
+  - row-gap: 12px
+  - width: 100%
+  - height: 100%
+  custom_fields:
+    top:
+    - width: 100%
+    - justify-self: stretch
+    step:
+    - width: 100%
+    - justify-self: stretch
+custom_fields:
+  top:
+    card:
+      type: custom:button-card
+      extra_styles: |
+        @media (min-width: 840px) {
+          .ev9-bt { gap: 7px !important; }
+        }
+      entity: switch.ev9_ev_charging
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: call-service
+        haptic: medium
+        service: script.ev9_safe_action
+        service_data:
+          target_action: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+          target_entity: switch.ev9_ev_charging
+        confirmation:
+          text: "[[[ return states['switch.ev9_ev_charging']?.state === 'on' ? 'Stop active EV9 charging session?' : 'Start EV9 charging?'; ]]]"
+      styles:
+        card:
+        - background: transparent
+        - border: none
+        - box-shadow: none
+        - padding: 0
+        - margin: 0
+        - cursor: pointer
+        - text-align: left
+        - overflow: visible
+        grid:
+        - grid-template-areas: '"c"'
+        - grid-template-columns: 1fr
+        - width: 100%
+        custom_fields:
+          c:
+          - width: 100%
+          - justify-self: stretch
+          - text-align: left
+          - overflow: visible
+      custom_fields:
+        c: |
+          [[[
+            const on = states['switch.ev9_ev_charging']?.state === 'on', plug = states['binary_sensor.ev9_ev_battery_plug']?.state === 'on';
+            const kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = on && isFinite(kw) && kw > 25;
+            const acc = dc ? '#38bdf8' : '#22c55e', eL = Number(states['sensor.ev9_energy_to_limit']?.state);
+            const rawM = Number(states['sensor.ev9_ev_battery_charge_remaining_time']?.state ?? states['sensor.ev9_charging_time_left']?.state ?? states['sensor.ev9_ev_time_to_full_charge']?.state ?? NaN);
+            const eta = isFinite(rawM) && rawM > 0 ? (Math.floor(rawM / 60) > 0 ? `${Math.floor(rawM / 60)}h ${Math.round(rawM % 60)}m` : `${Math.round(rawM)}m`) + ' left' : '';
+            const bTxt = on ? (dc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE'), bCol = on ? acc : (plug ? '#38bdf8' : '#94a3b8');
+            const sub = on ? (isFinite(kw) && kw > 0 ? `${kw.toFixed(1)} kW${eta ? ' · ' + eta : ' active'}` : (eta || 'Charging active')) : (plug ? (isFinite(eL) && eL > 0 ? `Ready · +${eL.toFixed(1)} kWh` : 'Ready · Tap to charge') : (isFinite(eL) && eL > 0 ? `Unplugged · +${eL.toFixed(1)} kWh` : 'Unplugged'));
+            return `<div class="ev9-bt" style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="mdi:ev-station" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${bCol};background:${on ? acc + '22' : plug ? 'rgba(56,189,248,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : plug ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${bTxt}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Charging</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
+          ]]]
+  step:
+    card:
+      type: custom:button-card
+      entity: number.ev9_ac_charging_limit
+      show_name: false
+      show_icon: false
+      show_state: false
+      tap_action:
+        action: none
+      styles:
+        card:
+        - background: rgba(7, 12, 20, 0.62)
+        - border: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '1px solid rgba(56, 189, 248, 0.30)' : '1px solid rgba(34, 197, 94, 0.24)'; ]]]"
+        - border-radius: 999px
+        - padding: 3px
+        - box-shadow: none
+        grid:
+        - grid-template-areas: '"m v p"'
+        - grid-template-columns: 34px 1fr 34px
+        - column-gap: 4px
+        - align-items: center
+        - width: 100%
+      custom_fields:
+        m:
+          card:
+            type: custom:button-card
+            entity: number.ev9_ac_charging_limit
+            icon: mdi:minus
+            show_name: false
+            tap_action:
+              action: call-service
+              haptic: light
+              service: script.ev9_safe_action
+              service_data:
+                target_action: number.set_value
+                target_entity: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
+                action_data:
+                  value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) - 10)); ]]]"
+            styles: &ev9_s1
+              card:
+              - background: rgba(255, 255, 255, 0.08)
+              - border: none
+              - box-shadow: none
+              - border-radius: 999px
+              - width: 34px
+              - height: 32px
+              - padding: 0
+              - cursor: pointer
+              icon:
+              - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#7dd3fc' : '#86efac'; ]]]"
+              - width: 17px
+        v:
+          card:
+            type: custom:button-card
+            entity: number.ev9_ac_charging_limit
+            show_icon: false
+            show_name: false
+            show_label: true
+            tap_action:
+              action: fire-dom-event
+              haptic: light
+              browser_mod:
+                service: browser_mod.popup
+                data:
+                  title: Charge Caps (AC & DC)
+                  size: normal
+                  dismissable: true
+                  content: !include ../popups/charge_caps.yaml
+            label: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25, v = Number(states[dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit']?.state); return `${dc ? 'DC ' : 'AC '}${isFinite(v) ? Math.round(v) + '%' : '—'}`; ]]]"
+            styles:
+              card:
+              - background: transparent
+              - border: none
+              - box-shadow: none
+              - height: 32px
+              - padding: 0
+              - cursor: pointer
+              label:
+              - font-size: 12px
+              - font-weight: 900
+              - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#38bdf8' : '#4ade80'; ]]]"
+              - letter-spacing: 0.02em
+              - font-variant-numeric: tabular-nums
+        p:
+          card:
+            type: custom:button-card
+            entity: number.ev9_ac_charging_limit
+            icon: mdi:plus
+            show_name: false
+            tap_action:
+              action: call-service
+              haptic: light
+              service: script.ev9_safe_action
+              service_data:
+                target_action: number.set_value
+                target_entity: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'; ]]]"
+                action_data:
+                  value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) + 10)); ]]]"
+            styles: *ev9_s1
+extra_styles: |
+  @media (min-width: 840px) {
+    ha-card {
+      height: 148px !important;
+      padding: 12px 13px !important;
+    }
+    #container {
+      row-gap: 8px !important;
+    }
+    .ev9-bt {
+      gap: 7px !important;
+    }
+  }

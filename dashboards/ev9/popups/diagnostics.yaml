@@ -1,0 +1,218 @@
+# EV9 Popup: Vehicle Diagnostics, Range Projections, Vitals & Perimeter (Telemetry Only)
+type: vertical-stack
+cards:
+- type: grid
+  columns: 2
+  square: false
+  cards:
+  - type: custom:button-card
+    entity: lock.ev9_door_lock
+    name: Lock Doors
+    icon: mdi:lock
+    show_name: true
+    show_icon: true
+    show_state: false
+    tap_action:
+      action: call-service
+      haptic: medium
+      service: script.ev9_safe_action
+      service_data:
+        target_action: lock.lock
+        target_entity: lock.ev9_door_lock
+    styles:
+      card:
+      - background: linear-gradient(155deg, rgba(16, 185, 129, 0.16) 0%, rgba(10, 15, 23, 0.96) 100%)
+      - border: 1px solid rgba(255, 255, 255, 0.10)
+      - border-radius: 999px
+      - height: 42px
+      - padding: 0 14px
+      - box-shadow: none
+      - cursor: pointer
+      grid:
+      - grid-template-areas: '"i n"'
+      - grid-template-columns: min-content min-content
+      - justify-content: center
+      - align-items: center
+      - column-gap: 7px
+      img_cell:
+      - width: 17px
+      - height: 17px
+      icon:
+      - width: 17px
+      - height: 17px
+      - color: "#a3b3c6"
+      name:
+      - font-size: 12px
+      - font-weight: 800
+      - color: "#ffffff"
+      - white-space: nowrap
+    state:
+    - value: locked
+      styles:
+        card:
+        - border: 1.5px solid rgba(52, 211, 153, 0.80)
+        icon:
+        - color: "#34d399"
+  - type: custom:button-card
+    entity: lock.ev9_door_lock
+    name: Unlock Doors
+    icon: mdi:lock-open-variant
+    show_name: true
+    show_icon: true
+    show_state: false
+    tap_action:
+      action: call-service
+      haptic: medium
+      service: script.ev9_safe_action
+      service_data:
+        target_action: lock.unlock
+        target_entity: lock.ev9_door_lock
+      confirmation:
+        text: Unlock all vehicle doors?
+    styles:
+      card:
+      - background: linear-gradient(155deg, rgba(245, 158, 11, 0.16) 0%, rgba(12, 14, 19, 0.96) 100%)
+      - border: 1px solid rgba(255, 255, 255, 0.10)
+      - border-radius: 999px
+      - height: 42px
+      - padding: 0 14px
+      - box-shadow: none
+      - cursor: pointer
+      grid:
+      - grid-template-areas: '"i n"'
+      - grid-template-columns: min-content min-content
+      - justify-content: center
+      - align-items: center
+      - column-gap: 7px
+      img_cell:
+      - width: 17px
+      - height: 17px
+      icon:
+      - width: 17px
+      - height: 17px
+      - color: "#a3b3c6"
+      name:
+      - font-size: 12px
+      - font-weight: 800
+      - color: "#ffffff"
+      - white-space: nowrap
+    state:
+    - value: unlocked
+      styles:
+        card:
+        - border: 1.5px solid rgba(251, 191, 36, 0.85)
+        icon:
+        - color: "#fbbf24"
+- type: custom:button-card
+  entity: sensor.ev9_ev_battery_level
+  show_name: false
+  show_icon: false
+  tap_action:
+    action: none
+  styles: &ev9_s1
+    card:
+    - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
+    - border: 1px solid rgba(255, 255, 255, 0.09)
+    - border-radius: 18px
+    - padding: 14px 16px
+    - text-align: left
+    grid:
+    - grid-template-areas: '"c"'
+    - grid-template-columns: 1fr
+    - width: 100%
+    custom_fields:
+      c:
+      - width: 100%
+      - justify-self: stretch
+  custom_fields:
+    c: |
+      [[[
+        const num = e => Number(states[e]?.state);
+        const dUnit = hass.config.unit_system.length || 'mi';
+        const rawCur = states['input_select.ev9_currency']?.state;
+        const cur = (rawCur && !['unknown','unavailable'].includes(rawCur)) ? rawCur : '$';
+        const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
+        const okS = isFinite(socR) && socR > 0, okR = isFinite(rngR) && rngR >= 0;
+        const soc = okS ? Math.min(100, Math.max(1, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
+        const dc = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' && (states['input_boolean.ev9_session_was_dc']?.state === 'on' || (isFinite(num('sensor.ev9_ev_charging_power')) && num('sensor.ev9_ev_charging_power') > 25));
+        const lR = num(dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
+        const lim = Math.min(100, Math.max(10, isFinite(lR) ? Math.round(lR) : 80));
+        const fullMi = (okS && okR) ? Math.max(rng, Math.round(rng * (100 / soc))) : NaN;
+        const capMi = isFinite(fullMi) ? Math.round(fullMi * (lim / 100)) : NaN;
+        const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
+        const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>Needed to ${lim}% Cap</span><span style="color:#e2e8f0;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
+        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">RANGE &amp; LIMIT PROJECTIONS</span><span style="font-size:9.5px;font-weight:800;color:#22c55e;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.4);padding:3px 9px;border-radius:999px;line-height:1;">CAP ${lim}%</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-variant-numeric:tabular-nums;"><div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:13px;padding:10px;text-align:center;"><div style="font-size:9px;font-weight:800;color:#94a3b8;">TARGET (${lim}%)</div><div style="font-size:19px;font-weight:900;color:#22c55e;margin-top:3px;">${isFinite(capMi) ? capMi : '—'} <span style="font-size:11px;font-weight:600;color:#94a3b8;">${dUnit}</span></div></div><div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:13px;padding:10px;text-align:center;"><div style="font-size:9px;font-weight:800;color:#94a3b8;">FULL CAPACITY</div><div style="font-size:19px;font-weight:900;color:#fff;margin-top:3px;">${isFinite(fullMi) ? fullMi : '—'} <span style="font-size:11px;font-weight:600;color:#94a3b8;">${dUnit}</span></div></div></div>${ftr}</div>`;
+      ]]]
+  triggers_update:
+  - sensor.ev9_ev_battery_level
+  - sensor.ev9_ev_range
+  - binary_sensor.ev9_ev_battery_charge
+  - sensor.ev9_ev_charging_power
+  - input_boolean.ev9_session_was_dc
+  - number.ev9_ac_charging_limit
+  - number.ev9_dc_charging_limit
+  - sensor.ev9_energy_to_limit
+  - sensor.ev9_cost_to_limit
+  - input_select.ev9_currency
+- type: custom:button-card
+  entity: sensor.ev9_ev_battery_level
+  show_name: false
+  show_icon: false
+  tap_action:
+    action: none
+  styles: *ev9_s1
+  custom_fields:
+    c: |
+      [[[
+        const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state);
+        const dUnit = hass.config.unit_system.length || 'mi';
+        const ago = s => { const d = new Date(s); if (isNaN(d)) return '—'; const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); return m < 1 ? 'Just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m/60) + 'h ago' : Math.floor(m/1440) + 'd ago'; };
+        const tile = (cap, val, sub, acc, warn, pill) => { const c = warn ? '#f43f5e' : acc; const sh = pill ? `<div style="display:inline-flex;font-size:8.5px;font-weight:800;color:${c};background:${c}22;border:1px solid ${c}55;padding:2.5px 7px;border-radius:999px;line-height:1;margin-top:5px;">${sub.toUpperCase()}</div>` : `<div style="font-size:9px;font-weight:600;color:#94a3b8;margin-top:3px;">${sub}</div>`; return `<div style="background:rgba(255,255,255,0.03);border:1px solid ${warn ? 'rgba(244,63,94,0.45)' : 'rgba(255,255,255,0.07)'};border-radius:13px;padding:9px 6px;text-align:center;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:14.5px;font-weight:900;color:${c};margin-top:3px;font-variant-numeric:tabular-nums;">${val}</div>${sh}</div>`; };
+        const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
+        const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' ' + dUnit : '—';
+        const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level')), aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
+        const hasSoh = ok('sensor.ev9_ev_state_of_health_battery') && isFinite(n('sensor.ev9_ev_state_of_health_battery'));
+        const plg = S('binary_sensor.ev9_ev_battery_plug')?.state === 'on';
+        const t3 = hasSoh ? tile('PACK SOH', Math.round(n('sensor.ev9_ev_state_of_health_battery')) + '%', 'Battery Health', '#38bdf8', false, false) : tile('CHARGE PORT', plg ? 'Plugged' : 'Unplugged', plg ? 'Connected' : 'Idle', plg ? '#38bdf8' : '#94a3b8', false, true);
+        const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' ' + dUnit : S('sensor.ev9_next_service').state) : '—';
+        const sync = ok('sensor.ev9_last_updated_at') ? ago(S('sensor.ev9_last_updated_at').state) : 'Offline';
+        const warn = (dtcOk && dtc > 0) || (auxOk && aux < 65);
+        const bdg = `<span style="font-size:9.5px;font-weight:800;color:${warn ? '#fbbf24' : '#22c55e'};background:${warn ? 'rgba(251,191,36,0.16)' : 'rgba(34,197,94,0.14)'};border:1px solid ${warn ? 'rgba(251,191,36,0.45)' : 'rgba(34,197,94,0.4)'};padding:3px 9px;border-radius:999px;line-height:1;">${warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
+        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">VEHICLE VITALS</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">${tile('ODOMETER', odo, 'Cumulative', '#fff', false, false)}${tile('12V AUX', auxOk ? aux + '%' : '—', !auxOk ? 'Offline' : aux < 65 ? 'Check' : 'Nominal', !auxOk ? '#94a3b8' : aux < 65 ? '#fbbf24' : '#22c55e', auxOk && aux < 55, true)}${t3}${tile('SERVICE', svc, 'Upcoming', '#fff', false, false)}${tile('DTC CODES', dtcOk ? String(dtc) : '—', !dtcOk ? 'N/A' : dtc > 0 ? 'Fault' : 'Clear', !dtcOk ? '#94a3b8' : dtc > 0 ? '#f43f5e' : '#22c55e', dtcOk && dtc > 0, true)}${tile('SYNC', sync, 'Telemetry', '#c084fc', false, false)}</div></div>`;
+      ]]]
+  triggers_update:
+  - sensor.ev9_odometer
+  - sensor.ev9_car_battery_level
+  - sensor.ev9_ev_state_of_health_battery
+  - sensor.ev9_next_service
+  - sensor.ev9_dtc_count
+  - sensor.ev9_last_updated_at
+  - binary_sensor.ev9_ev_battery_plug
+- type: custom:button-card
+  entity: lock.ev9_door_lock
+  show_name: false
+  show_icon: false
+  tap_action:
+    action: none
+  styles: *ev9_s1
+  custom_fields:
+    c: |
+      [[[
+        const has = e => states[e] && !['unavailable','unknown',''].includes(String(states[e].state).toLowerCase());
+        const on = e => states[e]?.state === 'on';
+        const defs = [['Front Left','binary_sensor.ev9_front_left_door','mdi:car-door'],['Front Right','binary_sensor.ev9_front_right_door','mdi:car-door'],['Rear Left','binary_sensor.ev9_back_left_door','mdi:car-door'],['Rear Right','binary_sensor.ev9_back_right_door','mdi:car-door'],['Frunk Hood','binary_sensor.ev9_hood','mdi:car'],['Trunk','binary_sensor.ev9_trunk','mdi:car'],['Sunroof','binary_sensor.ev9_sunroof','mdi:window-closed-variant'],['TPMS (4)','binary_sensor.ev9_tire_pressure_all','mdi:tire']];
+        const items = defs.filter(([,e]) => has(e)).map(([l,e,ic]) => [l, on(e), ic]);
+        const cnt = items.filter(i => i[1]).length;
+        const bdg = `<span style="font-size:9.5px;font-weight:800;color:${cnt ? '#f43f5e' : '#22c55e'};background:${cnt ? 'rgba(244,63,94,0.16)' : 'rgba(34,197,94,0.14)'};border:1px solid ${cnt ? 'rgba(244,63,94,0.45)' : 'rgba(34,197,94,0.4)'};padding:3px 9px;border-radius:999px;line-height:1;">${cnt ? cnt + ' ALERT' : 'ALL SECURED'}</span>`;
+        const cell = ([l, a, ic]) => { const c = a ? (ic === 'mdi:tire' ? '#fbbf24' : '#f43f5e') : '#22c55e'; return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(255,255,255,0.03);border:1px solid ${a ? c + '66' : 'rgba(255,255,255,0.07)'};border-radius:11px;padding:8px 10px;min-width:0;"><div style="display:flex;align-items:center;gap:7px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:15px;width:15px;height:15px;color:${a ? c : '#94a3b8'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:9px;font-weight:900;color:${c};flex-shrink:0;">${a ? (ic === 'mdi:tire' ? 'LOW' : 'OPEN') : 'OK'}</span></div>`; };
+        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">PERIMETER &amp; TPMS</span>${bdg}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">${items.map(cell).join('')}</div></div>`;
+      ]]]
+  triggers_update:
+  - binary_sensor.ev9_front_left_door
+  - binary_sensor.ev9_front_right_door
+  - binary_sensor.ev9_back_left_door
+  - binary_sensor.ev9_back_right_door
+  - binary_sensor.ev9_hood
+  - binary_sensor.ev9_trunk
+  - binary_sensor.ev9_sunroof
+  - binary_sensor.ev9_tire_pressure_all

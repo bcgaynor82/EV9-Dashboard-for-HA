@@ -1,0 +1,40 @@
+# =============================================================================
+# Optional Personalization Config for Any Kia EV (`kia_uvo` HACS Integration)
+# =============================================================================
+# WHO NEEDS THIS FILE?
+# - Kia EV9 owners whose entities already start with `sensor.ev9_...` and who
+#   do NOT use a ChargePoint Home Flex charger can skip this file or simply set
+#   `evse_enabled: false` below.
+# - Owners of ANY other Kia EV (EV6, Niro EV, EV3, EV5, etc.) — or anyone whose
+#   EV9 entities use a different prefix (like `ev9_gt_line`) — should copy this
+#   file to `/config/kia_ev_config.yaml` on their Home Assistant server before
+#   running `ev9_sync.py`.
+#
+# This file is NEVER overwritten by GitHub syncs — `ev9_sync.py` automatically
+# re-applies your settings every time you pull future dashboard updates!
+#
+# TIP: Visual settings (Vehicle Name, Hero Photo path, Charge Port X/Y/Side,
+# Crosshair Calibration, Animation Style, Closure Alert Style, Currency, Pack
+# kWh, and AC/DC rates) are configured live inside Home Assistant via the
+# top-right gear icon (`⚙`) -> Dashboard Configuration.
+
+# 1. Entity prefix created by the Kia Uvo / Hyundai Bluelink (`kia_uvo`) integration.
+#    To find yours: Home Assistant -> Developer Tools -> States -> search `ev_battery_level`.
+#    If you see `sensor.ev6_ev_battery_level`, set this to `"ev6"`.
+#    If you see `sensor.ev9_gt_line_ev_battery_level`, set this to `"ev9_gt_line"`.
+kia_uvo_prefix: "ev9"
+
+# 2. Optional ChargePoint Home Flex (`ha-chargepoint`) smart home charger.
+#    - No ChargePoint charger? Leave `evse_enabled: false`. The dashboard will
+#      automatically calculate charging kWh & cost from your Kia's battery telemetry.
+#    - Have ChargePoint in HA? Set `evse_enabled: true` and set `evse_prefix` to the
+#      prefix before `_energy_output` (e.g. if your sensor is
+#      `sensor.home_cph50_energy_output`, set `evse_prefix: "home_cph50"`).
+evse_enabled: false
+evse_prefix: ""
+
+# 3. Protect your custom vehicle image during GitHub syncs.
+#    Set `true` if you replaced `/config/www/ev9/hero.png` directly with your own
+#    car photo. (Or save your photo under a new filename like `/config/www/my_car.png`
+#    and point Hero Image Path to `/local/my_car.png` in the `⚙` Configuration popup.)
+keep_local_hero: false

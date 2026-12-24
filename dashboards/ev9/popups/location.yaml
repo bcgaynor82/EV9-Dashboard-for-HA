@@ -1,0 +1,104 @@
+# EV9 Popup: Location & Quick Find
+type: vertical-stack
+cards:
+- type: map
+  dark_mode: true
+  default_zoom: 16
+  aspect_ratio: '4:3'
+  entities:
+  - entity: device_tracker.ev9_location
+  card_mod:
+    style: 'ha-card { border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); overflow: hidden; }'
+- type: custom:button-card
+  entity: device_tracker.ev9_location
+  show_name: false
+  show_icon: false
+  tap_action:
+    action: none
+  styles:
+    card:
+    - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
+    - border: 1px solid rgba(255, 255, 255, 0.10)
+    - border-radius: 18px
+    - padding: 13px 15px
+    - text-align: left
+    grid:
+    - grid-template-areas: '"c"'
+    - grid-template-columns: 1fr
+    - width: 100%
+    custom_fields:
+      c:
+      - width: 100%
+      - justify-self: stretch
+  custom_fields:
+    c: |
+      [[[
+        const loc = states['device_tracker.ev9_location'];
+        const raw = (loc?.state || '').trim();
+        const attr = loc?.attributes || {};
+        const off = !loc || ['unavailable','unknown',''].includes(raw.toLowerCase());
+        const zone = off ? 'Location Offline' : (raw.toLowerCase() === 'home' ? 'Parked at Home' : raw.toLowerCase() === 'not_home' ? 'Away' : raw.replace(/\b\w/g, c => c.toUpperCase()));
+        const addr = attr.address ? String(attr.address) : (attr.city && attr.state ? `${attr.city}, ${attr.state}` : (isFinite(Number(attr.latitude)) ? `${Number(attr.latitude).toFixed(4)}, ${Number(attr.longitude).toFixed(4)}` : 'GPS telemetry active'));
+        const lk = states['lock.ev9_door_lock']?.state === 'locked';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;"><div style="min-width:0;"><div style="font-size:13.5px;font-weight:800;color:#fff;">${zone}</div><div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${addr}</div></div><span style="font-size:9.5px;font-weight:800;color:${lk ? '#22c55e' : '#fbbf24'};background:${lk ? 'rgba(34,197,94,0.14)' : 'rgba(251,191,36,0.16)'};border:1px solid ${lk ? 'rgba(34,197,94,0.38)' : 'rgba(251,191,36,0.45)'};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${lk ? 'SECURED' : 'UNLOCKED'}</span></div>`;
+      ]]]
+  triggers_update:
+  - device_tracker.ev9_location
+  - lock.ev9_door_lock
+- type: grid
+  columns: 2
+  square: false
+  cards:
+  - type: custom:button-card
+    entity: button.ev9_start_hazard_lights
+    show_name: false
+    show_icon: false
+    tap_action:
+      action: call-service
+      haptic: light
+      service: script.ev9_safe_action
+      service_data:
+        target_action: button.press
+        target_entity: button.ev9_start_hazard_lights
+    styles: &ev9_s1
+      card:
+      - background: rgba(15, 24, 38, 0.88)
+      - border: 1px solid rgba(255, 255, 255, 0.10)
+      - border-radius: 999px
+      - height: 44px
+      - padding: 0 14px
+      - cursor: pointer
+      grid:
+      - grid-template-areas: '"c"'
+      - grid-template-columns: 1fr
+      - width: 100%
+      - height: 100%
+      custom_fields:
+        c:
+        - width: 100%
+        - height: 100%
+        - display: flex
+        - align-items: center
+        - justify-content: center
+    custom_fields:
+      c: '[[[ return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:#38bdf8;display:flex;flex-shrink:0;"></ha-icon><span style="font-size:12.5px;font-weight:800;color:#fff;line-height:1;">Flash Lights</span></div>`; ]]]
+
+        '
+  - type: custom:button-card
+    entity: button.ev9_start_horn_and_lights
+    show_name: false
+    show_icon: false
+    tap_action:
+      action: call-service
+      haptic: heavy
+      service: script.ev9_safe_action
+      service_data:
+        target_action: button.press
+        target_entity: button.ev9_start_horn_and_lights
+      confirmation:
+        text: Sound EV9 horn and flash lights?
+    styles: *ev9_s1
+    custom_fields:
+      c: '[[[ return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:#fbbf24;display:flex;flex-shrink:0;"></ha-icon><span style="font-size:12.5px;font-weight:800;color:#fff;line-height:1;">Horn &amp; Lights</span></div>`; ]]]
+
+        '
