@@ -3,13 +3,13 @@
 Kia EV Dashboard GitHub Sync for Home Assistant (Docker / HAOS / Core).
 
 Supports:
-- Modular manifest-driven branches (`sync_manifest.json`, e.g. 3.0-unified)
-- Legacy monolithic branches (`main` v2.5.1, `Reimagined-2.5.1`, `Original-v1.14.3`)
+- Modular manifest-driven branches (`sync_manifest.json`, `main` v3.0+)
+- Legacy monolithic branches (`Reimagined-2.5.1`, `Original-v1.14.3`)
 - Optional per-user `/config/kia_ev_config.yaml` templating for any Kia EV
   using `kia_uvo` (EV9, EV6, EV3, EV5, Niro EV, etc.) and optional home EVSE.
 
 Usage:
-  python3 /config/ev9_sync.py --branch 3.0-unified --config-dir /config
+  python3 /config/ev9_sync.py --branch main --config-dir /config
 """
 
 import argparse

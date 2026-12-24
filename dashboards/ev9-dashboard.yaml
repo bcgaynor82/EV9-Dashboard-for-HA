@@ -1,4 +1,4 @@
-# Home Assistant YAML-mode dashboard — Kia EV9 Unified Adaptive Cockpit (v3.0-unified)
+# Home Assistant YAML-mode dashboard — Kia EV9 Unified Adaptive Cockpit (v3.0.0)
 # Auto-switches cleanly between Phone/Portrait (< 840px) and Landscape Tablet/Desktop (>= 840px)
 # using Home Assistant Core `visibility: screen` conditions and shared modular `!include` components.
 title: Kia EV9

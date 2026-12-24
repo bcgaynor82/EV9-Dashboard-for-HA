@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "description": "Kia EV9 Unified Adaptive Dashboard (v3.0-unified) modular sync manifest",
+  "description": "Kia EV Unified Adaptive Dashboard (v3.0.0) modular sync manifest",
   "files": [
     ["ev9_package.yaml", "packages/ev9.yaml", "yaml"],
     ["scripts.yaml", "packages/ev9_scripts.yaml", "ha_scripts_package"],
