@@ -8,6 +8,19 @@ Built as a **single adaptive dashboard** (`v3.0`), it automatically adjusts betw
 - **Supported Screens**: Single adaptive dashboard — Phone (`< 840px`) & Tablet / Desktop (`≥ 840px`)
 - **Global Ready**: Automatically uses your Home Assistant distance units (`mi` or `km`), temperature units (`°F` or `°C`), and selectable currency (`$`, `€`, `£`, `C$`, `A$`)
 
+<p align="center">
+  <img src="docs/images/phone-cockpit.webp" width="31%" alt="Kia EV9 Unified Cockpit — Live AC Charging" />
+  &nbsp;
+  <img src="docs/images/session-analytics.webp" width="31%" alt="Energy & Charging Analytics with 6-Hour Curves" />
+  &nbsp;
+  <img src="docs/images/config-studio.webp" width="31%" alt="Dashboard Configuration — Live Hero & Port Calibration" />
+</p>
+<p align="center">
+  <img src="docs/images/config-charger.webp" width="31%" alt="1-Tap Vehicle & Home Charger Auto-Detect Setup" />
+  &nbsp;
+  <img src="docs/images/diagnostics.webp" width="31%" alt="Vehicle Diagnostics, Vitals & Perimeter Health" />
+</p>
+
 ---
 
 ## ✨ What You Get
