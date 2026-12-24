@@ -610,6 +610,7 @@ cards:
         hdr:
           - width: 100%
           - justify-self: stretch
+          - overflow: visible
         det:
           - width: 100%
           - justify-self: stretch
@@ -634,7 +635,8 @@ cards:
               - background: transparent
               - border: none
               - box-shadow: none
-              - padding: 0
+              - padding: 2px 0
+              - overflow: visible
             grid:
               - grid-template-areas: '"n l"'
               - grid-template-columns: 1fr auto
@@ -657,7 +659,9 @@ cards:
               - background: rgba(255, 255, 255, 0.06)
               - border: 1px solid rgba(255, 255, 255, 0.10)
               - border-radius: 999px
-              - padding: 3px 8px
+              - padding: 4px 9px
+              - box-sizing: border-box
+              - white-space: nowrap
               - justify-self: end
               - line-height: '1'
           state:
@@ -762,24 +766,6 @@ cards:
       - condition: state
         entity: input_boolean.ev9_evse_enabled
         state: "on"
-    card:
-      type: entities
-      show_header_toggle: false
-      entities:
-        - entity: input_select.ev9_evse_preset
-          name: Charger Brand
-        - entity: input_text.ev9_evse_name
-          name: Display Name (Live)
-        - entity: input_text.ev9_evse_badge
-          name: Short Badge (Live)
-      card_mod:
-        style: *cfg_entities_mod
-
-  - type: conditional
-    conditions:
-      - condition: state
-        entity: input_boolean.ev9_evse_enabled
-        state: "on"
       - condition: state
         entity: input_select.ev9_evse_preset
         state_not: Custom
@@ -787,8 +773,14 @@ cards:
       type: entities
       show_header_toggle: false
       entities:
+        - entity: input_select.ev9_evse_preset
+          name: Charger Brand
         - entity: input_text.ev9_evse_prefix
           name: Charger Entity Prefix
+        - entity: input_text.ev9_evse_name
+          name: Display Name (Live)
+        - entity: input_text.ev9_evse_badge
+          name: Short Badge (Live)
       card_mod:
         style: *cfg_entities_mod
 
@@ -804,6 +796,12 @@ cards:
       type: entities
       show_header_toggle: false
       entities:
+        - entity: input_select.ev9_evse_preset
+          name: Charger Brand
+        - entity: input_text.ev9_evse_name
+          name: Display Name (Live)
+        - entity: input_text.ev9_evse_badge
+          name: Short Badge (Live)
         - entity: input_text.ev9_evse_power_entity
           name: Power Sensor (W or kW)
         - entity: input_text.ev9_evse_energy_entity
@@ -843,6 +841,7 @@ cards:
         hdr:
           - width: 100%
           - justify-self: stretch
+          - overflow: visible
         pick:
           - width: 100%
           - justify-self: stretch
@@ -863,8 +862,9 @@ cards:
               - background: transparent
               - border: none
               - box-shadow: none
-              - padding: '0'
+              - padding: 2px 0
               - margin: '0'
+              - overflow: visible
             grid:
               - grid-template-areas: '"lbl ref"'
               - grid-template-columns: 1fr auto
