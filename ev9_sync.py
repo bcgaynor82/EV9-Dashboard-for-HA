@@ -28,10 +28,11 @@ try:
 except ImportError:
     yaml = None
 
-SYNC_SCHEMA_VERSION = 4
+SYNC_SCHEMA_VERSION = 5
 REPO = "bcgaynor82/EV9-Dashboard-for-HA"
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
 PREFIX_RE = re.compile(r"^[a-z0-9_]{1,40}$")
+ENTITY_RE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 JPEG_MAGIC = b"\xff\xd8\xff"
 
@@ -47,6 +48,101 @@ LEGACY_MANIFEST = [
     ("hero.png", "www/ev9/hero.png", "image"),
     ("ev9_sync.py", "ev9_sync.py", "python"),
 ]
+
+# Built-in Home EVSE brand presets (`{p}` expands to `evse.prefix`).
+# Every sensor is optional; missing cost/status/range sensors gracefully fall back
+# to vehicle telemetry & `ev9_electricity_rate`.
+EVSE_PRESETS: dict[str, dict[str, str]] = {
+    "chargepoint": {
+        "name": "ChargePoint Home",
+        "badge": "EVSE",
+        "status_entity": "sensor.{p}_charging_status",
+        "power_entity": "sensor.{p}_power_output",
+        "energy_entity": "sensor.{p}_energy_output",
+        "cost_entity": "sensor.{p}_charge_cost",
+        "range_entity": "sensor.{p}_miles_added",
+    },
+    "wallbox": {
+        "name": "Wallbox",
+        "badge": "WALLBOX",
+        "status_entity": "sensor.{p}_status_description",
+        "power_entity": "sensor.{p}_charging_power",
+        "energy_entity": "sensor.{p}_added_energy",
+        "cost_entity": "",
+        "range_entity": "sensor.{p}_added_range",
+    },
+    "ocpp": {
+        "name": "OCPP Charger",
+        "badge": "OCPP",
+        "status_entity": "sensor.{p}_status_connector",
+        "power_entity": "sensor.{p}_power_active_import",
+        "energy_entity": "sensor.{p}_energy_session",
+        "cost_entity": "",
+        "range_entity": "",
+    },
+    "openevse": {
+        "name": "OpenEVSE",
+        "badge": "EVSE",
+        "status_entity": "sensor.{p}_status",
+        "power_entity": "sensor.{p}_power",
+        "energy_entity": "sensor.{p}_energy_session",
+        "cost_entity": "",
+        "range_entity": "",
+    },
+    "tesla": {
+        "name": "Wall Connector",
+        "badge": "TWC",
+        "status_entity": "binary_sensor.{p}_charging",
+        "power_entity": "sensor.{p}_power",
+        "energy_entity": "sensor.{p}_session_energy",
+        "cost_entity": "",
+        "range_entity": "",
+    },
+    "emporia": {
+        "name": "Emporia EV",
+        "badge": "EVSE",
+        "status_entity": "",
+        "power_entity": "sensor.{p}_power",
+        "energy_entity": "sensor.{p}_energy",
+        "cost_entity": "",
+        "range_entity": "",
+    },
+    "easee": {
+        "name": "Easee Charger",
+        "badge": "EVSE",
+        "status_entity": "sensor.{p}_status",
+        "power_entity": "sensor.{p}_power",
+        "energy_entity": "sensor.{p}_session_energy",
+        "cost_entity": "",
+        "range_entity": "",
+    },
+    "zaptec": {
+        "name": "Zaptec Charger",
+        "badge": "EVSE",
+        "status_entity": "sensor.{p}_charger_mode",
+        "power_entity": "sensor.{p}_charge_power",
+        "energy_entity": "sensor.{p}_energy_meter",
+        "cost_entity": "",
+        "range_entity": "",
+    },
+    "custom": {
+        "name": "Home Charger",
+        "badge": "EVSE",
+        "status_entity": "",
+        "power_entity": "",
+        "energy_entity": "",
+        "cost_entity": "",
+        "range_entity": "",
+    },
+}
+
+EVSE_SLOTS = (
+    ("status_entity", "sensor.ev9_evse_status", "sensor.ev9_evse_unused_status"),
+    ("power_entity", "sensor.ev9_evse_power", "sensor.ev9_evse_unused_power"),
+    ("energy_entity", "sensor.ev9_evse_energy", "sensor.ev9_evse_unused_energy"),
+    ("cost_entity", "sensor.ev9_evse_cost", "sensor.ev9_evse_unused_cost"),
+    ("range_entity", "sensor.ev9_evse_range", "sensor.ev9_evse_unused_range"),
+)
 
 # Exact `kia_uvo` entity IDs parameterized when `kia_uvo_prefix` != "ev9"
 KIA_UVO_ENTITIES = [
@@ -88,6 +184,7 @@ KIA_UVO_ENTITIES = [
     "switch.ev9_climate",
     "switch.ev9_defrost",
     "switch.ev9_battery_conditioning",
+    "switch.ev9_ev_battery_precondition",
     "climate.ev9_climate_control",
     "lock.ev9_door_lock",
     "device_tracker.ev9_location",
@@ -99,56 +196,138 @@ KIA_UVO_ENTITIES = [
 ]
 
 
+def _sanitize_label(val: str, fallback: str, max_len: int = 24) -> str:
+    clean = re.sub(r"[\r\n\t<>\"'`\\]", "", str(val or "")).strip()
+    return clean[:max_len] if clean else fallback
+
+
+def _parse_simple_yaml(raw: str) -> dict:
+    """Minimal fallback parser when PyYAML is unavailable (supports 1-level nested dicts)."""
+    root: dict = {}
+    cur_section: str | None = None
+    for line in raw.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        no_cmt = re.sub(r"\s+#.*$", "", line)
+        indent = len(line) - len(line.lstrip(" "))
+        m = re.match(r"^\s*([a-z0-9_]+)\s*:\s*(.*?)\s*$", no_cmt)
+        if not m:
+            continue
+        k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
+        if indent == 0:
+            if v == "":
+                root[k] = {}
+                cur_section = k
+            else:
+                cur_section = None
+                root[k] = (v.lower() == "true") if v.lower() in ("true", "false") else v
+        elif cur_section and isinstance(root.get(cur_section), dict):
+            root[cur_section][k] = (v.lower() == "true") if v.lower() in ("true", "false") else v
+    return root
+
+
 def load_local_config(config_dir: Path) -> dict:
     """Load optional `/config/kia_ev_config.yaml` (never overwritten by sync)."""
     cfg_path = config_dir / "kia_ev_config.yaml"
-    defaults = {
-        "kia_uvo_prefix": "ev9",
-        "evse_enabled": False,
-        "evse_prefix": "home_cph50",
-        "keep_local_hero": False,
-    }
-    if not cfg_path.exists():
-        return {**defaults, "evse_prefix": "ev9_evse_disabled"}
-    raw = cfg_path.read_text(encoding="utf-8")
-    parsed = {}
-    if yaml is not None:
-        loaded = yaml.safe_load(raw)
-        if isinstance(loaded, dict):
-            parsed = loaded
-    else:
-        for line in raw.splitlines():
-            m = re.match(r"^\s*([a-z_]+)\s*:\s*(.+?)\s*$", line)
-            if m and not line.lstrip().startswith("#"):
-                k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
-                if v.lower() in ("true", "false"):
-                    parsed[k] = v.lower() == "true"
-                else:
-                    parsed[k] = v
-    merged = {**defaults, **{k: v for k, v in parsed.items() if v is not None}}
-    prefix = str(merged.get("kia_uvo_prefix", "ev9")).strip().lower()
+    parsed: dict = {}
+    if cfg_path.exists():
+        raw = cfg_path.read_text(encoding="utf-8")
+        if yaml is not None:
+            loaded = yaml.safe_load(raw)
+            if isinstance(loaded, dict):
+                parsed = loaded
+        else:
+            parsed = _parse_simple_yaml(raw)
+
+    prefix = str(parsed.get("kia_uvo_prefix", "ev9") or "ev9").strip().lower()
     if not PREFIX_RE.fullmatch(prefix):
         raise ValueError(f"Invalid kia_uvo_prefix in kia_ev_config.yaml: {prefix!r}")
-    merged["kia_uvo_prefix"] = prefix
-    if not merged.get("evse_enabled", False):
-        merged["evse_prefix"] = "ev9_evse_disabled"
+
+    keep_local_hero = bool(parsed.get("keep_local_hero", False))
+
+    # Support both modern nested `evse:` block and legacy flat `evse_enabled` / `evse_prefix` keys
+    evse_raw = parsed.get("evse") if isinstance(parsed.get("evse"), dict) else {}
+    if evse_raw:
+        evse_enabled = bool(evse_raw.get("enabled", False))
+        preset_key = str(evse_raw.get("preset", "custom") or "custom").strip().lower()
+        evse_prefix = str(evse_raw.get("prefix", "") or "").strip().lower()
     else:
-        ep = str(merged.get("evse_prefix", "home_cph50")).strip().lower()
-        merged["evse_prefix"] = ep if ep else "ev9_evse_disabled"
-    return merged
+        evse_enabled = bool(parsed.get("evse_enabled", False))
+        evse_prefix = str(parsed.get("evse_prefix", "") or "").strip().lower()
+        preset_key = str(parsed.get("evse_preset", "chargepoint" if evse_prefix else "custom") or "custom").strip().lower()
+
+    if preset_key not in EVSE_PRESETS:
+        raise ValueError(f"Unknown evse.preset {preset_key!r}; expected one of: {', '.join(sorted(EVSE_PRESETS))}")
+    preset = EVSE_PRESETS[preset_key]
+
+    evse_name = _sanitize_label(evse_raw.get("name") or parsed.get("evse_name") or preset["name"], preset["name"], 28)
+    evse_badge = _sanitize_label(evse_raw.get("badge") or parsed.get("evse_badge") or preset["badge"], preset["badge"], 12).upper()
+
+    evse_entities: dict[str, str] = {}
+    for slot, _placeholder, unused_id in EVSE_SLOTS:
+        if not evse_enabled:
+            evse_entities[slot] = unused_id
+            continue
+        explicit = evse_raw.get(slot)
+        if explicit is not None:
+            cand = str(explicit).strip().lower()
+        else:
+            tmpl = preset[slot]
+            cand = tmpl.format(p=evse_prefix) if (tmpl and evse_prefix) else ""
+        if not cand:
+            evse_entities[slot] = unused_id
+        else:
+            if not ENTITY_RE.fullmatch(cand):
+                raise ValueError(f"Invalid entity ID for evse.{slot}: {cand!r}")
+            evse_entities[slot] = cand
+
+    return {
+        "kia_uvo_prefix": prefix,
+        "keep_local_hero": keep_local_hero,
+        "evse_enabled": evse_enabled,
+        "evse_preset": preset_key if evse_enabled else "none",
+        "evse_name": evse_name,
+        "evse_badge": evse_badge,
+        "evse_entities": evse_entities,
+    }
 
 
-def apply_user_config(text: str, cfg: dict) -> str:
-    """Substitute user's Kia UVO vehicle prefix and optional EVSE prefix."""
+def apply_user_config(text: str, cfg: dict, src: str = "") -> str:
+    """Substitute user's Kia UVO vehicle prefix and universal Home EVSE entities/labels."""
     prefix = cfg["kia_uvo_prefix"]
     if prefix != "ev9":
         for ent in KIA_UVO_ENTITIES:
             domain, obj = ent.split(".", 1)
             new_ent = f"{domain}.{prefix}_{obj[4:]}"
             text = text.replace(ent, new_ent)
-    evse_prefix = cfg["evse_prefix"]
-    if evse_prefix != "home_cph50":
-        text = text.replace("home_cph50", evse_prefix)
+
+    evse_entities = cfg["evse_entities"]
+    # If no EVSE power sensor is configured, strip its unused trace from session_analytics history-graph
+    if src == "dashboards/ev9/popups/session_analytics.yaml" and (
+        not cfg["evse_enabled"] or evse_entities["power_entity"].startswith("sensor.ev9_evse_unused_")
+    ):
+        text = re.sub(
+            r"^[ \t]*- entity: sensor\.ev9_evse_power\n[ \t]*name: Home Charger Power\n",
+            "",
+            text,
+            flags=re.MULTILINE,
+        )
+
+    for slot, placeholder, _unused in EVSE_SLOTS:
+        target = evse_entities[slot]
+        if target != placeholder:
+            text = text.replace(placeholder, target)
+
+    if cfg["evse_enabled"]:
+        name = cfg["evse_name"]
+        badge = cfg["evse_badge"]
+        if name != "Home Charger":
+            text = text.replace(">Home Charger</span>", f">{name}</span>")
+            text = text.replace("name: Home Charger Power", f"name: {name} Power")
+        if badge != "EVSE":
+            text = text.replace(">EVSE</span>", f">{badge}</span>")
+
     return text
 
 
@@ -329,7 +508,7 @@ def main() -> int:
                 payload = wrap_scripts_for_package(payload)
             if kind in ("yaml", "ha_scripts_package"):
                 txt = payload.decode("utf-8").replace("\r\n", "\n")
-                txt = apply_user_config(txt, user_cfg)
+                txt = apply_user_config(txt, user_cfg, src=src)
                 if src.startswith("dashboards/") and src.endswith("-dashboard.yaml"):
                     # Stamp branch@sha so HA YAML-mode Lovelace always sees a changed file & mtime
                     # and re-parses `!include`d modular files immediately on refresh.
@@ -354,6 +533,8 @@ def main() -> int:
             "commit": commit_msg,
             "vehicle_prefix": user_cfg["kia_uvo_prefix"],
             "evse_enabled": user_cfg["evse_enabled"],
+            "evse_preset": user_cfg["evse_preset"],
+            "evse_name": user_cfg["evse_name"] if user_cfg["evse_enabled"] else None,
             "synced_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "updated": updated,
             "unchanged": unchanged,

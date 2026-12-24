@@ -1,40 +1,57 @@
 # =============================================================================
-# Optional Personalization Config for Any Kia EV (`kia_uvo` HACS Integration)
+# Optional Personalization Config for Any Kia EV & Any Home Charger (EVSE)
 # =============================================================================
 # WHO NEEDS THIS FILE?
-# - Kia EV9 owners whose entities already start with `sensor.ev9_...` and who
-#   do NOT use a ChargePoint Home Flex charger can skip this file or simply set
-#   `evse_enabled: false` below.
-# - Owners of ANY other Kia EV (EV6, Niro EV, EV3, EV5, etc.) — or anyone whose
-#   EV9 entities use a different prefix (like `ev9_gt_line`) — should copy this
-#   file to `/config/kia_ev_config.yaml` on their Home Assistant server before
-#   running `ev9_sync.py`.
+# - Standard Kia EV9 owners (`sensor.ev9_...`) without a smart home charger
+#   connected to Home Assistant do NOT need this file at all!
+# - Copy this file to `/config/kia_ev_config.yaml` on your Home Assistant server
+#   before running `ev9_sync.py` if you:
+#     1) Own another Kia EV (EV6, Niro EV, EV3, EV5, etc.) or custom prefix
+#     2) Want to connect ANY smart home charger (ChargePoint, Wallbox, Tesla,
+#        Emporia, OCPP, OpenEVSE, Easee, Zaptec, or custom power monitor)
+#     3) Want GitHub syncs to leave a custom `/config/www/ev9/hero.png` alone
 #
-# This file is NEVER overwritten by GitHub syncs — `ev9_sync.py` automatically
-# re-applies your settings every time you pull future dashboard updates!
+# This file stays strictly private on your HA server and is NEVER overwritten
+# by GitHub syncs — `ev9_sync.py` automatically re-applies it on every update!
 #
 # TIP: Visual settings (Vehicle Name, Hero Photo path, Charge Port X/Y/Side,
 # Crosshair Calibration, Animation Style, Closure Alert Style, Currency, Pack
-# kWh, and AC/DC rates) are configured live inside Home Assistant via the
-# top-right gear icon (`⚙`) -> Dashboard Configuration.
+# kWh, and AC/DC rates) are configured live inside HA via the top-right `⚙` icon.
 
 # 1. Entity prefix created by the Kia Uvo / Hyundai Bluelink (`kia_uvo`) integration.
-#    To find yours: Home Assistant -> Developer Tools -> States -> search `ev_battery_level`.
-#    If you see `sensor.ev6_ev_battery_level`, set this to `"ev6"`.
-#    If you see `sensor.ev9_gt_line_ev_battery_level`, set this to `"ev9_gt_line"`.
+#    Check Developer Tools -> States -> search `ev_battery_level`.
+#    Examples: "ev9", "ev6", "niro_ev", "ev3", "ev9_gt_line"
 kia_uvo_prefix: "ev9"
 
-# 2. Optional ChargePoint Home Flex (`ha-chargepoint`) smart home charger.
-#    - No ChargePoint charger? Leave `evse_enabled: false`. The dashboard will
-#      automatically calculate charging kWh & cost from your Kia's battery telemetry.
-#    - Have ChargePoint in HA? Set `evse_enabled: true` and set `evse_prefix` to the
-#      prefix before `_energy_output` (e.g. if your sensor is
-#      `sensor.home_cph50_energy_output`, set `evse_prefix: "home_cph50"`).
-evse_enabled: false
-evse_prefix: ""
-
-# 3. Protect your custom vehicle image during GitHub syncs.
-#    Set `true` if you replaced `/config/www/ev9/hero.png` directly with your own
-#    car photo. (Or save your photo under a new filename like `/config/www/my_car.png`
-#    and point Hero Image Path to `/local/my_car.png` in the `⚙` Configuration popup.)
+# 2. Protect `/config/www/ev9/hero.png` during GitHub syncs if you replaced it
+#    directly. (Alternatively, save your custom photo at `/config/www/my_car.png`
+#    and set Hero Image Path to `/local/my_car.png` in the `⚙` Configuration popup.)
 keep_local_hero: false
+
+# 3. Optional Smart Home Charger (EVSE) — works with ANY brand!
+#    Set `enabled: false` if you don't have a smart charger in Home Assistant.
+#
+#    OPTION A — Use a built-in brand preset (just set `preset` + `prefix`):
+#      Supported presets: chargepoint | wallbox | ocpp | openevse |
+#                         tesla | emporia | easee | zaptec | custom
+#
+#    OPTION B — Use `preset: "custom"` (or override any sensor on a preset)
+#      and provide whichever entity IDs your charger exposes. Every sensor is
+#      optional!
+#      - No `cost_entity`? Automatically computes `energy_entity × electricity_rate`.
+#      - No `status_entity`? Automatically detects charging when `power_entity > 0.5 kW`
+#        (automatically converts Watts to kW if unit_of_measurement is "W").
+#      - No `range_entity`? Uses your Kia's own range delta.
+evse:
+  enabled: false
+  preset: "custom"          # chargepoint | wallbox | ocpp | openevse | tesla | emporia | easee | zaptec | custom
+  prefix: ""                # Used with presets (e.g. "wallbox_pulsar", "home_charger")
+  name: "Home Charger"      # Display label shown in Session Analytics & 6h Power Chart
+  badge: "EVSE"             # Short pill badge in Session Analytics (e.g. EVSE, WALLBOX, OCPP, TWC)
+
+  # Optional per-sensor overrides (leave omitted or "" to use preset default / disable):
+  # status_entity: "sensor.my_charger_status"
+  # power_entity: "sensor.my_charger_power"
+  # energy_entity: "sensor.my_charger_session_kwh"
+  # cost_entity: "sensor.my_charger_session_cost"
+  # range_entity: "sensor.my_charger_range_added"

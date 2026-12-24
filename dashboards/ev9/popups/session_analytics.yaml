@@ -1,4 +1,4 @@
-# EV9 Popup: Charge Session & ChargePoint Cost Analytics
+# EV9 Popup: Charge Session & Home EVSE Cost Analytics
 type: vertical-stack
 cards:
 - type: custom:button-card
@@ -26,14 +26,17 @@ cards:
     c: |
       [[[
         const n = e => Number(states[e]?.state);
+        const ok = e => { const s = states[e]?.state; return Boolean(s) && !['unavailable','unknown',''].includes(String(s).toLowerCase()); };
         const dUnit = hass.config.unit_system.length || 'mi';
         const rawCur = states['input_select.ev9_currency']?.state;
         const cur = (rawCur && !['unknown','unavailable'].includes(rawCur)) ? rawCur : '$';
         const curLbl = ({'$':'USD','€':'EUR','£':'GBP','C$':'CAD','A$':'AUD'})[cur] || cur;
         const atHome = states['device_tracker.ev9_location']?.state === 'home';
-        const cphSt = (states['sensor.home_cph50_charging_status']?.state || '').toLowerCase();
-        const cphLive = cphSt === 'charging' || cphSt === 'in_use';
-        const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' || (atHome && cphLive);
+        const evseSt = (states['sensor.ev9_evse_status']?.state || '').toLowerCase();
+        const pwObj = states['sensor.ev9_evse_power'], pwRaw = Number(pwObj?.state);
+        const evseKw = isFinite(pwRaw) ? ((pwObj?.attributes?.unit_of_measurement || '').toLowerCase() === 'w' ? pwRaw / 1000 : pwRaw) : NaN;
+        const evseLive = ['charging','in_use','on','active','delivering'].includes(evseSt) || (isFinite(evseKw) && evseKw > 0.5);
+        const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' || (atHome && evseLive);
         const kw = n('sensor.ev9_ev_charging_power');
         const dcLive = chg && (states['input_boolean.ev9_session_was_dc']?.state === 'on' || (isFinite(kw) && kw > 25));
         const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
@@ -41,16 +44,23 @@ cards:
         const limR = n(dcLive ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit'), lim = isFinite(limR) ? Math.round(limR) : 80;
         const rate = n(dcLive ? 'input_number.ev9_dc_rate' : 'input_number.ev9_electricity_rate');
         const src = (states['input_text.ev9_last_session_source']?.state || '').toUpperCase();
-        const metered = (chg && atHome && cphLive) || (!chg && src === 'CPH50');
+        const isEvseSrc = src === 'EVSE' || src === 'CPH50';
+        const metered = (chg && atHome && evseLive) || (!chg && isEvseSrc);
         const isDcfc = dcLive || (!chg && src === 'DCFC');
         const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:9px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:2px;">${unit || '&nbsp;'}</div></div>`;
-        const cphHas = (atHome || (!chg && src === 'CPH50')) && Boolean(states['sensor.home_cph50_charging_status']?.state) && states['sensor.home_cph50_charging_status']?.state !== 'unavailable';
-        const cphKw = n('sensor.home_cph50_power_output'), cphE = n('sensor.home_cph50_energy_output'), cphC = n('sensor.home_cph50_charge_cost');
-        const cphBar = cphHas ? `<div style="margin-top:10px;padding:9px 11px;border-radius:12px;background:rgba(7,12,20,0.58);border:1px solid rgba(56,189,248,0.16);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;"><span style="color:#94a3b8;display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:${cphLive ? '#22c55e' : '#38bdf8'};box-shadow:${cphLive ? '0 0 6px #22c55e' : 'none'};"></span>Home Flex CPH50</span><span style="color:#e2e8f0;">${isFinite(cphKw) && cphKw > 0.05 ? cphKw.toFixed(1) + ' kW · ' : ''}${isFinite(cphE) && cphE > 0 ? cphE.toFixed(1) + ' kWh' : (cphSt ? cphSt.replace(/_/g, ' ') : 'Ready')}${isFinite(cphC) && cphC > 0 ? ' · ' + cur + cphC.toFixed(2) : ''}</span></div>` : '';
+        const evseHas = (atHome || (!chg && isEvseSrc)) && (ok('sensor.ev9_evse_status') || ok('sensor.ev9_evse_power') || ok('sensor.ev9_evse_energy'));
+        const evseE = n('sensor.ev9_evse_energy'), evseC = n('sensor.ev9_evse_cost');
+        const evseParts = [];
+        if (isFinite(evseKw) && evseKw > 0.05) evseParts.push(evseKw.toFixed(1) + ' kW');
+        if (isFinite(evseE) && evseE > 0) evseParts.push(evseE.toFixed(1) + ' kWh');
+        else if (ok('sensor.ev9_evse_status')) evseParts.push(evseSt.replace(/_/g, ' '));
+        else evseParts.push('Ready');
+        if (isFinite(evseC) && evseC > 0) evseParts.push(cur + evseC.toFixed(2));
+        const evseBar = evseHas ? `<div style="margin-top:10px;padding:9px 11px;border-radius:12px;background:rgba(7,12,20,0.58);border:1px solid rgba(56,189,248,0.16);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;"><span style="color:#94a3b8;display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:${evseLive ? '#22c55e' : '#38bdf8'};box-shadow:${evseLive ? '0 0 6px #22c55e' : 'none'};"></span>Home Charger</span><span style="color:#e2e8f0;">${evseParts.join(' · ')}</span></div>` : '';
         const rTxt = isFinite(rate) && rate > 0 ? ` · ${cur}${rate.toFixed(dcLive ? 2 : 3)}/kWh` : '';
         const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>To ${lim}% ${dcLive ? 'DC ' : ''}Cap${rTxt}</span><span style="color:#e2e8f0;white-space:nowrap;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
-        const mBadge = metered ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.34);padding:3px 7px;border-radius:999px;line-height:1;">CPH50</span>` : isDcfc ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.42);padding:3px 7px;border-radius:999px;line-height:1;">DCFC</span>` : '';
-        return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><div style="display:flex;align-items:center;gap:5px;">${mBadge}<span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', dUnit + '/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? cur + cost.toFixed(2) : '—', curLbl, '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', dUnit === 'km' ? 'km' : 'miles', '#c084fc')}</div>${cphBar}${ftr}</div>`;
+        const mBadge = metered ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.34);padding:3px 7px;border-radius:999px;line-height:1;">EVSE</span>` : isDcfc ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.42);padding:3px 7px;border-radius:999px;line-height:1;">DCFC</span>` : '';
+        return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><div style="display:flex;align-items:center;gap:5px;">${mBadge}<span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', dUnit + '/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? cur + cost.toFixed(2) : '—', curLbl, '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', dUnit === 'km' ? 'km' : 'miles', '#c084fc')}</div>${evseBar}${ftr}</div>`;
       ]]]
   triggers_update:
   - binary_sensor.ev9_ev_battery_charge
@@ -69,18 +79,18 @@ cards:
   - input_number.ev9_electricity_rate
   - input_number.ev9_dc_rate
   - input_select.ev9_currency
-  - sensor.home_cph50_charging_status
-  - sensor.home_cph50_power_output
-  - sensor.home_cph50_energy_output
-  - sensor.home_cph50_charge_cost
+  - sensor.ev9_evse_status
+  - sensor.ev9_evse_power
+  - sensor.ev9_evse_energy
+  - sensor.ev9_evse_cost
 - type: history-graph
   title: 6-Hour Power & State of Charge
   hours_to_show: 6
   entities:
-  - entity: sensor.home_cph50_power_output
-    name: Home Flex Power (kW)
+  - entity: sensor.ev9_evse_power
+    name: Home Charger Power
   - entity: sensor.ev9_ev_charging_power
-    name: EV9 Power (kW)
+    name: Vehicle Power (kW)
   - entity: sensor.ev9_ev_battery_level
     name: Battery SoC (%)
   card_mod:

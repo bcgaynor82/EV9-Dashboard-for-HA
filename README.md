@@ -24,7 +24,7 @@ Built as a **single adaptive dashboard** (`v3.0`), it automatically adjusts betw
 - **Unified 4-Card 50/50 Bento Grid**
   - **Charging**: Live plug/power/ETA status, adaptive `− AC % +` stepper (automatically switches to `− DC % +` during DC fast charging), and tap-to-open **Energy & Charging Studio** with 1-tap `50%–100%` limit buttons.
   - **Climate**: One-tap cabin preconditioning, clamped `− Temp +` stepper, and tap-to-open **Climate & Comfort** controls (Defrost, Battery Preconditioning, Steering Wheel, Mirrors, Rear Window).
-  - **Last Charge / Live Session**: Tracks wall energy (`kWh`), range added, efficiency, and session cost — automatically detects **Away / DC Fast Charging** vs **Home Level 2**, and optionally integrates with **ChargePoint Home Flex** for exact utility-billed cost and 6-hour wall-power charts.
+  - **Last Charge / Live Session**: Tracks wall energy (`kWh`), range added, efficiency, and session cost — automatically detects **Away / DC Fast Charging** vs **Home Level 2**, and optionally integrates with **any Home Assistant smart charger (EVSE)** (ChargePoint, Wallbox, Tesla Wall Connector, Emporia, OCPP, OpenEVSE, Easee, Zaptec, or custom power monitors) for metered wall kWh, cost, and 6-hour wall-power charts.
   - **Departure**: Built-in smart departure scheduler that warms/cools your cabin and finishes charging right before your departure time.
 - **Reliable Kia Connect Commands (`ev9_safe_action`)**
   - Routes all vehicle commands through a smart retry wrapper that automatically recovers from common Kia Connect cloud socket drops (`ConnectionResetError 104`) without double-triggering horn or flash commands.
@@ -45,7 +45,7 @@ If you are new to Home Assistant, don't worry — every plugin below can be inst
 
 ### Optional (Recommended)
 - **Time & Date** (`sensor.time`) — built-in Home Assistant integration (**Settings → Devices & Services → + Add Integration → Time & Date → Time**). Keeps the top-right `4m` sync age pill updating every minute.
-- **[ChargePoint (`ha-chargepoint`)](https://github.com/mbillow/ha-chargepoint)** — optional HACS integration if you own a ChargePoint Home Flex charger and want exact metered wall kWh & utility cost at home. *(Not required — the dashboard automatically uses vehicle battery telemetry if you don't have one.)*
+- **Any Smart Home EV Charger (EVSE)** — optional! Works with **ChargePoint**, **Wallbox**, **Tesla Wall Connector**, **Emporia**, **OCPP**, **OpenEVSE**, **Easee**, **Zaptec**, or any custom HA power/energy monitor (Shelly EM, etc.). *(Not required — the dashboard works great out of the box using your Kia's own battery telemetry.)*
 
 ---
 
@@ -63,27 +63,41 @@ The fastest and easiest way to install (and stay up to date!) is the included **
 
 ---
 
-### Step 2: Optional — Create `kia_ev_config.yaml` (Skip if Default EV9 + No Customizations)
+### Step 2: Optional — Create `kia_ev_config.yaml` (Skip if Default EV9 + No Smart Home Charger)
 
-If your prefix is **not `ev9`**, OR if you want to connect your own **ChargePoint Home Flex** charger (or disable ChargePoint cleanly), create a small file at **`/config/kia_ev_config.yaml`** (using the File Editor add-on, Studio Code Server, or SSH) based on [`kia_ev_config.example.yaml`](kia_ev_config.example.yaml):
+If your vehicle prefix is **not `ev9`**, OR if you want to connect **any smart home charger (EVSE)** in Home Assistant, create a small file at **`/config/kia_ev_config.yaml`** (using File Editor, Studio Code Server, or SSH) based on [`kia_ev_config.example.yaml`](kia_ev_config.example.yaml):
 
 ```yaml
-# Example for a standard Kia EV9 without a ChargePoint charger:
-kia_uvo_prefix: "ev9"
-evse_enabled: false
-evse_prefix: ""
+# Example A — Using a built-in charger preset (chargepoint | wallbox | ocpp | openevse | tesla | emporia | easee | zaptec):
+kia_uvo_prefix: "ev9"      # Change to "ev6", "niro_ev", "ev3", etc. if needed
 keep_local_hero: false
+
+evse:
+  enabled: true
+  preset: "wallbox"        # Built-in preset name
+  prefix: "wallbox_pulsar" # Your charger's entity prefix in Developer Tools -> States
+  name: "Wallbox Pulsar"   # Label shown in Session Analytics & 6h Power Chart
+  badge: "WALLBOX"         # Short pill badge (e.g. EVSE, WALLBOX, OCPP, TWC)
 ```
 
 ```yaml
-# Example for a Kia EV6 (or Niro EV / EV3) with a ChargePoint Home Flex:
+# Example B — Custom / Any brand or smart power clamp (every sensor is optional!):
 kia_uvo_prefix: "ev6"
-evse_enabled: true
-evse_prefix: "home_cph50"   # prefix before `_energy_output` in Developer Tools -> States
 keep_local_hero: false
+
+evse:
+  enabled: true
+  preset: "custom"
+  name: "Garage Charger"
+  badge: "EVSE"
+  status_entity: ""                            # Optional — auto-detects from power > 0.5 kW if blank
+  power_entity: "sensor.garage_evse_power"     # Optional — auto-converts W to kW if unit is W
+  energy_entity: "sensor.garage_evse_kwh"      # Optional — metered session kWh
+  cost_entity: ""                              # Optional — auto-computes energy × electricity_rate if blank
+  range_entity: ""                             # Optional — falls back to Kia's range delta if blank
 ```
 
-> **Why this file is awesome:** `kia_ev_config.yaml` lives only on your Home Assistant server and is **never overwritten** when you pull future updates from GitHub. `ev9_sync.py` automatically re-applies your vehicle and charger names on every update.
+> **Why this file is awesome:** `kia_ev_config.yaml` lives only on your Home Assistant server and is **never overwritten** when you pull future updates from GitHub. `ev9_sync.py` automatically re-applies your vehicle and charger settings on every sync.
 
 ---
 
@@ -247,7 +261,7 @@ The dashboard uses standard `kia_uvo` entity names (`<prefix>` defaults to `ev9`
 | **Access, Location & Vitals** | `lock.<prefix>_door_lock`, `device_tracker.<prefix>_location`, `button.<prefix>_force_refresh`, `button.<prefix>_start_hazard_lights`, `button.<prefix>_start_horn_and_lights`, `sensor.<prefix>_last_updated_at`, `sensor.<prefix>_data_last_updated_at` *(optional fallback)*, `sensor.<prefix>_car_battery_level`, `sensor.<prefix>_dtc_count`, `sensor.<prefix>_odometer`, `sensor.<prefix>_ev_state_of_health_battery` *(auto-fallback if unavailable)*, `sensor.<prefix>_next_service`, `sensor.time` *(optional)* |
 | **Climate & Comfort** | `switch.<prefix>_climate`, `climate.<prefix>_climate_control`, `switch.<prefix>_defrost`, `binary_sensor.<prefix>_defrost`, `binary_sensor.<prefix>_air_conditioner`, `binary_sensor.<prefix>_steering_wheel_heater`, `binary_sensor.<prefix>_side_mirror_heater`, `binary_sensor.<prefix>_back_window_heater` |
 | **Perimeter & TPMS** *(auto-hides missing trim sensors)* | `binary_sensor.<prefix>_front_left_door`, `binary_sensor.<prefix>_front_right_door`, `binary_sensor.<prefix>_back_left_door`, `binary_sensor.<prefix>_back_right_door`, `binary_sensor.<prefix>_hood`, `binary_sensor.<prefix>_trunk`, `binary_sensor.<prefix>_sunroof`, `binary_sensor.<prefix>_tire_pressure_all` |
-| **Optional ChargePoint EVSE** *(set `evse_prefix` in `kia_ev_config.yaml`)* | `sensor.<evse>_charging_status`, `sensor.<evse>_power_output`, `sensor.<evse>_energy_output`, `sensor.<evse>_charge_cost`, `sensor.<evse>_miles_added` |
+| **Optional Home EVSE (Any Brand)** *(configured via `evse:` in `kia_ev_config.yaml`)* | `status_entity`, `power_entity` *(auto W→kW)*, `energy_entity`, `cost_entity` *(optional)*, `range_entity` *(optional)* — presets built in for `chargepoint`, `wallbox`, `ocpp`, `openevse`, `tesla`, `emporia`, `easee`, `zaptec`, and `custom` |
 | **Dashboard Helpers & Scripts** *(auto-installed by `ev9_package.yaml` & `scripts.yaml`)* | `sensor.ev9_efficiency`, `sensor.ev9_session_kwh`, `sensor.ev9_session_cost`, `sensor.ev9_session_range_added`, `sensor.ev9_energy_to_limit`, `sensor.ev9_cost_to_limit`, `input_text.ev9_vehicle_name`, `input_text.ev9_hero_image`, `input_number.ev9_port_x`, `input_number.ev9_port_y`, `input_select.ev9_port_side`, `input_boolean.ev9_calibrate_port`, `input_select.ev9_charge_anim_style`, `input_select.ev9_closure_style`, `input_select.ev9_currency`, `script.ev9_safe_action`, `script.ev9_apply_model_preset`, `script.ev9_sync_from_github` |
 
 ---
@@ -256,7 +270,7 @@ The dashboard uses standard `kia_uvo` entity names (`<prefix>` defaults to `ev9`
 
 | Version | Date | Scope | Key Changes |
 | :--- | :--- | :--- | :--- |
-| **v3.0.0** | Dec 23, 2026 | Unified Adaptive Cockpit, Config Studio & Multi-Kia Support | Consolidated Phone & Tablet into **one adaptive YAML-mode dashboard** (`dashboards/ev9-dashboard.yaml`) powered by HA Core `visibility: screen` and 16 modular `!include` components/popups (cutting ~7,440 lines down to modular shared blocks with zero duplication). Added dedicated **`⚙` Dashboard Configuration** popup with **real-time Hero & Port Calibration preview**, custom vehicle image support, 1-tap Kia presets (`EV9`/`EV6`/`Niro EV`/`EV3`), Left/Right mirrored charging animations (`Tether`/`Wallbox`/`Beacon`), `Universal Pill` closure mode, auto `mi`/`km` + selectable currency (`$`/`€`/`£`/`C$`/`A$`), and relocated GitHub Sync out of telemetry-only Diagnostics. Hardened Away/DCFC charging sessions (`ev9_session_was_dc` latching, home-only EVSE guards), refined Tablet zero-scroll horizon layout (map flush above bentos), removed AC/DC cap pill bullets, and added install-time Kia EV + EVSE templating in `ev9_sync.py` via optional `/config/kia_ev_config.yaml`. |
+| **v3.0.0** | Dec 23, 2026 | Unified Adaptive Cockpit, Config Studio & Universal EVSE Support | Consolidated Phone & Tablet into **one adaptive YAML-mode dashboard** (`dashboards/ev9-dashboard.yaml`) powered by HA Core `visibility: screen` and 16 modular `!include` components/popups (cutting ~7,440 lines down to modular shared blocks with zero duplication). Added dedicated **`⚙` Dashboard Configuration** popup with **real-time Hero & Port Calibration preview**, custom vehicle image support, 1-tap Kia presets (`EV9`/`EV6`/`Niro EV`/`EV3`), Left/Right mirrored charging animations (`Tether`/`Wallbox`/`Beacon`), `Universal Pill` closure mode, auto `mi`/`km` + selectable currency (`$`/`€`/`£`/`C$`/`A$`), and relocated GitHub Sync out of telemetry-only Diagnostics. Built **brand-agnostic Home EVSE support** with presets (`chargepoint`, `wallbox`, `ocpp`, `openevse`, `tesla`, `emporia`, `easee`, `zaptec`, `custom`), per-sensor overrides, auto `W → kW` normalization, automatic `energy × rate` cost fallback, unused chart trace pruning, and Away/DCFC session latching (`ev9_session_was_dc`). |
 | **v2.5.1** | Dec 23, 2026 | Phone, Tablet, Package & Sync | Added dynamic auto-discovering GitHub branch picker (`ev9_sync.py --list-branches`, `script.ev9_refresh_branches`, `‹ branch ›` cycler, and 1-tap `Sync Now`); eliminated `browser_mod.popup` JS template freeze across interactive popups using declarative `entity:`/`state:` rules and server-side scripts; fixed self-reload race via cross-triggered `automation.ev9_post_sync_script_reload`. |
 | **v2.5.0** | Dec 23, 2026 | Phone, Tablet, Package & Marker | Unified **Last Charge** and **Departure** into the Strict 4-Card Atelier Twin; added ChargePoint Home Flex metered kWh, utility-billed cost, high-water session persistence, and auto-calibrated `$/kWh` forecasting; added bespoke Midnight EV9 Studio Crop map pin (`ev9-marker.png`). |
 | **v2.4.0** | Dec 23, 2026 | Phone, Tablet & Scripts | Complete **Atelier Spatial Cockpit** reimagination across Phone and Tablet: Studio Hero with dual AC/DC Horizon markers, 4-squircle Calm Dock, unified 50/50 Bento Grid, bespoke midnight-glass popups, inline Tablet Vitals strip, and Kia Connect `ConnectionResetError(104)` stale-socket retry in `scripts.yaml`. |

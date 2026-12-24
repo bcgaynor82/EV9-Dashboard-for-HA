@@ -13,10 +13,10 @@ triggers_update:
 - input_text.ev9_last_session_source
 - input_number.ev9_electricity_rate
 - input_select.ev9_currency
-- sensor.home_cph50_charging_status
-- sensor.home_cph50_power_output
-- sensor.home_cph50_energy_output
-- sensor.home_cph50_charge_cost
+- sensor.ev9_evse_status
+- sensor.ev9_evse_power
+- sensor.ev9_evse_energy
+- sensor.ev9_evse_cost
 show_name: false
 show_icon: false
 tap_action:
@@ -59,8 +59,11 @@ custom_fields:
       const dUnit = hass.config.unit_system.length || 'mi';
       const rawCur = states['input_select.ev9_currency']?.state;
       const cur = (rawCur && !['unknown','unavailable'].includes(rawCur)) ? rawCur : '$';
-      const cphSt = (states['sensor.home_cph50_charging_status']?.state || '').toLowerCase();
-      const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' || (states['device_tracker.ev9_location']?.state === 'home' && (cphSt === 'charging' || cphSt === 'in_use'));
+      const evseSt = (states['sensor.ev9_evse_status']?.state || '').toLowerCase();
+      const pwObj = states['sensor.ev9_evse_power'], pwRaw = Number(pwObj?.state);
+      const evseKw = isFinite(pwRaw) ? ((pwObj?.attributes?.unit_of_measurement || '').toLowerCase() === 'w' ? pwRaw / 1000 : pwRaw) : NaN;
+      const evseLive = ['charging','in_use','on','active','delivering'].includes(evseSt) || (isFinite(evseKw) && evseKw > 0.5);
+      const chg = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' || (states['device_tracker.ev9_location']?.state === 'home' && evseLive);
       const eff = n('sensor.ev9_efficiency'), kwh = n('sensor.ev9_session_kwh'), cost = n('sensor.ev9_session_cost'), gain = n('sensor.ev9_session_range_added');
       const eV = isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', kV = isFinite(kwh) ? kwh.toFixed(1) + ' kWh' : '—', cV = isFinite(cost) ? cur + cost.toFixed(2) : '—';
       const sub = isFinite(kwh) ? `<span style="color:#4ade80;font-weight:700;">${kV}</span>${isFinite(gain) ? ' · <span style="color:#c084fc;font-weight:700;">+' + Math.round(gain) + ' ' + dUnit + '</span>' : ''}` : 'No recent session';
