@@ -20,6 +20,9 @@ input_boolean:
   ev9_session_was_dc:
     name: EV9 active session is DC fast
     icon: mdi:flash-outline
+  ev9_calibrate_port:
+    name: EV9 calibrate charge port crosshair
+    icon: mdi:crosshairs-gps
 
 input_datetime:
   ev9_ready_by:
@@ -34,6 +37,14 @@ input_text:
   ev9_last_session_source:
     name: EV9 last session meter source
     max: 20
+  ev9_vehicle_name:
+    name: EV9 display name
+    icon: mdi:car-electric
+    max: 24
+  ev9_hero_image:
+    name: EV9 hero image path
+    icon: mdi:image-outline
+    max: 255
 
 input_select:
   ev9_sync_branch:
@@ -41,6 +52,7 @@ input_select:
     icon: mdi:source-branch
     options:
       - main
+      - 3.0-unified
       - Reimagined-2.5.1
       - Original-v1.14.3
   ev9_charge_anim_style:
@@ -50,6 +62,27 @@ input_select:
       - Wallbox
       - Tether
       - Beacon
+  ev9_port_side:
+    name: EV9 charge cable side
+    icon: mdi:arrow-left-right
+    options:
+      - Left
+      - Right
+  ev9_closure_style:
+    name: EV9 open closure alert style
+    icon: mdi:car-door
+    options:
+      - Silhouette Pins
+      - Universal Pill
+  ev9_currency:
+    name: EV9 currency symbol
+    icon: mdi:currency-usd
+    options:
+      - "$"
+      - "€"
+      - "£"
+      - "C$"
+      - "A$"
 
 shell_command:
   ev9_sync_github: "python3 /config/ev9_sync.py --branch {{ branch | default('main') }} --config-dir /config"
@@ -116,6 +149,22 @@ input_number:
     step: 5
     unit_of_measurement: min
     mode: box
+  ev9_port_x:
+    name: EV9 charge port X
+    icon: mdi:arrow-left-right-bold
+    min: 5
+    max: 95
+    step: 0.2
+    unit_of_measurement: "%"
+    mode: slider
+  ev9_port_y:
+    name: EV9 charge port Y
+    icon: mdi:arrow-up-down-bold
+    min: 10
+    max: 90
+    step: 0.2
+    unit_of_measurement: "%"
+    mode: slider
 
   # --- Internal session state tracking ---
   ev9_session_start_soc:
@@ -441,6 +490,42 @@ script:
         data:
           time: "{{ nh }}:{{ nm }}:00"
 
+  ev9_apply_model_preset:
+    alias: EV9 Apply Kia Model Preset
+    description: Applies recommended display name, pack kWh, and charge port defaults for a Kia EV model.
+    icon: mdi:car-cog
+    mode: single
+    fields:
+      model:
+        description: "ev9, ev6, niro_ev, or ev3"
+        default: ev9
+    sequence:
+      - variables:
+          presets:
+            ev9:     { name: "EV9",     kwh: 99.8, px: 27.6, py: 46.0, side: "Left",  closure: "Silhouette Pins" }
+            ev6:     { name: "EV6",     kwh: 77.4, px: 25.5, py: 48.0, side: "Left",  closure: "Universal Pill" }
+            niro_ev: { name: "Niro EV", kwh: 64.8, px: 76.0, py: 54.0, side: "Right", closure: "Universal Pill" }
+            ev3:     { name: "EV3",     kwh: 81.4, px: 69.5, py: 47.0, side: "Right", closure: "Universal Pill" }
+          p: "{{ presets[model] | default(presets['ev9']) }}"
+      - action: input_text.set_value
+        target: {entity_id: input_text.ev9_vehicle_name}
+        data: {value: "{{ p.name }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_battery_kwh}
+        data: {value: "{{ p.kwh }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_port_x}
+        data: {value: "{{ p.px }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_port_y}
+        data: {value: "{{ p.py }}"}
+      - action: input_select.select_option
+        target: {entity_id: input_select.ev9_port_side}
+        data: {option: "{{ p.side }}"}
+      - action: input_select.select_option
+        target: {entity_id: input_select.ev9_closure_style}
+        data: {option: "{{ p.closure }}"}
+
 automation:
   # ----------------------------------------------------------- Post-sync script reload (avoids self-reload cancellation)
   - id: ev9_post_sync_reload
@@ -517,6 +602,34 @@ automation:
           - action: input_text.set_value
             target: {entity_id: input_text.ev9_notify_service}
             data: {value: notify.notify}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.ev9_vehicle_name') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_vehicle_name}
+            data: {value: "EV9"}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.ev9_hero_image') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_hero_image}
+            data: {value: "/local/ev9/hero.png"}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_number.ev9_port_x')|float(0) <= 5 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_port_x}
+            data: {value: 27.6}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_number.ev9_port_y')|float(0) <= 10 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_port_y}
+            data: {value: 46.0}
 
   # ----------------------------------------------------------- Charging session lifecycle (Hybrid CPH50 + EV9)
   - id: ev9_session_start

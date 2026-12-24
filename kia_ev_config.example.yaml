@@ -1,0 +1,27 @@
+# =============================================================================
+# Optional Personalization Config for Any Kia EV (`kia_uvo` HACS Integration)
+# =============================================================================
+# Copy this file to `/config/kia_ev_config.yaml` on your Home Assistant instance.
+# It is NEVER overwritten by GitHub syncs—`ev9_sync.py` automatically applies
+# your Kia model's entity prefix and optional home charger settings every time
+# you pull updates from GitHub.
+#
+# Live appearance settings (Vehicle Name, Hero Image path, Charge Port X/Y/Side,
+# Crosshair Calibration, Animation Style, Closure Alert Style, Currency, Pack kWh,
+# and AC/DC rates) can be tuned directly inside Home Assistant via the top-right
+# gear icon (`⚙`) -> Dashboard Configuration!
+
+# Entity prefix created by the `kia_uvo` integration (e.g. ev9, ev6, niro_ev, ev3)
+# Check Developer Tools -> States for `sensor.<prefix>_ev_battery_level`
+kia_uvo_prefix: "ev6"
+
+# Optional ChargePoint Home Flex smart EVSE integration
+# Set `evse_enabled: false` if you do not have a ChargePoint Home Flex in HA
+evse_enabled: false
+evse_prefix: ""
+
+# Set true if you replaced `/config/www/ev9/hero.png` directly with your own car
+# photo and want GitHub syncs to leave your local image files untouched.
+# (Alternatively, save your custom photo under another filename like
+# `/config/www/my_ev6.png` and set Hero Image Path in Dashboard Configuration.)
+keep_local_hero: true

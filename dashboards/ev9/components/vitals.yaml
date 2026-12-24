@@ -43,10 +43,11 @@ custom_fields:
   c: |
     [[[
       const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state), on = e => S(e)?.state === 'on';
-      const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' mi' : '—';
+      const dUnit = hass.config.unit_system.length || 'mi';
+      const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' ' + dUnit : '—';
       const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level')), aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
       const plg = on('binary_sensor.ev9_ev_battery_plug');
-      const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' mi' : S('sensor.ev9_next_service').state) : '—';
+      const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' ' + dUnit : S('sensor.ev9_next_service').state) : '—';
       const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
       const alerts = ['binary_sensor.ev9_front_left_door','binary_sensor.ev9_front_right_door','binary_sensor.ev9_back_left_door','binary_sensor.ev9_back_right_door','binary_sensor.ev9_hood','binary_sensor.ev9_trunk','binary_sensor.ev9_sunroof','binary_sensor.ev9_tire_pressure_all'].filter(on).length;
       const warn = alerts > 0 || (dtcOk && dtc > 0) || (auxOk && aux < 65);

@@ -16,6 +16,7 @@
     ["dashboards/ev9/components/vitals.yaml", "dashboards/ev9/components/vitals.yaml", "yaml"],
     ["dashboards/ev9/popups/location.yaml", "dashboards/ev9/popups/location.yaml", "yaml"],
     ["dashboards/ev9/popups/diagnostics.yaml", "dashboards/ev9/popups/diagnostics.yaml", "yaml"],
+    ["dashboards/ev9/popups/configuration.yaml", "dashboards/ev9/popups/configuration.yaml", "yaml"],
     ["dashboards/ev9/popups/charging_studio.yaml", "dashboards/ev9/popups/charging_studio.yaml", "yaml"],
     ["dashboards/ev9/popups/charge_caps.yaml", "dashboards/ev9/popups/charge_caps.yaml", "yaml"],
     ["dashboards/ev9/popups/climate_studio.yaml", "dashboards/ev9/popups/climate_studio.yaml", "yaml"],
