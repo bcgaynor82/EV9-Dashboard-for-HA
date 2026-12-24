@@ -28,7 +28,7 @@ try:
 except ImportError:
     yaml = None
 
-SYNC_SCHEMA_VERSION = 3
+SYNC_SCHEMA_VERSION = 4
 REPO = "bcgaynor82/EV9-Dashboard-for-HA"
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
 PREFIX_RE = re.compile(r"^[a-z0-9_]{1,40}$")
@@ -104,12 +104,12 @@ def load_local_config(config_dir: Path) -> dict:
     cfg_path = config_dir / "kia_ev_config.yaml"
     defaults = {
         "kia_uvo_prefix": "ev9",
-        "evse_enabled": True,
+        "evse_enabled": False,
         "evse_prefix": "home_cph50",
         "keep_local_hero": False,
     }
     if not cfg_path.exists():
-        return defaults
+        return {**defaults, "evse_prefix": "ev9_evse_disabled"}
     raw = cfg_path.read_text(encoding="utf-8")
     parsed = {}
     if yaml is not None:
@@ -130,7 +130,7 @@ def load_local_config(config_dir: Path) -> dict:
     if not PREFIX_RE.fullmatch(prefix):
         raise ValueError(f"Invalid kia_uvo_prefix in kia_ev_config.yaml: {prefix!r}")
     merged["kia_uvo_prefix"] = prefix
-    if not merged.get("evse_enabled", True):
+    if not merged.get("evse_enabled", False):
         merged["evse_prefix"] = "ev9_evse_disabled"
     else:
         ep = str(merged.get("evse_prefix", "home_cph50")).strip().lower()
