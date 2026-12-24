@@ -23,6 +23,9 @@ input_boolean:
   ev9_calibrate_port:
     name: EV9 calibrate charge port crosshair
     icon: mdi:crosshairs-gps
+  ev9_evse_enabled:
+    name: Smart Home Charger Connected
+    icon: mdi:ev-station
 
 input_datetime:
   ev9_ready_by:
@@ -45,6 +48,42 @@ input_text:
     name: EV9 hero image path
     icon: mdi:image-outline
     max: 255
+  ev9_kia_prefix:
+    name: Kia UVO Entity Prefix
+    icon: mdi:car-cog
+    max: 40
+  ev9_evse_prefix:
+    name: Charger Entity Prefix
+    icon: mdi:tag-outline
+    max: 60
+  ev9_evse_name:
+    name: Charger Display Name
+    icon: mdi:ev-station
+    max: 28
+  ev9_evse_badge:
+    name: Charger Short Badge
+    icon: mdi:label-outline
+    max: 12
+  ev9_evse_status_entity:
+    name: Custom Status Entity
+    icon: mdi:state-machine
+    max: 100
+  ev9_evse_power_entity:
+    name: Custom Power Entity
+    icon: mdi:lightning-bolt-outline
+    max: 100
+  ev9_evse_energy_entity:
+    name: Custom Session kWh Entity
+    icon: mdi:meter-electric-outline
+    max: 100
+  ev9_evse_cost_entity:
+    name: Custom Session Cost Entity
+    icon: mdi:cash
+    max: 100
+  ev9_evse_range_entity:
+    name: Custom Range Added Entity
+    icon: mdi:map-marker-distance
+    max: 100
 
 input_select:
   ev9_sync_branch:
@@ -80,10 +119,24 @@ input_select:
       - "£"
       - "C$"
       - "A$"
+  ev9_evse_preset:
+    name: Home Charger Brand
+    icon: mdi:ev-station
+    options:
+      - ChargePoint
+      - Wallbox
+      - Tesla
+      - Emporia
+      - OCPP
+      - OpenEVSE
+      - Easee
+      - Zaptec
+      - Custom
 
 shell_command:
   ev9_sync_github: "python3 /config/ev9_sync.py --branch {{ branch | default('main') }} --config-dir /config"
   ev9_list_branches: "python3 /config/ev9_sync.py --list-branches"
+  ev9_save_apply_config: "python3 /config/ev9_sync.py --save-config-b64 {{ payload_b64 }} --branch {{ branch | default('main') }} --config-dir /config"
 
 input_number:
   # --- User settings ---
@@ -532,6 +585,175 @@ script:
         target: {entity_id: input_select.ev9_closure_style}
         data: {option: "{{ p.closure }}"}
 
+  ev9_auto_detect_hardware:
+    alias: EV9 Auto-Detect Kia Vehicle & Home Charger
+    description: Scans live Home Assistant sensors to auto-fill Kia UVO vehicle prefix and supported Home EVSE brand/prefix.
+    icon: mdi:radar
+    mode: single
+    sequence:
+      - variables:
+          all_s: "{{ states.sensor | map(attribute='entity_id') | list }}"
+          all_b: "{{ states.binary_sensor | map(attribute='entity_id') | list }}"
+          kia_matches: "{{ all_s | select('match', '^sensor\\..+_ev_battery_level$') | list }}"
+          kia_prefix: "{{ kia_matches[0][7:-17] if (kia_matches | length) > 0 else '' }}"
+          evse_match: >
+            {% set ns = namespace(preset='', prefix='', name='', badge='') %}
+            {% for e in all_s | select('match', '^sensor\\..+_energy_output$') | list %}
+              {% set p = e[7:-14] %}
+              {% if not ns.preset and ('sensor.' ~ p ~ '_charging_status') in all_s %}
+                {% set ns.preset = 'ChargePoint' %}{% set ns.prefix = p %}{% set ns.name = 'ChargePoint Home' %}{% set ns.badge = 'EVSE' %}
+              {% endif %}
+            {% endfor %}
+            {% for e in all_s | select('match', '^sensor\\..+_added_energy$') | list %}
+              {% set p = e[7:-13] %}
+              {% if not ns.preset and ('sensor.' ~ p ~ '_status_description') in all_s %}
+                {% set ns.preset = 'Wallbox' %}{% set ns.prefix = p %}{% set ns.name = 'Wallbox' %}{% set ns.badge = 'WALLBOX' %}
+              {% endif %}
+            {% endfor %}
+            {% for e in all_s | select('match', '^sensor\\..+_energy_session$') | list %}
+              {% set p = e[7:-15] %}
+              {% if not ns.preset and ('sensor.' ~ p ~ '_power_active_import') in all_s %}
+                {% set ns.preset = 'OCPP' %}{% set ns.prefix = p %}{% set ns.name = 'OCPP Charger' %}{% set ns.badge = 'OCPP' %}
+              {% endif %}
+            {% endfor %}
+            {% for e in all_s | select('match', '^sensor\\..+_session_energy$') | list %}
+              {% set p = e[7:-15] %}
+              {% if not ns.preset and ('binary_sensor.' ~ p ~ '_charging') in all_b %}
+                {% set ns.preset = 'Tesla' %}{% set ns.prefix = p %}{% set ns.name = 'Wall Connector' %}{% set ns.badge = 'TWC' %}
+              {% endif %}
+            {% endfor %}
+            {% for e in all_s | select('match', '^sensor\\..+_charger_mode$') | list %}
+              {% set p = e[7:-13] %}
+              {% if not ns.preset and ('sensor.' ~ p ~ '_charge_power') in all_s %}
+                {% set ns.preset = 'Zaptec' %}{% set ns.prefix = p %}{% set ns.name = 'Zaptec Charger' %}{% set ns.badge = 'EVSE' %}
+              {% endif %}
+            {% endfor %}
+            {% for e in all_s | select('match', '^sensor\\..+_energy_session$') | list %}
+              {% set p = e[7:-15] %}
+              {% if not ns.preset and ('sensor.' ~ p ~ '_status') in all_s %}
+                {% set ns.preset = 'OpenEVSE' %}{% set ns.prefix = p %}{% set ns.name = 'OpenEVSE' %}{% set ns.badge = 'EVSE' %}
+              {% endif %}
+            {% endfor %}
+            {% for e in all_s | select('match', '^sensor\\..+_session_energy$') | list %}
+              {% set p = e[7:-15] %}
+              {% if not ns.preset and ('sensor.' ~ p ~ '_status') in all_s %}
+                {% set ns.preset = 'Easee' %}{% set ns.prefix = p %}{% set ns.name = 'Easee Charger' %}{% set ns.badge = 'EVSE' %}
+              {% endif %}
+            {% endfor %}
+            {{ {'preset': ns.preset, 'prefix': ns.prefix, 'name': ns.name, 'badge': ns.badge} | tojson }}
+          evse: "{{ evse_match | from_json }}"
+      - if:
+          - condition: template
+            value_template: "{{ (kia_prefix | length) > 0 }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_kia_prefix}
+            data: {value: "{{ kia_prefix }}"}
+      - if:
+          - condition: template
+            value_template: "{{ (evse.preset | length) > 0 }}"
+        then:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.ev9_evse_enabled}
+          - action: input_select.select_option
+            target: {entity_id: input_select.ev9_evse_preset}
+            data: {option: "{{ evse.preset }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_evse_prefix}
+            data: {value: "{{ evse.prefix }}"}
+          - if:
+              - condition: template
+                value_template: "{{ states('input_text.ev9_evse_name') in ['', 'unknown', 'unavailable', 'Home Charger'] }}"
+            then:
+              - action: input_text.set_value
+                target: {entity_id: input_text.ev9_evse_name}
+                data: {value: "{{ evse.name }}"}
+          - if:
+              - condition: template
+                value_template: "{{ states('input_text.ev9_evse_badge') in ['', 'unknown', 'unavailable', 'EVSE'] }}"
+            then:
+              - action: input_text.set_value
+                target: {entity_id: input_text.ev9_evse_badge}
+                data: {value: "{{ evse.badge }}"}
+      - action: persistent_notification.create
+        data:
+          notification_id: ev9_hardware_detect
+          title: "Auto-Detect Complete"
+          message: >
+            **Kia Vehicle:** {{ ('`' ~ kia_prefix ~ '`') if (kia_prefix | length) > 0 else 'Not found (check kia_uvo integration)' }}
+
+            **Home Charger:** {{ (evse.preset ~ ' (`' ~ evse.prefix ~ '`)') if (evse.preset | length) > 0 else 'None auto-detected (toggle Smart Home Charger ON and pick Custom to wire manually)' }}
+
+            Tap **Save & Apply Setup** below to activate any changes.
+
+  ev9_save_apply_config:
+    alias: EV9 Save & Apply Vehicle and Charger Config
+    description: Saves UI vehicle/EVSE settings into /config/kia_ev_config.yaml, re-templates dashboard & package, and reloads HA.
+    icon: mdi:content-save-check-outline
+    mode: single
+    sequence:
+      - variables:
+          target_branch: "{{ states('input_select.ev9_sync_branch') | default('main', true) }}"
+          preset_val: "{{ states('input_select.ev9_evse_preset') | default('Custom', true) | lower }}"
+          is_custom: "{{ preset_val == 'custom' }}"
+          cfg_obj:
+            kia_uvo_prefix: "{{ (states('input_text.ev9_kia_prefix') | default('ev9', true) | trim | lower) or 'ev9' }}"
+            evse:
+              enabled: "{{ is_state('input_boolean.ev9_evse_enabled', 'on') }}"
+              preset: "{{ preset_val }}"
+              prefix: "{{ states('input_text.ev9_evse_prefix') | default('', true) | trim | lower }}"
+              name: "{{ (states('input_text.ev9_evse_name') | default('Home Charger', true) | trim) or 'Home Charger' }}"
+              badge: "{{ (states('input_text.ev9_evse_badge') | default('EVSE', true) | trim | upper) or 'EVSE' }}"
+              status_entity: "{{ (states('input_text.ev9_evse_status_entity') | default('', true) | trim | lower) if is_custom else none }}"
+              power_entity: "{{ (states('input_text.ev9_evse_power_entity') | default('', true) | trim | lower) if is_custom else none }}"
+              energy_entity: "{{ (states('input_text.ev9_evse_energy_entity') | default('', true) | trim | lower) if is_custom else none }}"
+              cost_entity: "{{ (states('input_text.ev9_evse_cost_entity') | default('', true) | trim | lower) if is_custom else none }}"
+              range_entity: "{{ (states('input_text.ev9_evse_range_entity') | default('', true) | trim | lower) if is_custom else none }}"
+          payload_b64: "{{ cfg_obj | tojson | base64_encode }}"
+      - action: shell_command.ev9_save_apply_config
+        data:
+          payload_b64: "{{ payload_b64 }}"
+          branch: "{{ target_branch }}"
+        response_variable: apply_res
+      - if:
+          - condition: template
+            value_template: "{{ (apply_res.returncode | default(1) | int) == 0 }}"
+        then:
+          - action: input_boolean.reload
+            continue_on_error: true
+          - action: input_datetime.reload
+            continue_on_error: true
+          - action: input_number.reload
+            continue_on_error: true
+          - action: input_select.reload
+            continue_on_error: true
+          - action: input_text.reload
+            continue_on_error: true
+          - action: template.reload
+            continue_on_error: true
+          - action: automation.reload
+            continue_on_error: true
+          - action: persistent_notification.create
+            data:
+              notification_id: ev9_github_sync
+              title: "Vehicle & Charger Saved"
+              message: >
+                Saved to `/config/kia_ev_config.yaml` and applied live!
+                `{{ apply_res.stdout | default('OK') | trim }}`
+
+                Tap **⋮ → Refresh** to see updated charts & cards.
+          - event: ev9_github_sync_reload
+            event_data:
+              branch: "{{ target_branch }}"
+        else:
+          - action: persistent_notification.create
+            data:
+              notification_id: ev9_github_sync
+              title: "Save & Apply Failed"
+              message: >
+                Could not save/apply config (exit {{ apply_res.returncode | default('?') }}):
+                `{{ apply_res.stderr | default(apply_res.stdout | default('Unknown error')) | trim }}`
+
 automation:
   # ----------------------------------------------------------- Post-sync script reload (avoids self-reload cancellation)
   - id: ev9_post_sync_reload
@@ -622,6 +844,27 @@ automation:
           - action: input_text.set_value
             target: {entity_id: input_text.ev9_hero_image}
             data: {value: "/local/ev9/hero.png"}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.ev9_kia_prefix') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_kia_prefix}
+            data: {value: "ev9"}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.ev9_evse_name') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_evse_name}
+            data: {value: "Home Charger"}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.ev9_evse_badge') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_evse_badge}
+            data: {value: "EVSE"}
       - if:
           - condition: template
             value_template: "{{ states('input_number.ev9_port_x')|float(0) <= 5 }}"

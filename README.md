@@ -49,68 +49,20 @@ If you are new to Home Assistant, don't worry — every plugin below can be inst
 
 ---
 
-## 🚀 Step-by-Step Installation Guide (Beginner Friendly)
+## 🚀 Quick-Start Installation Guide (3 Easy Steps)
 
-The fastest and easiest way to install (and stay up to date!) is the included **`ev9_sync.py`** helper script. It downloads every dashboard file, backend package, script, and image into the exact right folders for you.
+The fastest and easiest way to install (and stay up to date!) is the included **`ev9_sync.py`** helper script. You do **not** need to hand-edit entity IDs — once installed, you can auto-detect your Kia vehicle and home charger directly inside the dashboard UI.
 
-### Step 1: Check Your Vehicle's Entity Prefix (1 Minute)
+### Step 1: Download and Run the Installer (1 Command)
 
-1. In Home Assistant, go to **Developer Tools → States** (in the left sidebar).
-2. In the **Filter entities** box, type `ev_battery_level`.
-3. Look at the entity ID shown:
-   - If it says **`sensor.ev9_ev_battery_level`**, your prefix is **`ev9`** (the default!).
-   - If it says something else — like **`sensor.ev6_ev_battery_level`** or **`sensor.ev9_gt_line_ev_battery_level`** — write down the part between `sensor.` and `_ev_battery_level` (e.g., `ev6` or `ev9_gt_line`). You'll use it in Step 2.
-
----
-
-### Step 2: Optional — Create `kia_ev_config.yaml` (Skip if Default EV9 + No Smart Home Charger)
-
-If your vehicle prefix is **not `ev9`**, OR if you want to connect **any smart home charger (EVSE)** in Home Assistant, create a small file at **`/config/kia_ev_config.yaml`** (using File Editor, Studio Code Server, or SSH) based on [`kia_ev_config.example.yaml`](kia_ev_config.example.yaml):
-
-```yaml
-# Example A — Using a built-in charger preset (chargepoint | wallbox | ocpp | openevse | tesla | emporia | easee | zaptec):
-kia_uvo_prefix: "ev9"      # Change to "ev6", "niro_ev", "ev3", etc. if needed
-keep_local_hero: false
-
-evse:
-  enabled: true
-  preset: "wallbox"        # Built-in preset name
-  prefix: "wallbox_pulsar" # Your charger's entity prefix in Developer Tools -> States
-  name: "Wallbox Pulsar"   # Label shown in Session Analytics & 6h Power Chart
-  badge: "WALLBOX"         # Short pill badge (e.g. EVSE, WALLBOX, OCPP, TWC)
-```
-
-```yaml
-# Example B — Custom / Any brand or smart power clamp (every sensor is optional!):
-kia_uvo_prefix: "ev6"
-keep_local_hero: false
-
-evse:
-  enabled: true
-  preset: "custom"
-  name: "Garage Charger"
-  badge: "EVSE"
-  status_entity: ""                            # Optional — auto-detects from power > 0.5 kW if blank
-  power_entity: "sensor.garage_evse_power"     # Optional — auto-converts W to kW if unit is W
-  energy_entity: "sensor.garage_evse_kwh"      # Optional — metered session kWh
-  cost_entity: ""                              # Optional — auto-computes energy × electricity_rate if blank
-  range_entity: ""                             # Optional — falls back to Kia's range delta if blank
-```
-
-> **Why this file is awesome:** `kia_ev_config.yaml` lives only on your Home Assistant server and is **never overwritten** when you pull future updates from GitHub. `ev9_sync.py` automatically re-applies your vehicle and charger settings on every sync.
-
----
-
-### Step 3: Download and Run the Installer (`ev9_sync.py`)
-
-Open a terminal on your Home Assistant server (e.g., the **Advanced SSH & Web Terminal** add-on on Home Assistant OS, or your Docker/NAS shell where `/config` lives) and run these two commands:
+Open a terminal on your Home Assistant server (e.g., the **Advanced SSH & Web Terminal** add-on on Home Assistant OS, or your Docker/NAS shell where `/config` lives) and run:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/bcgaynor82/EV9-Dashboard-for-HA/main/ev9_sync.py -o /config/ev9_sync.py
 python3 /config/ev9_sync.py --branch main --config-dir /config
 ```
 
-You should see a summary confirming all 23 files were synced into:
+You should see a summary confirming all 23 files were placed into:
 - `/config/packages/ev9.yaml` *(helpers, telemetry sensors, alerts & departure automations)*
 - `/config/packages/ev9_scripts.yaml` *(resilient Kia Connect command scripts)*
 - `/config/dashboards/ev9-dashboard.yaml` & `/config/dashboards/ev9/*` *(adaptive dashboard + modular components & popups)*
@@ -118,7 +70,7 @@ You should see a summary confirming all 23 files were synced into:
 
 ---
 
-### Step 4: Register the Dashboard in `configuration.yaml`
+### Step 2: Register the Dashboard in `configuration.yaml` & Restart
 
 Open **`/config/configuration.yaml`** and add (or merge into existing `homeassistant:` / `lovelace:` blocks):
 
@@ -127,7 +79,7 @@ homeassistant:
   packages: !include_dir_named packages
   customize:
     # Optional: uses the studio vehicle thumbnail on Home Assistant map cards
-    # (Change `ev9` below if you used a different kia_uvo_prefix in Step 2)
+    # (Change `ev9` below if your Kia uses a different entity prefix)
     device_tracker.ev9_location:
       entity_picture: /local/ev9/ev9-marker.png
 
@@ -141,11 +93,7 @@ lovelace:
       filename: dashboards/ev9-dashboard.yaml
 ```
 
-> **Note for existing HA users:** Adding a `dashboards:` entry under `lovelace:` does **not** affect your existing UI-editable dashboards — they remain completely editable in storage mode! *(And you do not need `mode: storage` under `lovelace:`, as storage mode is Home Assistant's default.)*
-
----
-
-### Step 5: Restart Home Assistant & Open Your Cockpit!
+> **Note for existing HA users:** Adding a `dashboards:` entry under `lovelace:` does **not** affect your existing UI-editable dashboards — they remain completely editable in storage mode!
 
 1. Go to **Developer Tools → YAML → Check Configuration** to verify your `configuration.yaml` is valid.
 2. Restart Home Assistant (**Developer Tools → YAML → Restart**).
@@ -153,9 +101,25 @@ lovelace:
 
 ---
 
+### Step 3: Auto-Detect Your Kia & Home Charger (Inside the App!)
+
+1. Tap the **`⚙`** gear icon in the top-right corner of the Hero card to open **Dashboard Configuration**.
+2. Scroll to **VEHICLE & HOME CHARGER** and tap **🔍 Auto-Detect**.
+   - Home Assistant scans your live sensors and automatically fills in your **Kia Entity Prefix** (e.g., `ev9`, `ev6`, `niro_ev`, `ev9_gt_line`) and any supported smart home charger (**ChargePoint**, **Wallbox**, **Tesla Wall Connector**, **OCPP**, **OpenEVSE**, **Easee**, **Zaptec**).
+   - Have a different charger brand or smart power clamp (like **Emporia** or **Shelly EM**)? Toggle **Smart Home Charger** ON, select **Custom**, and enter whichever sensors your charger exposes (Power, Session Energy, etc. — every field is optional, Watts auto-convert to kW, and missing cost sensors automatically compute `kWh × Home AC Rate`).
+3. Tap **✓ Save & Apply** — this saves your private settings to `/config/kia_ev_config.yaml`, re-binds the dashboard & backend automatically, and reloads Home Assistant with no restart needed! Tap **⋮ → Refresh** when prompted.
+
+<details>
+<summary><strong>Prefer manual YAML setup? (Optional `/config/kia_ev_config.yaml`)</strong></summary>
+
+The in-app **Save & Apply** button manages `/config/kia_ev_config.yaml` for you automatically, and you can also create or edit it manually using [`kia_ev_config.example.yaml`](kia_ev_config.example.yaml) as a template. It stays strictly private on your HA server and is **never overwritten** by GitHub syncs.
+</details>
+
+---
+
 ## 🎨 Customizing Your Vehicle & Visuals (Inside the App!)
 
-Tap the small **`⚙`** gear icon in the top-right corner of the Hero card to open **Dashboard Configuration**. Every visual change updates the **Live Hero Preview** in real time:
+Everything below lives in the **`⚙` Dashboard Configuration** popup and updates the **Live Hero Preview** in real time:
 
 1. **Use Your Own Vehicle Photo**
    - Prepare a clean transparent PNG of your Kia (around `730×325 px`, 3/4 view works best — iOS *"Copy Subject"* or free tools like [remove.bg](https://www.remove.bg/) make this effortless).
@@ -170,9 +134,10 @@ Tap the small **`⚙`** gear icon in the top-right corner of the Hero card to op
    - **Charging Visual**: `Tether` (minimal cable), `Wallbox` (pedestal + cable), or `Beacon` (port pulse halo).
    - **Closure Alerts**: `Silhouette Pins` (calibrated for the default EV9 render) or `Universal Pill` (clean header pill that works with **any** vehicle photo/angle).
    - **Currency**: `$`, `€`, `£`, `C$`, or `A$` *(distance `mi`/`km` and temp `°F`/`°C` automatically follow your Home Assistant system settings)*.
-   - **Pack Size & Rates**: Tune usable battery kWh, home AC rate, DC fast charging rate, and low-battery alerts.
-4. **1-Tap Future Updates (GitHub Dashboard Sync)**
-   - Scroll to the bottom of **`⚙` Dashboard Configuration**, tap **Refresh** to discover branches, and tap **Sync Now** anytime you want the latest improvements — no SSH or YAML copy-pasting needed!
+   - **Pack Size & Rates**: Tune usable battery kWh, home AC rate, DC fast charging rate, and push alerts.
+4. **Home Charger Name, Badge & 1-Tap Updates**
+   - Under **VEHICLE & HOME CHARGER**, edit **Display Name (Live)** or **Short Badge (Live)** anytime — they update immediately in Session Analytics!
+   - Scroll to **GitHub Dashboard Sync** at the bottom of **`⚙`** and tap **Sync Now** anytime to pull future improvements in 1 tap.
 
 ---
 

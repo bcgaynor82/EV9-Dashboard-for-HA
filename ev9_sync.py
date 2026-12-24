@@ -13,6 +13,7 @@ Usage:
 """
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -28,7 +29,7 @@ try:
 except ImportError:
     yaml = None
 
-SYNC_SCHEMA_VERSION = 5
+SYNC_SCHEMA_VERSION = 6
 REPO = "bcgaynor82/EV9-Dashboard-for-HA"
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
 PREFIX_RE = re.compile(r"^[a-z0-9_]{1,40}$")
@@ -456,12 +457,81 @@ def atomic_write(dest: Path, data: bytes, executable: bool = False) -> bool:
     return True
 
 
+def _as_bool(v) -> bool:
+    if isinstance(v, bool):
+        return v
+    return str(v or "").strip().lower() in ("true", "on", "1", "yes")
+
+
+def _clean_opt_str(v) -> str:
+    s = str(v or "").strip()
+    return "" if s.lower() in ("none", "null", "unknown", "unavailable") else s
+
+
+def save_local_config_from_b64(config_dir: Path, payload_b64: str) -> Path:
+    """Decode base64 JSON from HA UI, validate strictly, and atomically write kia_ev_config.yaml."""
+    raw_bytes = base64.b64decode(payload_b64.strip(), validate=True)
+    data = json.loads(raw_bytes.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Config payload must be a JSON object")
+
+    # Preserve existing keep_local_hero flag unless explicitly passed
+    existing_keep = False
+    try:
+        existing_keep = bool(load_local_config(config_dir).get("keep_local_hero", False))
+    except Exception:
+        pass
+    keep_local = _as_bool(data["keep_local_hero"]) if "keep_local_hero" in data else existing_keep
+
+    kia_prefix = _clean_opt_str(data.get("kia_uvo_prefix")).lower() or "ev9"
+    if not PREFIX_RE.fullmatch(kia_prefix):
+        raise ValueError(f"Invalid Kia UVO prefix: {kia_prefix!r} (letters, numbers, underscores only)")
+
+    evse = data.get("evse") if isinstance(data.get("evse"), dict) else {}
+    evse_enabled = _as_bool(evse.get("enabled", False))
+    preset = (_clean_opt_str(evse.get("preset")).lower() or "custom")
+    if preset not in EVSE_PRESETS:
+        raise ValueError(f"Unknown charger brand preset: {preset!r}")
+    evse_prefix = _clean_opt_str(evse.get("prefix")).lower()
+    if evse_prefix and not re.fullmatch(r"[a-z0-9_]{1,60}", evse_prefix):
+        raise ValueError(f"Invalid charger entity prefix: {evse_prefix!r}")
+    evse_name = _sanitize_label(_clean_opt_str(evse.get("name")), EVSE_PRESETS[preset]["name"], 28)
+    evse_badge = _sanitize_label(_clean_opt_str(evse.get("badge")), EVSE_PRESETS[preset]["badge"], 12).upper()
+
+    lines = [
+        "# Auto-managed by Dashboard Configuration UI (safe to edit manually too).",
+        "# Never overwritten by regular GitHub syncs.",
+        f'kia_uvo_prefix: "{kia_prefix}"',
+        f"keep_local_hero: {'true' if keep_local else 'false'}",
+        "",
+        "evse:",
+        f"  enabled: {'true' if evse_enabled else 'false'}",
+        f'  preset: "{preset}"',
+        f'  prefix: "{evse_prefix}"',
+        f'  name: "{evse_name}"',
+        f'  badge: "{evse_badge}"',
+    ]
+    for slot, _placeholder, _unused in EVSE_SLOTS:
+        val = _clean_opt_str(evse.get(slot)).lower()
+        if val:
+            if not ENTITY_RE.fullmatch(val):
+                raise ValueError(f"Invalid entity ID for {slot}: {val!r} (expected domain.entity_name)")
+            lines.append(f'  {slot}: "{val}"')
+
+    cfg_path = config_dir / "kia_ev_config.yaml"
+    atomic_write(cfg_path, ("\n".join(lines) + "\n").encode("utf-8"))
+    # Round-trip validate immediately
+    load_local_config(config_dir)
+    return cfg_path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Kia EV HA Dashboard from GitHub.")
     parser.add_argument("--branch", default="main", help="GitHub branch to sync from")
     parser.add_argument("--config-dir", default="/config", help="Home Assistant /config path")
     parser.add_argument("--skip-scripts", action="store_true", help="Do not write packages/ev9_scripts.yaml")
     parser.add_argument("--list-branches", action="store_true", help="Print JSON array of live GitHub branches and exit")
+    parser.add_argument("--save-config-b64", default="", help="Base64 JSON config from HA UI to persist to kia_ev_config.yaml before syncing")
     args = parser.parse_args()
 
     if args.list_branches:
@@ -483,6 +553,8 @@ def main() -> int:
         return 2
 
     try:
+        if args.save_config_b64:
+            save_local_config_from_b64(config_dir, args.save_config_b64)
         user_cfg = load_local_config(config_dir)
         sha, commit_msg = resolve_commit_sha(branch)
         manifest = resolve_manifest(sha)

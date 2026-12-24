@@ -584,7 +584,240 @@ cards:
     card_mod:
       style: *cfg_entities_mod
 
-  # ── 6. GitHub Dashboard Sync (moved cleanly from Diagnostics) ────────────────
+  # ── 6. Vehicle & Smart Home Charger Setup (Auto-Detect & 1-Tap Apply) ────────
+  - type: custom:button-card
+    entity: input_boolean.ev9_evse_enabled
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles:
+      card:
+        - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
+        - border: 1px solid rgba(255, 255, 255, 0.10)
+        - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+        - border-radius: 18px
+        - padding: 12px 14px
+        - text-align: left
+      grid:
+        - grid-template-areas: '"hdr hdr" "det apl"'
+        - grid-template-columns: 1fr 1fr
+        - row-gap: 10px
+        - column-gap: 8px
+        - width: 100%
+      custom_fields:
+        hdr:
+          - width: 100%
+          - justify-self: stretch
+        det:
+          - width: 100%
+          - justify-self: stretch
+        apl:
+          - width: 100%
+          - justify-self: stretch
+    custom_fields:
+      hdr:
+        card:
+          type: custom:button-card
+          entity: input_boolean.ev9_evse_enabled
+          name: VEHICLE & HOME CHARGER
+          label: VEHICLE ONLY
+          show_name: true
+          show_label: true
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: none
+          styles:
+            card:
+              - background: transparent
+              - border: none
+              - box-shadow: none
+              - padding: 0
+            grid:
+              - grid-template-areas: '"n l"'
+              - grid-template-columns: 1fr auto
+              - align-items: center
+              - column-gap: 8px
+              - width: 100%
+            name:
+              - font-size: 10px
+              - font-weight: 900
+              - letter-spacing: 0.10em
+              - color: '#38bdf8'
+              - justify-self: start
+              - text-align: left
+              - line-height: '1.1'
+            label:
+              - font-size: 9px
+              - font-weight: 800
+              - letter-spacing: 0.05em
+              - color: '#94a3b8'
+              - background: rgba(255, 255, 255, 0.06)
+              - border: 1px solid rgba(255, 255, 255, 0.10)
+              - border-radius: 999px
+              - padding: 3px 8px
+              - justify-self: end
+              - line-height: '1'
+          state:
+            - value: "on"
+              label: EVSE LINKED
+              styles:
+                label:
+                  - color: '#4ade80'
+                  - background: rgba(34, 197, 94, 0.16)
+                  - border: 1px solid rgba(34, 197, 94, 0.42)
+      det:
+        card:
+          type: custom:button-card
+          name: Auto-Detect
+          icon: mdi:radar
+          show_name: true
+          show_icon: true
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_auto_detect_hardware
+          styles:
+            card:
+              - background: rgba(56, 189, 248, 0.14)
+              - border: 1px solid rgba(56, 189, 248, 0.42)
+              - border-radius: 13px
+              - height: 36px
+              - padding: 0 10px
+              - box-shadow: none
+              - cursor: pointer
+            grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: min-content min-content
+              - justify-content: center
+              - align-items: center
+              - column-gap: 6px
+            img_cell:
+              - width: 15px
+              - height: 15px
+            icon:
+              - width: 15px
+              - height: 15px
+              - color: '#7dd3fc'
+            name:
+              - font-size: 11px
+              - font-weight: 800
+              - color: '#e0f2fe'
+              - white-space: nowrap
+      apl:
+        card:
+          type: custom:button-card
+          name: Save & Apply
+          icon: mdi:content-save-check-outline
+          show_name: true
+          show_icon: true
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: medium
+            service: script.ev9_save_apply_config
+          styles:
+            card:
+              - background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.24) 0%, rgba(16, 185, 129, 0.14) 100%)'
+              - border: 1px solid rgba(34, 197, 94, 0.48)
+              - border-radius: 13px
+              - height: 36px
+              - padding: 0 10px
+              - box-shadow: none
+              - cursor: pointer
+            grid:
+              - grid-template-areas: '"i n"'
+              - grid-template-columns: min-content min-content
+              - justify-content: center
+              - align-items: center
+              - column-gap: 6px
+            img_cell:
+              - width: 15px
+              - height: 15px
+            icon:
+              - width: 15px
+              - height: 15px
+              - color: '#4ade80'
+            name:
+              - font-size: 11px
+              - font-weight: 800
+              - color: '#ffffff'
+              - white-space: nowrap
+
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: input_text.ev9_kia_prefix
+        name: Kia Entity Prefix
+      - entity: input_boolean.ev9_evse_enabled
+        name: Smart Home Charger
+    card_mod:
+      style: *cfg_entities_mod
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_boolean.ev9_evse_enabled
+        state: "on"
+    card:
+      type: entities
+      show_header_toggle: false
+      entities:
+        - entity: input_select.ev9_evse_preset
+          name: Charger Brand
+        - entity: input_text.ev9_evse_name
+          name: Display Name (Live)
+        - entity: input_text.ev9_evse_badge
+          name: Short Badge (Live)
+      card_mod:
+        style: *cfg_entities_mod
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_boolean.ev9_evse_enabled
+        state: "on"
+      - condition: state
+        entity: input_select.ev9_evse_preset
+        state_not: Custom
+    card:
+      type: entities
+      show_header_toggle: false
+      entities:
+        - entity: input_text.ev9_evse_prefix
+          name: Charger Entity Prefix
+      card_mod:
+        style: *cfg_entities_mod
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_boolean.ev9_evse_enabled
+        state: "on"
+      - condition: state
+        entity: input_select.ev9_evse_preset
+        state: Custom
+    card:
+      type: entities
+      show_header_toggle: false
+      entities:
+        - entity: input_text.ev9_evse_power_entity
+          name: Power Sensor (W or kW)
+        - entity: input_text.ev9_evse_energy_entity
+          name: Session Energy (kWh)
+        - entity: input_text.ev9_evse_status_entity
+          name: Status Sensor (Optional)
+        - entity: input_text.ev9_evse_cost_entity
+          name: Cost Sensor (Optional)
+        - entity: input_text.ev9_evse_range_entity
+          name: Range Added (Optional)
+      card_mod:
+        style: *cfg_entities_mod
+
+  # ── 7. GitHub Dashboard Sync (moved cleanly from Diagnostics) ────────────────
   - type: custom:button-card
     entity: input_select.ev9_sync_branch
     show_name: false
