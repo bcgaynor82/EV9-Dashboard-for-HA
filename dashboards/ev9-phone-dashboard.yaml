@@ -1,9 +1,10 @@
-# Home Assistant YAML-mode dashboard wrapper for EV9 Phone Cockpit
-# Auto-synced to /config/dashboards/ev9-phone-dashboard.yaml by ev9_sync.py
+# Compatibility wrapper during 3.0-unified acceptance testing
+# Points your existing /ev9-phone dashboard directly at the new unified adaptive layout.
 title: Kia EV9
 views:
   - title: EV9 Phone
     path: ev9-phone
     icon: mdi:car-electric
+    panel: true
     cards:
-      - !include ev9-phone.yaml
+      - !include ev9/layout.yaml

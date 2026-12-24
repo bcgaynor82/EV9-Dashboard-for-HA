@@ -2,13 +2,16 @@
 """
 EV9 Dashboard GitHub Sync for Home Assistant (Docker / HAOS / Core).
 
+Supports both modular manifest-driven branches (via `sync_manifest.json`, e.g. 3.0-unified)
+and legacy monolithic branches (e.g. main v2.5.1, Reimagined-2.5.1, Original-v1.14.3).
+
 Fetches the latest commit SHA for the requested branch from GitHub's API
 (bypassing raw.githubusercontent.com's 5-minute CDN cache), downloads all EV9
-dashboards, packages, scripts, and visual assets, validates every file before
-replacing live files, and writes atomically into the Home Assistant config dir.
+dashboards, modular components, popups, packages, scripts, and visual assets,
+validates every file before replacing live files, and writes atomically.
 
 Usage:
-  python3 /config/ev9_sync.py --branch v2.0-reimagined --config-dir /config
+  python3 /config/ev9_sync.py --branch 3.0-unified --config-dir /config
 """
 
 import argparse
@@ -27,13 +30,14 @@ try:
 except ImportError:
     yaml = None
 
+SYNC_SCHEMA_VERSION = 2
 REPO = "bcgaynor82/EV9-Dashboard-for-HA"
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 JPEG_MAGIC = b"\xff\xd8\xff"
 
-# (repo_relative_path, ha_config_relative_dest, file_kind)
-SYNC_MANIFEST = [
+# Fallback manifest for older branches that do not ship `sync_manifest.json`
+LEGACY_MANIFEST = [
     ("ev9_package.yaml", "packages/ev9.yaml", "yaml"),
     ("scripts.yaml", "packages/ev9_scripts.yaml", "ha_scripts_package"),
     ("ev9-phone.yaml", "dashboards/ev9-phone.yaml", "yaml"),
@@ -50,7 +54,7 @@ def http_get(url: str, timeout: int = 25) -> bytes:
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "HA-EV9-Dashboard-Sync/1.0",
+            "User-Agent": "HA-EV9-Dashboard-Sync/2.0",
             "Accept": "application/vnd.github+json" if "api.github.com" in url else "*/*",
         },
     )
@@ -70,11 +74,38 @@ def resolve_commit_sha(branch: str) -> tuple[str, str]:
     return sha, msg
 
 
+def resolve_manifest(sha: str) -> list[tuple[str, str, str]]:
+    """Fetch sync_manifest.json from the target commit, falling back to LEGACY_MANIFEST."""
+    url = f"https://raw.githubusercontent.com/{REPO}/{sha}/sync_manifest.json"
+    try:
+        raw = http_get(url)
+        data = json.loads(raw.decode("utf-8"))
+        files = data.get("files")
+        if isinstance(files, list) and files:
+            manifest = []
+            for entry in files:
+                if not (isinstance(entry, list) and len(entry) == 3):
+                    raise ValueError(f"Invalid manifest entry: {entry!r}")
+                src, dest, kind = (str(entry[0]), str(entry[1]), str(entry[2]))
+                if ".." in src or ".." in dest or dest.startswith("/"):
+                    raise ValueError(f"Unsafe manifest path: {entry!r}")
+                manifest.append((src, dest, kind))
+            return manifest
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+    return LEGACY_MANIFEST
+
+
 def list_branches() -> list[str]:
     url = f"https://api.github.com/repos/{REPO}/branches?per_page=100"
     data = json.loads(http_get(url).decode("utf-8"))
-    names = [b["name"] for b in data if isinstance(b, dict) and isinstance(b.get("name"), str) and BRANCH_RE.fullmatch(b["name"])]
-    priority = ["main", "Reimagined-2.5.1", "Original-v1.14.3"]
+    names = [
+        b["name"]
+        for b in data
+        if isinstance(b, dict) and isinstance(b.get("name"), str) and BRANCH_RE.fullmatch(b["name"])
+    ]
+    priority = ["main", "3.0-unified", "Reimagined-2.5.1", "Original-v1.14.3"]
     ordered = [b for b in priority if b in names] + sorted(b for b in names if b not in priority)
     return ordered or ["main", "Original-v1.14.3"]
 
@@ -82,7 +113,6 @@ def list_branches() -> list[str]:
 def wrap_scripts_for_package(raw_bytes: bytes) -> bytes:
     """Wrap top-level scripts.yaml entries under `script:` for HA packages/."""
     text = raw_bytes.decode("utf-8").replace("\r\n", "\n")
-    # If already wrapped under a top-level `script:` key, leave untouched.
     if re.search(r"(?m)^script:\s*$", text):
         return text.encode("utf-8")
     header = (
@@ -90,9 +120,7 @@ def wrap_scripts_for_package(raw_bytes: bytes) -> bytes:
         "# Wrapped under `script:` so HA packages/ loads it cleanly without touching /config/scripts.yaml.\n"
         "script:\n"
     )
-    indented = []
-    for line in text.splitlines():
-        indented.append(("  " + line) if line.strip() else "")
+    indented = [("  " + line) if line.strip() else "" for line in text.splitlines()]
     return (header + "\n".join(indented).rstrip() + "\n").encode("utf-8")
 
 
@@ -113,14 +141,17 @@ def validate_payload(src: str, data: bytes, kind: str) -> None:
     if kind in ("yaml", "ha_scripts_package"):
         text = data.decode("utf-8")
         if yaml is not None:
-            # Support HA custom tags like `!include` during validation
-            loader = yaml.SafeLoader
-            class _HALoader(loader):
+            class _HALoader(yaml.SafeLoader):
                 pass
             _HALoader.add_constructor("!include", lambda l, n: l.construct_scalar(n))
             parsed = yaml.load(text, Loader=_HALoader)
             if parsed is None:
                 raise ValueError(f"{src}: parsed to empty YAML")
+
+
+def remote_sync_schema_version(py_bytes: bytes) -> int:
+    m = re.search(rb"SYNC_SCHEMA_VERSION\s*=\s*(\d+)", py_bytes)
+    return int(m.group(1)) if m else 1
 
 
 def atomic_write(dest: Path, data: bytes, executable: bool = False) -> bool:
@@ -172,24 +203,27 @@ def main() -> int:
 
     try:
         sha, commit_msg = resolve_commit_sha(branch)
+        manifest = resolve_manifest(sha)
         staged: list[tuple[Path, bytes, bool, str]] = []
 
-        for src, rel_dest, kind in SYNC_MANIFEST:
+        for src, rel_dest, kind in manifest:
             if args.skip_scripts and src == "scripts.yaml":
                 continue
             raw_url = f"https://raw.githubusercontent.com/{REPO}/{sha}/{src}"
             try:
                 payload = http_get(raw_url)
             except urllib.error.HTTPError as e:
-                # Allow older branches that don't yet have dashboards/ or ev9_sync.py
                 if e.code == 404 and (src.startswith("dashboards/") or src == "ev9_sync.py"):
                     continue
                 raise
+            # Never downgrade manifest-aware ev9_sync.py when hot-swapping to an older branch
+            if src == "ev9_sync.py" and remote_sync_schema_version(payload) < SYNC_SCHEMA_VERSION:
+                continue
             if kind == "ha_scripts_package":
                 payload = wrap_scripts_for_package(payload)
             if src.startswith("dashboards/") and src.endswith("-dashboard.yaml"):
                 # Stamp branch@sha so HA YAML-mode Lovelace always sees a changed file & mtime
-                # and re-parses `!include ev9-phone.yaml` / `ev9-tablet.yaml` immediately.
+                # and re-parses `!include`d modular files immediately on refresh.
                 txt = payload.decode("utf-8").replace("\r\n", "\n")
                 payload = f"# synced: {branch}@{sha[:7]}\n{txt}".encode("utf-8")
             validate_payload(src, payload, kind)

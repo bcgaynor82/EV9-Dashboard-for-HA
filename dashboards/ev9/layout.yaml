@@ -1,0 +1,54 @@
+# Version: v3.0.0 | Architecture: Unified Adaptive Cockpit (Pure HA Core visibility: screen)
+# Phone & Portrait Tablet (< 840px): Centered single-column stack (zero scroll)
+# Landscape Tablet & Desktop (>= 840px): Balanced 50/50 2-column cockpit (305px Hero/Map horizon, zero scroll)
+type: vertical-stack
+cards:
+  # ── Phone & Portrait Tablet Layout (< 840px) ─────────────────────────────────
+  - type: vertical-stack
+    visibility:
+      - condition: screen
+        media_query: "(max-width: 839px)"
+    cards:
+      - !include components/hero.yaml
+      - !include components/quick_controls.yaml
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - !include components/card_charging.yaml
+          - !include components/card_climate.yaml
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - !include components/card_session.yaml
+          - !include components/card_departure.yaml
+
+  # ── Landscape Tablet & Desktop Layout (>= 840px) ─────────────────────────────
+  - type: grid
+    columns: 2
+    square: false
+    visibility:
+      - condition: screen
+        media_query: "(min-width: 840px)"
+    cards:
+      - type: vertical-stack
+        cards:
+          - !include components/hero.yaml
+          - !include components/quick_controls.yaml
+          - !include components/vitals.yaml
+      - type: vertical-stack
+        cards:
+          - !include components/map.yaml
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - !include components/card_charging.yaml
+              - !include components/card_climate.yaml
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - !include components/card_session.yaml
+              - !include components/card_departure.yaml

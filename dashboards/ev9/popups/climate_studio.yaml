@@ -1,0 +1,34 @@
+# EV9 Popup: Climate & Cabin Studio
+type: vertical-stack
+cards:
+- type: thermostat
+  entity: climate.ev9_climate_control
+  card_mod:
+    style: 'ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }'
+- type: entities
+  title: Comfort Systems
+  show_header_toggle: false
+  entities:
+  - entity: switch.ev9_climate
+    name: Cabin Climate
+    icon: mdi:fan
+  - entity: switch.ev9_defrost
+    name: Front Defrost
+    icon: mdi:car-defrost-front
+  - entity: switch.ev9_ev_battery_precondition
+    name: Battery Preconditioning
+    icon: mdi:battery-heart-variant
+  - entity: binary_sensor.ev9_air_conditioner
+    name: A/C Compressor
+    icon: mdi:snowflake
+  - entity: binary_sensor.ev9_steering_wheel_heater
+    name: Steering Wheel Heater
+    icon: mdi:steering
+  - entity: binary_sensor.ev9_side_mirror_heater
+    name: Side Mirror Heaters
+    icon: mdi:car-side
+  - entity: binary_sensor.ev9_back_window_heater
+    name: Rear Defrost
+    icon: mdi:car-defrost-rear
+  card_mod:
+    style: 'ha-card { background: linear-gradient(160deg, #111c2b 0%, #070b11 100%); border: 1px solid rgba(255,255,255,0.10); border-radius: 20px; }'

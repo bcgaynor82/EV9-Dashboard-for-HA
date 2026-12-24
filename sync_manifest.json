@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "description": "Kia EV9 Unified Adaptive Dashboard (v3.0-unified) modular sync manifest",
+  "files": [
+    ["ev9_package.yaml", "packages/ev9.yaml", "yaml"],
+    ["scripts.yaml", "packages/ev9_scripts.yaml", "ha_scripts_package"],
+    ["dashboards/ev9-dashboard.yaml", "dashboards/ev9-dashboard.yaml", "yaml"],
+    ["dashboards/ev9-phone-dashboard.yaml", "dashboards/ev9-phone-dashboard.yaml", "yaml"],
+    ["dashboards/ev9-tablet-dashboard.yaml", "dashboards/ev9-tablet-dashboard.yaml", "yaml"],
+    ["dashboards/ev9/layout.yaml", "dashboards/ev9/layout.yaml", "yaml"],
+    ["dashboards/ev9/components/hero.yaml", "dashboards/ev9/components/hero.yaml", "yaml"],
+    ["dashboards/ev9/components/quick_controls.yaml", "dashboards/ev9/components/quick_controls.yaml", "yaml"],
+    ["dashboards/ev9/components/card_charging.yaml", "dashboards/ev9/components/card_charging.yaml", "yaml"],
+    ["dashboards/ev9/components/card_climate.yaml", "dashboards/ev9/components/card_climate.yaml", "yaml"],
+    ["dashboards/ev9/components/card_session.yaml", "dashboards/ev9/components/card_session.yaml", "yaml"],
+    ["dashboards/ev9/components/card_departure.yaml", "dashboards/ev9/components/card_departure.yaml", "yaml"],
+    ["dashboards/ev9/components/map.yaml", "dashboards/ev9/components/map.yaml", "yaml"],
+    ["dashboards/ev9/components/vitals.yaml", "dashboards/ev9/components/vitals.yaml", "yaml"],
+    ["dashboards/ev9/popups/location.yaml", "dashboards/ev9/popups/location.yaml", "yaml"],
+    ["dashboards/ev9/popups/diagnostics.yaml", "dashboards/ev9/popups/diagnostics.yaml", "yaml"],
+    ["dashboards/ev9/popups/charging_studio.yaml", "dashboards/ev9/popups/charging_studio.yaml", "yaml"],
+    ["dashboards/ev9/popups/charge_caps.yaml", "dashboards/ev9/popups/charge_caps.yaml", "yaml"],
+    ["dashboards/ev9/popups/climate_studio.yaml", "dashboards/ev9/popups/climate_studio.yaml", "yaml"],
+    ["dashboards/ev9/popups/session_analytics.yaml", "dashboards/ev9/popups/session_analytics.yaml", "yaml"],
+    ["dashboards/ev9/popups/departure_planner.yaml", "dashboards/ev9/popups/departure_planner.yaml", "yaml"],
+    ["ev9-marker.png", "www/ev9/ev9-marker.png", "image"],
+    ["hero.png", "www/ev9/hero.png", "image"],
+    ["ev9_sync.py", "ev9_sync.py", "python"]
+  ]
+}
