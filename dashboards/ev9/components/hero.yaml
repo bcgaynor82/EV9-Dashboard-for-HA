@@ -228,7 +228,6 @@ custom_fields:
       icon: mdi:cog-outline
       show_name: false
       show_icon: true
-      icon_height: 15px
       tap_action:
         action: fire-dom-event
         haptic: light
@@ -241,13 +240,24 @@ custom_fields:
             content: !include ../popups/configuration.yaml
       card_mod:
         style: |
+          :host {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 24px !important;
+            height: 24px !important;
+          }
           ha-card {
+            box-sizing: border-box !important;
             background: rgba(255, 255, 255, 0.06) !important;
             border: 1px solid rgba(255, 255, 255, 0.11) !important;
             border-radius: 999px !important;
-            width: 26px !important;
+            width: 24px !important;
             height: 24px !important;
+            min-width: 24px !important;
+            min-height: 24px !important;
             padding: 0 !important;
+            margin: 0 !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -256,8 +266,14 @@ custom_fields:
             --state-icon-color: #cbd5e1;
           }
           ha-state-icon {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0 !important;
+            margin: 0 !important;
             width: 14px !important;
             height: 14px !important;
+            line-height: 1 !important;
             --mdc-icon-size: 14px !important;
             color: #cbd5e1 !important;
           }
