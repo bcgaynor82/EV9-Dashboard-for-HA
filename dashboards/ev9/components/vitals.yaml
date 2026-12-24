@@ -2,6 +2,7 @@
 type: custom:button-card
 entity: sensor.ev9_ev_battery_level
 triggers_update:
+- input_select.ev9_theme_mode
 - sensor.ev9_odometer
 - sensor.ev9_car_battery_level
 - sensor.ev9_ev_state_of_health_battery
@@ -23,10 +24,10 @@ tap_action:
   action: none
 styles:
   card:
-  - background: rgba(15, 24, 38, 0.82)
+  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'rgba(15, 24, 38, 0.82)'; ]]]"
   - border-radius: 22px
-  - border: 1px solid rgba(255, 255, 255, 0.10)
-  - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+  - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 10px rgba(17, 24, 39, 0.04)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'; ]]]"
   - padding: 14px 15px
   - text-align: left
   - box-sizing: border-box
@@ -42,6 +43,7 @@ styles:
 custom_fields:
   c: |
     [[[
+      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false);
       const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state), on = e => S(e)?.state === 'on';
       const dUnit = hass.config.unit_system.length || 'mi';
       const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' ' + dUnit : '—';
@@ -51,7 +53,9 @@ custom_fields:
       const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
       const alerts = ['binary_sensor.ev9_front_left_door','binary_sensor.ev9_front_right_door','binary_sensor.ev9_back_left_door','binary_sensor.ev9_back_right_door','binary_sensor.ev9_hood','binary_sensor.ev9_trunk','binary_sensor.ev9_sunroof','binary_sensor.ev9_tire_pressure_all'].filter(on).length;
       const warn = alerts > 0 || (dtcOk && dtc > 0) || (auxOk && aux < 65);
-      const tile = (cap, val, col) => `<div style="background:rgba(7,12,20,0.54);border:1px solid rgba(255,255,255,0.06);border-radius:11px;padding:7px 8px;text-align:left;min-width:0;font-variant-numeric:tabular-nums;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.06em;color:#64748b;line-height:1;">${cap}</div><div style="font-size:13px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}</div></div>`;
-      const bdg = `<span style="font-size:9px;font-weight:800;color:${warn ? '#fbbf24' : '#22c55e'};background:${warn ? 'rgba(251,191,36,0.16)' : 'rgba(34,197,94,0.14)'};border:1px solid ${warn ? 'rgba(251,191,36,0.45)' : 'rgba(34,197,94,0.38)'};padding:3px 9px;border-radius:999px;line-height:1;">${alerts > 0 ? alerts + ' PERIMETER' : warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
-      return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><span style="font-size:9.5px;font-weight:900;letter-spacing:0.09em;color:#38bdf8;">VEHICLE VITALS &amp; PERIMETER</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;">${tile('ODOMETER', odo, '#fff')}${tile('12V AUX', auxOk ? aux + '%' : '—', !auxOk ? '#94a3b8' : aux < 65 ? '#fbbf24' : '#22c55e')}${tile('PORT', plg ? 'Plugged' : 'Idle', plg ? '#38bdf8' : '#cbd5e1')}${tile('SERVICE', svc, '#fff')}${tile('DTC', dtcOk ? String(dtc) : '—', !dtcOk ? '#94a3b8' : dtc > 0 ? '#f43f5e' : '#22c55e')}</div></div>`;
+      const em = L ? '#15803d' : '#22c55e', sk = L ? '#1d4ed8' : '#38bdf8', am = L ? '#b45309' : '#fbbf24', rd = L ? '#dc2626' : '#f43f5e';
+      const pri = L ? '#111827' : '#fff', mut = L ? '#4b5563' : '#94a3b8', sub = L ? '#374151' : '#cbd5e1';
+      const tile = (cap, val, col) => `<div style="background:${L ? '#f9fafb' : 'rgba(7,12,20,0.54)'};border:1px solid ${L ? 'rgba(17,24,39,0.08)' : 'rgba(255,255,255,0.06)'};border-radius:11px;padding:7px 8px;text-align:left;min-width:0;font-variant-numeric:tabular-nums;"><div style="font-size:7.5px;font-weight:800;letter-spacing:0.06em;color:${L ? '#6b7280' : '#64748b'};line-height:1;">${cap}</div><div style="font-size:13px;font-weight:900;color:${col};margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}</div></div>`;
+      const bdg = `<span style="font-size:9px;font-weight:800;color:${warn ? am : em};background:${warn ? (L ? 'rgba(217,119,6,0.11)' : 'rgba(251,191,36,0.16)') : (L ? 'rgba(22,163,74,0.11)' : 'rgba(34,197,94,0.14)')};border:1px solid ${warn ? (L ? 'rgba(217,119,6,0.35)' : 'rgba(251,191,36,0.45)') : (L ? 'rgba(22,163,74,0.35)' : 'rgba(34,197,94,0.38)')};padding:3px 9px;border-radius:999px;line-height:1;">${alerts > 0 ? alerts + ' PERIMETER' : warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
+      return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><span style="font-size:9.5px;font-weight:900;letter-spacing:0.09em;color:${sk};">VEHICLE VITALS &amp; PERIMETER</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;">${tile('ODOMETER', odo, pri)}${tile('12V AUX', auxOk ? aux + '%' : '—', !auxOk ? mut : aux < 65 ? am : em)}${tile('PORT', plg ? 'Plugged' : 'Idle', plg ? sk : sub)}${tile('SERVICE', svc, pri)}${tile('DTC', dtcOk ? String(dtc) : '—', !dtcOk ? mut : dtc > 0 ? rd : em)}</div></div>`;
     ]]]

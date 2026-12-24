@@ -7,6 +7,8 @@ cards:
   cards:
   - type: custom:button-card
     entity: switch.ev9_ev_charging
+    triggers_update:
+    - input_select.ev9_theme_mode
     name: Start Charge
     icon: mdi:lightning-bolt
     show_name: true
@@ -23,12 +25,12 @@ cards:
         text: Start EV9 charging?
     styles:
       card:
-      - background: rgba(15, 24, 38, 0.88)
-      - border: 1px solid rgba(255, 255, 255, 0.10)
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'rgba(15, 24, 38, 0.88)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
       - border-radius: 999px
       - height: 34px
       - padding: 0 14px
-      - box-shadow: none
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 8px rgba(17, 24, 39, 0.04)' : 'none'; ]]]"
       - cursor: pointer
       grid:
       - grid-template-areas: '"i n"'
@@ -42,11 +44,11 @@ cards:
       icon:
       - width: 16px
       - height: 16px
-      - color: "#7dd3fc"
+      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#2563eb' : '#7dd3fc'; ]]]"
       name:
       - font-size: 12px
       - font-weight: 800
-      - color: "#ffffff"
+      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#111827' : '#ffffff'; ]]]"
       - white-space: nowrap
     state:
     - value: 'on'
@@ -63,12 +65,16 @@ cards:
           text: Stop active EV9 charging session?
       styles:
         card:
-        - background: linear-gradient(155deg, rgba(34, 197, 94, 0.24) 0%, rgba(10, 20, 18, 0.96) 100%)
-        - border: 1.5px solid rgba(34, 197, 94, 0.72)
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? 'linear-gradient(155deg, #f0fdf4 0%, #ffffff 75%)' : 'linear-gradient(155deg, rgba(34, 197, 94, 0.24) 0%, rgba(10, 20, 18, 0.96) 100%)'; ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1.5px solid #16a34a' : '1.5px solid rgba(34, 197, 94, 0.72)'; ]]]"
         icon:
-        - color: "#4ade80"
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#15803d' : '#4ade80'; ]]]"
+        name:
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#15803d' : '#ffffff'; ]]]"
   - type: custom:button-card
     entity: binary_sensor.ev9_ev_battery_plug
+    triggers_update:
+    - input_select.ev9_theme_mode
     name: Unplugged
     icon: mdi:power-plug-off-outline
     show_name: true
@@ -83,12 +89,12 @@ cards:
         target_entity: button.ev9_force_refresh
     styles:
       card:
-      - background: rgba(15, 24, 38, 0.88)
-      - border: 1px solid rgba(255, 255, 255, 0.10)
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'rgba(15, 24, 38, 0.88)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
       - border-radius: 999px
       - height: 34px
       - padding: 0 14px
-      - box-shadow: none
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 8px rgba(17, 24, 39, 0.04)' : 'none'; ]]]"
       - cursor: pointer
       grid:
       - grid-template-areas: '"i n"'
@@ -102,11 +108,11 @@ cards:
       icon:
       - width: 16px
       - height: 16px
-      - color: "#64748b"
+      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#6b7280' : '#64748b'; ]]]"
       name:
       - font-size: 12px
       - font-weight: 800
-      - color: "#ffffff"
+      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#111827' : '#ffffff'; ]]]"
       - white-space: nowrap
     state:
     - value: 'on'
@@ -114,12 +120,16 @@ cards:
       icon: mdi:power-plug
       styles:
         card:
-        - background: linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.96) 100%)
-        - border: 1.5px solid rgba(56, 189, 248, 0.68)
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? 'linear-gradient(155deg, #eff6ff 0%, #ffffff 75%)' : 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.96) 100%)'; ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1.5px solid #2563eb' : '1.5px solid rgba(56, 189, 248, 0.68)'; ]]]"
         icon:
-        - color: "#38bdf8"
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#1d4ed8' : '#38bdf8'; ]]]"
+        name:
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#1d4ed8' : '#ffffff'; ]]]"
 - type: custom:button-card
   entity: number.ev9_ac_charging_limit
+  triggers_update:
+  - input_select.ev9_theme_mode
   name: AC HOME CAP
   show_name: true
   show_icon: false
@@ -128,9 +138,9 @@ cards:
     action: none
   styles:
     card:
-    - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
-    - border: 1px solid rgba(255, 255, 255, 0.10)
-    - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'; ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 10px rgba(17, 24, 39, 0.04)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'; ]]]"
     - border-radius: 16px
     - padding: 7px 11px 8px
     - text-align: left
@@ -144,7 +154,7 @@ cards:
     - font-size: 10px
     - font-weight: 900
     - letter-spacing: 0.10em
-    - color: "#4ade80"
+    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#15803d' : '#4ade80'; ]]]"
     - justify-self: start
     - text-align: left
     - padding-left: 2px
@@ -154,6 +164,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_ac_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 50%
         show_icon: false
         show_state: false
@@ -168,8 +180,8 @@ cards:
               value: 50
         styles: &ev9_s1
           card:
-          - background: rgba(7, 12, 20, 0.58)
-          - border: 1px solid rgba(255, 255, 255, 0.08)
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#f3f4f6' : 'rgba(7, 12, 20, 0.58)'; ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)'; ]]]"
           - border-radius: 10px
           - height: 30px
           - padding: '0'
@@ -178,20 +190,22 @@ cards:
           name:
           - font-size: 11px
           - font-weight: 800
-          - color: "#94a3b8"
+          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#4b5563' : '#94a3b8'; ]]]"
           - font-variant-numeric: tabular-nums
         state:
         - value: 50
           styles: &ev9_s2
             card:
-            - background: rgba(34, 197, 94, 0.20)
-            - border: '1.5px solid #22c55e'
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? 'rgba(22, 163, 74, 0.12)' : 'rgba(34, 197, 94, 0.20)'; ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1.5px solid #16a34a' : '1.5px solid #22c55e'; ]]]"
             name:
-            - color: "#ffffff"
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#15803d' : '#ffffff'; ]]]"
     s1:
       card:
         type: custom:button-card
         entity: number.ev9_ac_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 60%
         show_icon: false
         show_state: false
@@ -212,6 +226,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_ac_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 70%
         show_icon: false
         show_state: false
@@ -232,6 +248,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_ac_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 80%
         show_icon: false
         show_state: false
@@ -252,6 +270,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_ac_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 90%
         show_icon: false
         show_state: false
@@ -272,6 +292,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_ac_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 100%
         show_icon: false
         show_state: false
@@ -290,6 +312,8 @@ cards:
           styles: *ev9_s2
 - type: custom:button-card
   entity: number.ev9_dc_charging_limit
+  triggers_update:
+  - input_select.ev9_theme_mode
   name: DC FAST CAP
   show_name: true
   show_icon: false
@@ -298,9 +322,9 @@ cards:
     action: none
   styles:
     card:
-    - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
-    - border: 1px solid rgba(255, 255, 255, 0.10)
-    - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'; ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 10px rgba(17, 24, 39, 0.04)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'; ]]]"
     - border-radius: 16px
     - padding: 7px 11px 8px
     - text-align: left
@@ -314,7 +338,7 @@ cards:
     - font-size: 10px
     - font-weight: 900
     - letter-spacing: 0.10em
-    - color: "#7dd3fc"
+    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#1d4ed8' : '#7dd3fc'; ]]]"
     - justify-self: start
     - text-align: left
     - padding-left: 2px
@@ -324,6 +348,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_dc_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 50%
         show_icon: false
         show_state: false
@@ -341,14 +367,16 @@ cards:
         - value: 50
           styles: &ev9_s3
             card:
-            - background: rgba(56, 189, 248, 0.20)
-            - border: '1.5px solid #38bdf8'
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? 'rgba(37, 99, 235, 0.11)' : 'rgba(56, 189, 248, 0.20)'; ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1.5px solid #2563eb' : '1.5px solid #38bdf8'; ]]]"
             name:
-            - color: "#ffffff"
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#1d4ed8' : '#ffffff'; ]]]"
     s1:
       card:
         type: custom:button-card
         entity: number.ev9_dc_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 60%
         show_icon: false
         show_state: false
@@ -369,6 +397,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_dc_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 70%
         show_icon: false
         show_state: false
@@ -389,6 +419,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_dc_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 80%
         show_icon: false
         show_state: false
@@ -409,6 +441,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_dc_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 90%
         show_icon: false
         show_state: false
@@ -429,6 +463,8 @@ cards:
       card:
         type: custom:button-card
         entity: number.ev9_dc_charging_limit
+        triggers_update:
+        - input_select.ev9_theme_mode
         name: 100%
         show_icon: false
         show_state: false
@@ -455,11 +491,46 @@ cards:
     name: Battery (%)
   card_mod:
     style: |
+      {% set m = states('input_select.ev9_theme_mode') %}
+      {% if m == 'Light' %}
       ha-card {
-        background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-        border: 1px solid rgba(255,255,255,0.10);
+        color-scheme: light !important;
+        background: #ffffff !important;
+        border: 1px solid rgba(17, 24, 39, 0.09) !important;
+        box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04) !important;
+        border-radius: 16px;
+        --ha-card-background: #ffffff;
+        --card-background-color: #ffffff;
+        --primary-text-color: #111827;
+        --secondary-text-color: #4b5563;
+        --ha-card-header-color: #111827;
+        --divider-color: rgba(17, 24, 39, 0.08);
+        color: #111827;
+      }
+      {% elif m == 'Dark' %}
+      ha-card {
+        color-scheme: dark !important;
+        background: linear-gradient(160deg, #111c2b 0%, #070b11 100%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        box-shadow: none !important;
+        border-radius: 16px;
+        --ha-card-background: #0b121c;
+        --card-background-color: #0b121c;
+        --primary-text-color: #f8fafc;
+        --secondary-text-color: #94a3b8;
+        --ha-card-header-color: #f8fafc;
+        --divider-color: rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+      }
+      {% else %}
+      ha-card {
+        background: var(--ha-card-background, var(--card-background-color, #ffffff));
+        background: linear-gradient(160deg, light-dark(#ffffff, #111c2b) 0%, light-dark(#ffffff, #070b11) 100%) !important;
+        border: 1px solid light-dark(rgba(17, 24, 39, 0.09), rgba(255, 255, 255, 0.10)) !important;
+        box-shadow: 0 2px 10px light-dark(rgba(17, 24, 39, 0.04), rgba(0, 0, 0, 0)) !important;
         border-radius: 16px;
       }
+      {% endif %}
       ha-card .card-header {
         font-size: 14.5px !important;
         font-weight: 800 !important;

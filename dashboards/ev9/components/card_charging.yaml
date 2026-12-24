@@ -2,6 +2,7 @@
 type: custom:button-card
 entity: switch.ev9_ev_charging
 triggers_update:
+- input_select.ev9_theme_mode
 - switch.ev9_ev_charging
 - binary_sensor.ev9_ev_battery_charge
 - binary_sensor.ev9_ev_battery_plug
@@ -20,9 +21,9 @@ tap_action:
   action: none
 styles:
   card:
-  - background: "[[[ if (entity?.state !== 'on') return 'rgba(15, 24, 38, 0.82)'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (isFinite(kw) && kw > 25) ? 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.94) 100%)' : 'linear-gradient(155deg, rgba(34, 197, 94, 0.22) 0%, rgba(10, 20, 18, 0.94) 100%)'; ]]]"
-  - border: "[[[ if (entity?.state !== 'on') return '1px solid rgba(255, 255, 255, 0.10)'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (isFinite(kw) && kw > 25) ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid rgba(34, 197, 94, 0.52)'; ]]]"
-  - box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08)
+  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); if (entity?.state !== 'on') return L ? '#ffffff' : 'rgba(15, 24, 38, 0.82)'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = isFinite(kw) && kw > 25; return L ? (dc ? 'linear-gradient(155deg, #eff6ff 0%, #ffffff 70%)' : 'linear-gradient(155deg, #f0fdf4 0%, #ffffff 70%)') : (dc ? 'linear-gradient(155deg, rgba(56, 189, 248, 0.22) 0%, rgba(10, 18, 28, 0.94) 100%)' : 'linear-gradient(155deg, rgba(34, 197, 94, 0.22) 0%, rgba(10, 20, 18, 0.94) 100%)'); ]]]"
+  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); if (entity?.state !== 'on') return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; const kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = isFinite(kw) && kw > 25; return L ? (dc ? '1px solid rgba(37, 99, 235, 0.34)' : '1px solid rgba(22, 163, 74, 0.36)') : (dc ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid rgba(34, 197, 94, 0.52)'); ]]]"
+  - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 10px rgba(17, 24, 39, 0.04)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'; ]]]"
   - border-radius: 22px
   - padding: 14px
   - height: 162px
@@ -52,6 +53,14 @@ custom_fields:
           .ev9-bt { gap: 7px !important; }
         }
       entity: switch.ev9_ev_charging
+      triggers_update:
+      - input_select.ev9_theme_mode
+      - binary_sensor.ev9_ev_battery_plug
+      - sensor.ev9_ev_charging_power
+      - sensor.ev9_energy_to_limit
+      - sensor.ev9_ev_battery_charge_remaining_time
+      - sensor.ev9_charging_time_left
+      - sensor.ev9_ev_time_to_full_charge
       show_name: false
       show_icon: false
       tap_action:
@@ -86,19 +95,29 @@ custom_fields:
       custom_fields:
         c: |
           [[[
+            const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false);
             const on = states['switch.ev9_ev_charging']?.state === 'on', plug = states['binary_sensor.ev9_ev_battery_plug']?.state === 'on';
             const kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = on && isFinite(kw) && kw > 25;
-            const acc = dc ? '#38bdf8' : '#22c55e', eL = Number(states['sensor.ev9_energy_to_limit']?.state);
+            const acc = dc ? (L ? '#2563eb' : '#38bdf8') : (L ? '#16a34a' : '#22c55e');
+            const accT = dc ? (L ? '#1d4ed8' : '#38bdf8') : (L ? '#15803d' : '#22c55e');
+            const eL = Number(states['sensor.ev9_energy_to_limit']?.state);
             const rawM = Number(states['sensor.ev9_ev_battery_charge_remaining_time']?.state ?? states['sensor.ev9_charging_time_left']?.state ?? states['sensor.ev9_ev_time_to_full_charge']?.state ?? NaN);
             const eta = isFinite(rawM) && rawM > 0 ? (Math.floor(rawM / 60) > 0 ? `${Math.floor(rawM / 60)}h ${Math.round(rawM % 60)}m` : `${Math.round(rawM)}m`) + ' left' : '';
-            const bTxt = on ? (dc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE'), bCol = on ? acc : (plug ? '#38bdf8' : '#94a3b8');
+            const bTxt = on ? (dc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE');
+            const bCol = on ? accT : (plug ? (L ? '#1d4ed8' : '#38bdf8') : (L ? '#4b5563' : '#94a3b8'));
+            const bBg = on ? (L ? (dc ? 'rgba(37,99,235,0.10)' : 'rgba(22,163,74,0.11)') : acc + '22') : plug ? (L ? 'rgba(37,99,235,0.10)' : 'rgba(56,189,248,0.14)') : (L ? '#f3f4f6' : 'rgba(255,255,255,0.06)');
+            const bBdr = on ? (L ? (dc ? 'rgba(37,99,235,0.32)' : 'rgba(22,163,74,0.35)') : acc + '66') : plug ? (L ? 'rgba(37,99,235,0.30)' : 'rgba(56,189,248,0.38)') : (L ? 'rgba(17,24,39,0.08)' : 'rgba(255,255,255,0.09)');
             const sub = on ? (isFinite(kw) && kw > 0 ? `${kw.toFixed(1)} kW${eta ? ' · ' + eta : ' active'}` : (eta || 'Charging active')) : (plug ? (isFinite(eL) && eL > 0 ? `Ready · +${eL.toFixed(1)} kWh` : 'Ready · Tap to charge') : (isFinite(eL) && eL > 0 ? `Unplugged · +${eL.toFixed(1)} kWh` : 'Unplugged'));
-            return `<div class="ev9-bt" style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : 'rgba(255,255,255,0.07)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? `0 0 14px ${acc}77` : 'none'};"><ha-icon icon="mdi:ev-station" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? '#070b11' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${bCol};background:${on ? acc + '22' : plug ? 'rgba(56,189,248,0.14)' : 'rgba(255,255,255,0.06)'};border:1px solid ${on ? acc + '66' : plug ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.09)'};padding:4px 9px;border-radius:999px;line-height:1;">${bTxt}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:#fff;line-height:1.15;padding-left:1px;">Charging</div><div style="font-size:10.5px;font-weight:600;color:${on ? acc : '#94a3b8'};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
+            return `<div class="ev9-bt" style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : (L ? '#f3f4f6' : 'rgba(255,255,255,0.07)')};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? (L ? `0 4px 10px ${acc}33` : `0 0 14px ${acc}77`) : 'none'};"><ha-icon icon="mdi:ev-station" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? (L ? '#ffffff' : '#070b11') : (L ? '#374151' : '#cbd5e1')};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${bCol};background:${bBg};border:1px solid ${bBdr};padding:4px 9px;border-radius:999px;line-height:1;">${bTxt}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:${L ? '#111827' : '#fff'};line-height:1.15;padding-left:1px;">Charging</div><div style="font-size:10.5px;font-weight:600;color:${on ? accT : (L ? '#4b5563' : '#94a3b8')};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
           ]]]
   step:
     card:
       type: custom:button-card
       entity: number.ev9_ac_charging_limit
+      triggers_update:
+      - input_select.ev9_theme_mode
+      - binary_sensor.ev9_ev_battery_charge
+      - sensor.ev9_ev_charging_power
       show_name: false
       show_icon: false
       show_state: false
@@ -106,8 +125,8 @@ custom_fields:
         action: none
       styles:
         card:
-        - background: rgba(7, 12, 20, 0.62)
-        - border: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '1px solid rgba(56, 189, 248, 0.30)' : '1px solid rgba(34, 197, 94, 0.24)'; ]]]"
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#f3f4f6' : 'rgba(7, 12, 20, 0.62)'; ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25; return L ? (dc ? '1px solid rgba(37, 99, 235, 0.25)' : '1px solid rgba(17, 24, 39, 0.08)') : (dc ? '1px solid rgba(56, 189, 248, 0.30)' : '1px solid rgba(34, 197, 94, 0.24)'); ]]]"
         - border-radius: 999px
         - padding: 3px
         - box-shadow: none
@@ -122,6 +141,10 @@ custom_fields:
           card:
             type: custom:button-card
             entity: number.ev9_ac_charging_limit
+            triggers_update:
+            - input_select.ev9_theme_mode
+            - binary_sensor.ev9_ev_battery_charge
+            - sensor.ev9_ev_charging_power
             icon: mdi:minus
             show_name: false
             tap_action:
@@ -135,21 +158,26 @@ custom_fields:
                   value: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), e = (c && isFinite(kw) && kw > 25) ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit', v = Number(states[e]?.state); return Math.max(50, Math.min(100, (isFinite(v) ? Math.round(v) : 80) - 10)); ]]]"
             styles: &ev9_s1
               card:
-              - background: rgba(255, 255, 255, 0.08)
-              - border: none
-              - box-shadow: none
+              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'rgba(255, 255, 255, 0.08)'; ]]]"
+              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.08)' : 'none'; ]]]"
+              - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 1px 2px rgba(17, 24, 39, 0.06)' : 'none'; ]]]"
               - border-radius: 999px
               - width: 34px
               - height: 32px
               - padding: 0
               - cursor: pointer
               icon:
-              - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#7dd3fc' : '#86efac'; ]]]"
+              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25; return L ? (dc ? '#1d4ed8' : '#15803d') : (dc ? '#7dd3fc' : '#86efac'); ]]]"
               - width: 17px
         v:
           card:
             type: custom:button-card
             entity: number.ev9_ac_charging_limit
+            triggers_update:
+            - input_select.ev9_theme_mode
+            - binary_sensor.ev9_ev_battery_charge
+            - sensor.ev9_ev_charging_power
+            - number.ev9_dc_charging_limit
             show_icon: false
             show_name: false
             show_label: true
@@ -175,13 +203,17 @@ custom_fields:
               label:
               - font-size: 12px
               - font-weight: 900
-              - color: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state); return (c && isFinite(kw) && kw > 25) ? '#38bdf8' : '#4ade80'; ]]]"
+              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25; return L ? (dc ? '#1d4ed8' : '#15803d') : (dc ? '#38bdf8' : '#4ade80'); ]]]"
               - letter-spacing: 0.02em
               - font-variant-numeric: tabular-nums
         p:
           card:
             type: custom:button-card
             entity: number.ev9_ac_charging_limit
+            triggers_update:
+            - input_select.ev9_theme_mode
+            - binary_sensor.ev9_ev_battery_charge
+            - sensor.ev9_ev_charging_power
             icon: mdi:plus
             show_name: false
             tap_action:

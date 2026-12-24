@@ -91,6 +91,13 @@ input_select:
     icon: mdi:source-branch
     options:
       - main
+  ev9_theme_mode:
+    name: EV9 dashboard theme
+    icon: mdi:theme-light-dark
+    options:
+      - Auto
+      - Dark
+      - Light
   ev9_charge_anim_style:
     name: EV9 charging animation style
     icon: mdi:animation-play-outline

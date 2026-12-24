@@ -9,8 +9,9 @@ cards:
     action: none
   styles:
     card:
-    - background: 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'
-    - border: 1px solid rgba(255, 255, 255, 0.10)
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'linear-gradient(160deg, #111c2b 0%, #070b11 100%)'; ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
+    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 10px rgba(17, 24, 39, 0.04)' : 'none'; ]]]"
     - border-radius: 18px
     - padding: 11px 14px
     - text-align: left
@@ -25,6 +26,7 @@ cards:
   custom_fields:
     c: |
       [[[
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false);
         const n = e => Number(states[e]?.state);
         const ok = e => { const s = states[e]?.state; return Boolean(s) && !['unavailable','unknown',''].includes(String(s).toLowerCase()); };
         const dUnit = hass.config.unit_system.length || 'mi';
@@ -47,7 +49,9 @@ cards:
         const isEvseSrc = src === 'EVSE' || src === 'CPH50';
         const metered = (chg && atHome && evseLive) || (!chg && isEvseSrc);
         const isDcfc = dcLive || (!chg && src === 'DCFC');
-        const box = (cap, val, unit, col) => `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:7px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:#94a3b8;">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:2px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:#64748b;margin-top:1px;">${unit || '&nbsp;'}</div></div>`;
+        const em = L ? '#15803d' : '#22c55e', sk = L ? '#1d4ed8' : '#38bdf8', am = L ? '#b45309' : '#fbbf24', pu = L ? '#6d28d9' : '#c084fc';
+        const mut = L ? '#4b5563' : '#94a3b8', capC = L ? '#6b7280' : '#64748b';
+        const box = (cap, val, unit, col) => `<div style="background:${L ? '#f9fafb' : 'rgba(255,255,255,0.03)'};border:1px solid ${L ? 'rgba(17,24,39,0.08)' : 'rgba(255,255,255,0.07)'};border-radius:12px;padding:7px 5px;text-align:center;font-variant-numeric:tabular-nums;"><div style="font-size:8.5px;font-weight:800;color:${mut};">${cap}</div><div style="font-size:15px;font-weight:900;color:${col};margin-top:2px;line-height:1.1;">${val}</div><div style="font-size:9px;font-weight:700;color:${capC};margin-top:1px;">${unit || '&nbsp;'}</div></div>`;
         const evseHas = (atHome || (!chg && isEvseSrc)) && (ok('sensor.ev9_evse_status') || ok('sensor.ev9_evse_power') || ok('sensor.ev9_evse_energy'));
         const evseE = n('sensor.ev9_evse_energy'), evseC = n('sensor.ev9_evse_cost');
         const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -59,13 +63,14 @@ cards:
         else if (ok('sensor.ev9_evse_status')) evseParts.push(evseSt.replace(/_/g, ' '));
         else evseParts.push('Ready');
         if (isFinite(evseC) && evseC > 0) evseParts.push(cur + evseC.toFixed(2));
-        const evseBar = evseHas ? `<div style="margin-top:8px;padding:7px 10px;border-radius:11px;background:rgba(7,12,20,0.58);border:1px solid rgba(56,189,248,0.16);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;"><span style="color:#94a3b8;display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:${evseLive ? '#22c55e' : '#38bdf8'};box-shadow:${evseLive ? '0 0 6px #22c55e' : 'none'};"></span>${evseNm}</span><span style="color:#e2e8f0;">${evseParts.join(' · ')}</span></div>` : '';
+        const evseBar = evseHas ? `<div style="margin-top:8px;padding:7px 10px;border-radius:11px;background:${L ? '#f3f4f6' : 'rgba(7,12,20,0.58)'};border:1px solid ${L ? 'rgba(37,99,235,0.20)' : 'rgba(56,189,248,0.16)'};display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;"><span style="color:${mut};display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:${evseLive ? em : sk};${evseLive && !L ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span>${evseNm}</span><span style="color:${L ? '#111827' : '#e2e8f0'};">${evseParts.join(' · ')}</span></div>` : '';
         const rTxt = isFinite(rate) && rate > 0 ? ` · ${cur}${rate.toFixed(dcLive ? 2 : 3)}/kWh` : '';
-        const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;"><span>To ${lim}% ${dcLive ? 'DC ' : ''}Cap${rTxt}</span><span style="color:#e2e8f0;white-space:nowrap;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
-        const mBadge = metered ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.34);padding:3px 7px;border-radius:999px;line-height:1;">${evseBg}</span>` : isDcfc ? `<span style="font-size:8.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.42);padding:3px 7px;border-radius:999px;line-height:1;">DCFC</span>` : '';
-        return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:#38bdf8;">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><div style="display:flex;align-items:center;gap:5px;">${mBadge}<span style="font-size:9.5px;font-weight:800;color:${chg ? '#22c55e' : '#94a3b8'};background:${chg ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.06)'};border:1px solid ${chg ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', dUnit + '/kWh', '#38bdf8')}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', '#22c55e')}${box('COST', isFinite(cost) ? cur + cost.toFixed(2) : '—', curLbl, '#fbbf24')}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', dUnit === 'km' ? 'km' : 'miles', '#c084fc')}</div>${evseBar}${ftr}</div>`;
+        const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:8px;padding-top:7px;border-top:1px solid ${L ? 'rgba(17,24,39,0.08)' : 'rgba(255,255,255,0.06)'};display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:${mut};font-variant-numeric:tabular-nums;"><span>To ${lim}% ${dcLive ? 'DC ' : ''}Cap${rTxt}</span><span style="color:${L ? '#111827' : '#e2e8f0'};white-space:nowrap;">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
+        const mBadge = metered ? `<span style="font-size:8.5px;font-weight:800;color:${sk};background:${L ? 'rgba(37,99,235,0.10)' : 'rgba(56,189,248,0.14)'};border:1px solid ${L ? 'rgba(37,99,235,0.30)' : 'rgba(56,189,248,0.34)'};padding:3px 7px;border-radius:999px;line-height:1;">${evseBg}</span>` : isDcfc ? `<span style="font-size:8.5px;font-weight:800;color:${sk};background:${L ? 'rgba(37,99,235,0.10)' : 'rgba(56,189,248,0.16)'};border:1px solid ${L ? 'rgba(37,99,235,0.34)' : 'rgba(56,189,248,0.42)'};padding:3px 7px;border-radius:999px;line-height:1;">DCFC</span>` : '';
+        return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">${chg ? 'LIVE CHARGE SESSION' : 'LAST CHARGE SESSION'}</span><div style="display:flex;align-items:center;gap:5px;">${mBadge}<span style="font-size:9.5px;font-weight:800;color:${chg ? em : mut};background:${chg ? (L ? 'rgba(22,163,74,0.11)' : 'rgba(34,197,94,0.16)') : (L ? '#f3f4f6' : 'rgba(255,255,255,0.06)')};border:1px solid ${chg ? (L ? 'rgba(22,163,74,0.35)' : 'rgba(34,197,94,0.4)') : (L ? 'rgba(17,24,39,0.08)' : 'rgba(255,255,255,0.1)')};padding:3px 9px;border-radius:999px;line-height:1;">${chg ? 'LIVE' : 'COMPLETED'}</span></div></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;">${box('EFF', isFinite(eff) && eff > 0 ? eff.toFixed(1) : '—', dUnit + '/kWh', sk)}${box('ENERGY', isFinite(kwh) ? kwh.toFixed(1) : '—', 'kWh', em)}${box('COST', isFinite(cost) ? cur + cost.toFixed(2) : '—', curLbl, am)}${box('ADDED', isFinite(gain) ? '+' + Math.round(gain) : '—', dUnit === 'km' ? 'km' : 'miles', pu)}</div>${evseBar}${ftr}</div>`;
       ]]]
   triggers_update:
+  - input_select.ev9_theme_mode
   - binary_sensor.ev9_ev_battery_charge
   - device_tracker.ev9_location
   - sensor.ev9_ev_charging_power
@@ -100,11 +105,46 @@ cards:
     name: Battery (%)
   card_mod:
     style: |
+      {% set m = states('input_select.ev9_theme_mode') %}
+      {% if m == 'Light' %}
       ha-card {
-        background: linear-gradient(160deg, #111c2b 0%, #070b11 100%);
-        border: 1px solid rgba(255,255,255,0.10);
+        color-scheme: light !important;
+        background: #ffffff !important;
+        border: 1px solid rgba(17, 24, 39, 0.09) !important;
+        box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04) !important;
+        border-radius: 16px;
+        --ha-card-background: #ffffff;
+        --card-background-color: #ffffff;
+        --primary-text-color: #111827;
+        --secondary-text-color: #4b5563;
+        --ha-card-header-color: #111827;
+        --divider-color: rgba(17, 24, 39, 0.08);
+        color: #111827;
+      }
+      {% elif m == 'Dark' %}
+      ha-card {
+        color-scheme: dark !important;
+        background: linear-gradient(160deg, #111c2b 0%, #070b11 100%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        box-shadow: none !important;
+        border-radius: 16px;
+        --ha-card-background: #0b121c;
+        --card-background-color: #0b121c;
+        --primary-text-color: #f8fafc;
+        --secondary-text-color: #94a3b8;
+        --ha-card-header-color: #f8fafc;
+        --divider-color: rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+      }
+      {% else %}
+      ha-card {
+        background: var(--ha-card-background, var(--card-background-color, #ffffff));
+        background: linear-gradient(160deg, light-dark(#ffffff, #111c2b) 0%, light-dark(#ffffff, #070b11) 100%) !important;
+        border: 1px solid light-dark(rgba(17, 24, 39, 0.09), rgba(255, 255, 255, 0.10)) !important;
+        box-shadow: 0 2px 10px light-dark(rgba(17, 24, 39, 0.04), rgba(0, 0, 0, 0)) !important;
         border-radius: 16px;
       }
+      {% endif %}
       ha-card .card-header {
         font-size: 14.5px !important;
         font-weight: 800 !important;

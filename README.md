@@ -1,11 +1,12 @@
 # Kia EV9 Unified Cockpit Dashboard for Home Assistant (`v3.0`)
 
-A modern, zero-scroll dark-mode cockpit dashboard for Home Assistant — crafted for **Kia EV9** owners and easily customizable for **any Kia EV** (`EV6`, `Niro EV`, `EV3`, etc.) powered by the [Kia Uvo / Hyundai Bluelink (`kia_uvo`)](https://github.com/Hyundai-Kia-Connect/kia_uvo) integration.
+A modern, zero-scroll adaptive cockpit dashboard for Home Assistant — featuring automatic **Dark (Atelier Midnight)** and **Light (Alabaster Minimal)** themes, crafted for **Kia EV9** owners and easily customizable for **any Kia EV** (`EV6`, `Niro EV`, `EV3`, etc.) powered by the [Kia Uvo / Hyundai Bluelink (`kia_uvo`)](https://github.com/Hyundai-Kia-Connect/kia_uvo) integration.
 
 Built as a **single adaptive dashboard** (`v3.0`), it automatically adjusts between a sleek single-column **Phone / Portrait** layout and a widescreen 2-column **Tablet / Desktop** layout — no scrolling required on either screen, and no duplicate dashboards to maintain.
 
 - **Current Release**: **`v3.0.0`** (`main` branch)
 - **Supported Screens**: Single adaptive dashboard — Phone (`< 840px`) & Tablet / Desktop (`≥ 840px`)
+- **Adaptive Themes**: **`Auto` | `Dark` | `Light`** — follows each device's HA Companion App / OS theme automatically (`Auto` default), switching smoothly between **Atelier Midnight** (Dark) and **Alabaster Minimal** (Light), including adaptive map tiles
 - **Global Ready**: Automatically uses your Home Assistant distance units (`mi` or `km`), temperature units (`°F` or `°C`), and selectable currency (`$`, `€`, `£`, `C$`, `A$`)
 
 <p align="center">
@@ -27,13 +28,16 @@ Built as a **single adaptive dashboard** (`v3.0`), it automatically adjusts betw
 
 - **One Adaptive Dashboard, Zero Scrolling**
   - **Phone / Portrait (`< 840px`)**: Open-canvas Studio Hero stage, 4-button Calm Dock, and 2×2 Atelier Bento Grid fit cleanly on a single mobile screen.
-  - **Tablet / Landscape (`≥ 840px`)**: Automatically expands into a balanced 2-column cockpit pairing the Hero + Quick Controls + 5-tile **Vehicle Vitals & Perimeter** strip on the left with a live dark-mode **Location Map** and the 2×2 Bento Grid on the right.
+  - **Tablet / Landscape (`≥ 840px`)**: Automatically expands into a balanced 2-column cockpit pairing the Hero + Quick Controls + 5-tile **Vehicle Vitals & Perimeter** strip on the left with a live theme-matched **Location Map** and the 2×2 Bento Grid on the right.
+- **Adaptive Dark & Light Modes (`Auto` | `Dark` | `Light`)**
+  - Defaults to **`Auto`**, automatically matching each device's Home Assistant Companion App or OS theme — so your phone can run **Alabaster Minimal** in daylight while a wall tablet runs **Atelier Midnight** at night.
+  - Override anytime with 1 tap in **`⚙` Dashboard Configuration** (`Auto`, `Dark`, or `Light`), updating the Hero stage, bento cards, popups, charts, and map tiles instantly.
 - **Studio Hero Stage & Live Charging Animations**
-  - Displays your vehicle over a midnight-blue spotlight with paired **Range + Battery %** readout, color-coded **AC (emerald)** and **DC (cyan)** limit markers directly on the charge bar, and live charging power + completion clock ETA.
+  - Displays your vehicle over a studio spotlight (midnight-blue in Dark, gallery-silver in Alabaster Light) with paired **Range + Battery %** readout, color-coded **AC (emerald)** and **DC (blue/cyan)** limit markers directly on the charge bar, and live charging power + completion clock ETA.
   - Choose from **3 live charging animations** right inside the dashboard: **Tether** (minimal glowing cable), **Wallbox** (pedestal + flowing cable), or **Beacon** (pulsing port halo) — mirrored automatically for **Left** or **Right** charge ports.
   - Tap the **Vehicle** for Diagnostics & Health, the **Location Pill** for the interactive map + Find My Car, the **Charge Bar** for Energy & Charging Studio, or **`⚙`** for Dashboard Configuration.
 - **In-App Dashboard Configuration (`⚙` Button — No YAML Editing!)**
-  - Upload your own vehicle photo, pick a 1-tap Kia preset (**EV9**, **EV6**, **Niro EV**, **EV3**), align your exact charge port with a **live interactive preview + crosshair**, switch charging animation styles, toggle closure alerts (**Silhouette Pins** vs **Universal Pill**), set currency / battery pack size / electricity rates, and pull future GitHub updates in 1 tap.
+  - Switch **Appearance & Theme** (`Auto` | `Dark` | `Light`), upload your own vehicle photo, pick a 1-tap Kia preset (**EV9**, **EV6**, **Niro EV**, **EV3**), align your exact charge port with a **live interactive preview + crosshair**, switch charging animation styles, toggle closure alerts (**Silhouette Pins** vs **Universal Pill**), set currency / battery pack size / electricity rates, auto-detect your Kia + smart home charger, and pull future GitHub updates in 1 tap.
 - **Unified 4-Card 50/50 Bento Grid**
   - **Charging**: Live plug/power/ETA status, adaptive `− AC % +` stepper (automatically switches to `− DC % +` during DC fast charging), and tap-to-open **Energy & Charging Studio** with 1-tap `50%–100%` limit buttons.
   - **Climate**: One-tap cabin preconditioning, clamped `− Temp +` stepper, and tap-to-open **Climate & Comfort** controls (Defrost, Battery Preconditioning, Steering Wheel, Mirrors, Rear Window).
