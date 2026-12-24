@@ -430,6 +430,8 @@ script:
             continue_on_error: true
           - action: input_select.reload
             continue_on_error: true
+          - action: shell_command.reload
+            continue_on_error: true
           - event: ev9_github_sync_reload
             event_data:
               branch: "{{ target_branch }}"
@@ -596,7 +598,7 @@ script:
           all_b: "{{ states.binary_sensor | map(attribute='entity_id') | list }}"
           kia_matches: "{{ all_s | select('match', '^sensor\\..+_ev_battery_level$') | list }}"
           kia_prefix: "{{ kia_matches[0][7:-17] if (kia_matches | length) > 0 else '' }}"
-          evse_match: >
+          evse: >
             {% set ns = namespace(preset='', prefix='', name='', badge='') %}
             {% for e in all_s | select('match', '^sensor\\..+_energy_output$') | list %}
               {% set p = e[7:-14] %}
@@ -640,8 +642,7 @@ script:
                 {% set ns.preset = 'Easee' %}{% set ns.prefix = p %}{% set ns.name = 'Easee Charger' %}{% set ns.badge = 'EVSE' %}
               {% endif %}
             {% endfor %}
-            {{ {'preset': ns.preset, 'prefix': ns.prefix, 'name': ns.name, 'badge': ns.badge} | tojson }}
-          evse: "{{ evse_match | from_json }}"
+            {{ {'preset': ns.preset, 'prefix': ns.prefix, 'name': ns.name, 'badge': ns.badge} }}
       - if:
           - condition: template
             value_template: "{{ (kia_prefix | length) > 0 }}"
@@ -732,6 +733,8 @@ script:
           - action: template.reload
             continue_on_error: true
           - action: automation.reload
+            continue_on_error: true
+          - action: shell_command.reload
             continue_on_error: true
           - action: persistent_notification.create
             data:
