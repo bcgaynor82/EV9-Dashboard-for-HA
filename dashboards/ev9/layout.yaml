@@ -1,54 +1,82 @@
 # Version: v3.0.0 | Architecture: Unified Adaptive Cockpit (Pure HA Core visibility: screen)
 # Phone & Portrait Tablet (< 840px): Centered single-column stack (zero scroll)
 # Landscape Tablet & Desktop (>= 840px): Balanced 50/50 2-column cockpit (305px Hero/Map horizon, zero scroll)
-type: vertical-stack
-cards:
-  # ── Phone & Portrait Tablet Layout (< 840px) ─────────────────────────────────
-  - type: vertical-stack
-    visibility:
-      - condition: screen
-        media_query: "(max-width: 839px)"
-    cards:
-      - !include components/hero.yaml
-      - !include components/quick_controls.yaml
-      - type: grid
-        columns: 2
-        square: false
-        cards:
-          - !include components/card_charging.yaml
-          - !include components/card_climate.yaml
-      - type: grid
-        columns: 2
-        square: false
-        cards:
-          - !include components/card_session.yaml
-          - !include components/card_departure.yaml
+# Wrapped in custom:mod-card so the full canvas backdrop adapts to Auto / Dark / Light even when overriding HA's global theme.
+type: custom:mod-card
+card:
+  type: vertical-stack
+  cards:
+    # ── Phone & Portrait Tablet Layout (< 840px) ─────────────────────────────────
+    - type: vertical-stack
+      visibility:
+        - condition: screen
+          media_query: "(max-width: 839px)"
+      cards:
+        - !include components/hero.yaml
+        - !include components/quick_controls.yaml
+        - type: grid
+          columns: 2
+          square: false
+          cards:
+            - !include components/card_charging.yaml
+            - !include components/card_climate.yaml
+        - type: grid
+          columns: 2
+          square: false
+          cards:
+            - !include components/card_session.yaml
+            - !include components/card_departure.yaml
 
-  # ── Landscape Tablet & Desktop Layout (>= 840px) ─────────────────────────────
-  - type: grid
-    columns: 2
-    square: false
-    visibility:
-      - condition: screen
-        media_query: "(min-width: 840px)"
-    cards:
-      - type: vertical-stack
-        cards:
-          - !include components/hero.yaml
-          - !include components/quick_controls.yaml
-          - !include components/vitals.yaml
-      - type: vertical-stack
-        cards:
-          - !include components/map.yaml
-          - type: grid
-            columns: 2
-            square: false
-            cards:
-              - !include components/card_charging.yaml
-              - !include components/card_climate.yaml
-          - type: grid
-            columns: 2
-            square: false
-            cards:
-              - !include components/card_session.yaml
-              - !include components/card_departure.yaml
+    # ── Landscape Tablet & Desktop Layout (>= 840px) ─────────────────────────────
+    - type: grid
+      columns: 2
+      square: false
+      visibility:
+        - condition: screen
+          media_query: "(min-width: 840px)"
+      cards:
+        - type: vertical-stack
+          cards:
+            - !include components/hero.yaml
+            - !include components/quick_controls.yaml
+            - !include components/vitals.yaml
+        - type: vertical-stack
+          cards:
+            - !include components/map.yaml
+            - type: grid
+              columns: 2
+              square: false
+              cards:
+                - !include components/card_charging.yaml
+                - !include components/card_climate.yaml
+            - type: grid
+              columns: 2
+              square: false
+              cards:
+                - !include components/card_session.yaml
+                - !include components/card_departure.yaml
+card_mod:
+  style: |
+    {% set m = states('input_select.ev9_theme_mode') %}
+    :host {
+      display: block;
+      width: 100%;
+      min-height: 100%;
+    }
+    ha-card {
+      {% if m == 'Light' %}
+      background: #f3f4f6 !important;
+      color-scheme: light !important;
+      {% elif m == 'Dark' %}
+      background: #0b0e14 !important;
+      color-scheme: dark !important;
+      {% else %}
+      background: light-dark(#f3f4f6, #0b0e14) !important;
+      {% endif %}
+      min-height: calc(100dvh - var(--header-height, 56px) - env(safe-area-inset-top, 0px));
+      box-sizing: border-box !important;
+      padding: 6px 6px 8px !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
