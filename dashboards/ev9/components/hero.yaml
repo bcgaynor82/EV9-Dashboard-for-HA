@@ -21,6 +21,7 @@ triggers_update:
 - number.ev9_dc_charging_limit
 - lock.ev9_door_lock
 - switch.ev9_climate
+- binary_sensor.ev9_hvac
 - climate.ev9_climate_control
 - binary_sensor.ev9_front_left_door
 - binary_sensor.ev9_front_right_door
@@ -317,6 +318,7 @@ custom_fields:
       - binary_sensor.ev9_ev_battery_plug
       - sensor.ev9_ev_charging_power
       - switch.ev9_climate
+      - binary_sensor.ev9_hvac
       - climate.ev9_climate_control
       - binary_sensor.ev9_front_left_door
       - binary_sensor.ev9_front_right_door
@@ -362,7 +364,7 @@ custom_fields:
             const S = e => states[e]?.state, num = e => Number(S(e)), on = e => S(e) === 'on';
             const ok = v => v && !['unknown','unavailable',''].includes(String(v).toLowerCase());
             const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
-            const climOn = on('switch.ev9_climate'), cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
+            const climOn = on('switch.ev9_climate') || on('binary_sensor.ev9_hvac'), cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
             const isF = (hass.config.unit_system.temperature || '°F') === '°F';
             const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
             const isDc = chg && (on('input_boolean.ev9_session_was_dc') || (isFinite(kw) && kw > 25));
@@ -439,6 +441,7 @@ custom_fields:
       - sensor.ev9_cost_to_limit
       - lock.ev9_door_lock
       - switch.ev9_climate
+      - binary_sensor.ev9_hvac
       - climate.ev9_climate_control
       show_name: false
       show_icon: false
@@ -484,7 +487,7 @@ custom_fields:
             const okS = isFinite(socR) && socR >= 0, okR = isFinite(rngR) && rngR >= 0;
             const soc = okS ? Math.min(100, Math.max(0, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
             const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
-            const locked = S('lock.ev9_door_lock') === 'locked', climOn = on('switch.ev9_climate');
+            const locked = S('lock.ev9_door_lock') === 'locked', climOn = on('switch.ev9_climate') || on('binary_sensor.ev9_hvac');
             const cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = Number(cA.current_temperature);
             const unit = hass.config.unit_system.temperature || '°F', isF = unit === '°F';
             const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));

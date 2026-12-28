@@ -153,3 +153,232 @@ ev9_safe_action:
             entity_id: "{{ target_entity }}"
           data: "{{ action_data | default({}, true) }}"
           continue_on_error: true
+
+ev9_cycle_seat_climate:
+  alias: "EV9: Cycle Seat Heat/Cool Preset"
+  description: "Cycles a ha_kia_hyundai seat climate preset through Heat (High→Med→Low→Off), Cool (High→Med→Low→Off), or straight to Off."
+  mode: parallel
+  max: 8
+  fields:
+    seat_entity:
+      description: "Target select entity (e.g. select.ev9_seat_driver_with_climate)"
+      required: true
+      selector:
+        entity:
+          domain: select
+    mode:
+      description: "Cycle direction: heat, cool, or off"
+      default: "heat"
+      selector:
+        select:
+          options: ["heat", "cool", "off"]
+  sequence:
+    - variables:
+        cur: "{{ states(seat_entity) | default('Off', true) }}"
+        heat_map:
+          High Heat: Medium Heat
+          Medium Heat: Low Heat
+          Low Heat: "Off"
+        cool_map:
+          High Cool: Medium Cool
+          Medium Cool: Low Cool
+          Low Cool: "Off"
+        next_opt: >
+          {% if mode == 'off' %}Off
+          {% elif mode == 'cool' %}{{ cool_map.get(cur, 'High Cool') }}
+          {% else %}{{ heat_map.get(cur, 'High Heat') }}{% endif %}
+    - action: select.select_option
+      target:
+        entity_id: "{{ seat_entity }}"
+      data:
+        option: "{{ next_opt }}"
+      continue_on_error: true
+
+ev9_cycle_steering_heat:
+  alias: "EV9: Cycle Steering Wheel Heat Preset"
+  description: "Cycles ha_kia_hyundai steering wheel heat preset (Off → High → Low → Off)."
+  mode: single
+  sequence:
+    - variables:
+        cur: "{{ states('select.ev9_steering_wheel_heat_with_climate') | default('Off', true) }}"
+        next_opt: >
+          {% if cur == 'High' %}Low
+          {% elif cur == 'Low' %}Off
+          {% else %}High{% endif %}
+    - action: select.select_option
+      target:
+        entity_id: select.ev9_steering_wheel_heat_with_climate
+      data:
+        option: "{{ next_opt }}"
+      continue_on_error: true
+
+ev9_apply_comfort_preset:
+  alias: "EV9: Apply Cabin Comfort Preset"
+  description: "Applies 1-tap Winter, Summer, or Clear comfort preset to ha_kia_hyundai climate controls."
+  mode: restart
+  fields:
+    preset:
+      description: "Preset name: winter, summer, or clear"
+      required: true
+      selector:
+        select:
+          options: ["winter", "summer", "clear"]
+  sequence:
+    - choose:
+        - conditions: "{{ preset == 'winter' }}"
+          sequence:
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_driver_with_climate}
+              data: {option: High Heat}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_passenger_with_climate}
+              data: {option: "Off"}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_left_rear_with_climate}
+              data: {option: "Off"}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_right_rear_with_climate}
+              data: {option: "Off"}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_steering_wheel_heat_with_climate}
+              data: {option: High}
+              continue_on_error: true
+            - action: switch.turn_on
+              target:
+                entity_id:
+                  - switch.ev9_front_defrost_with_climate
+                  - switch.ev9_rear_defrost_with_climate
+              continue_on_error: true
+        - conditions: "{{ preset == 'summer' }}"
+          sequence:
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_driver_with_climate}
+              data: {option: High Cool}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_passenger_with_climate}
+              data: {option: High Cool}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_left_rear_with_climate}
+              data: {option: "Off"}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_seat_right_rear_with_climate}
+              data: {option: "Off"}
+              continue_on_error: true
+            - action: select.select_option
+              target: {entity_id: select.ev9_steering_wheel_heat_with_climate}
+              data: {option: "Off"}
+              continue_on_error: true
+            - action: switch.turn_off
+              target:
+                entity_id:
+                  - switch.ev9_front_defrost_with_climate
+                  - switch.ev9_rear_defrost_with_climate
+              continue_on_error: true
+      default:
+        - action: select.select_option
+          target:
+            entity_id:
+              - select.ev9_seat_driver_with_climate
+              - select.ev9_seat_passenger_with_climate
+              - select.ev9_seat_left_rear_with_climate
+              - select.ev9_seat_right_rear_with_climate
+              - select.ev9_steering_wheel_heat_with_climate
+          data: {option: "Off"}
+          continue_on_error: true
+        - action: switch.turn_off
+          target:
+            entity_id:
+              - switch.ev9_front_defrost_with_climate
+              - switch.ev9_rear_defrost_with_climate
+          continue_on_error: true
+
+ev9_hybrid_climate_start:
+  alias: "EV9: Start Climate (Hybrid Comfort)"
+  description: "Starts cabin climate with armed ha_kia_hyundai seat/steering/defrost presets when available, or falls back seamlessly to kia_uvo."
+  mode: single
+  sequence:
+    - variables:
+        dev_id: "{{ device_id('select.ev9_seat_driver_with_climate') or device_id('climate.ev9_climate') or '' }}"
+        use_hybrid: "{{ (dev_id | length) > 0 and is_state('binary_sensor.ev9_hybrid_comfort_available', 'on') }}"
+        payload: >
+          {% set raw_t = state_attr('climate.ev9_climate_control', 'temperature') or state_attr('climate.ev9_climate', 'temperature') or 72 %}
+          {% set ns = namespace(d={
+            'device_id': dev_id,
+            'climate': true,
+            'temperature': raw_t | float(72) | round(0) | int,
+            'defrost': is_state('switch.ev9_front_defrost_with_climate', 'on'),
+            'heating': is_state('switch.ev9_rear_defrost_with_climate', 'on')
+          }) %}
+          {% set wh = states('select.ev9_steering_wheel_heat_with_climate') %}
+          {% if wh in ['Off', 'Low', 'High', 'On', 'Auto'] %}
+            {% set ns.d = dict(ns.d, steering_wheel_heat=wh) %}
+          {% endif %}
+          {% set valid_seat = ['High Heat', 'Medium Heat', 'Low Heat', 'High Cool', 'Medium Cool', 'Low Cool'] %}
+          {% for k, e in [
+            ('driver_seat', 'select.ev9_seat_driver_with_climate'),
+            ('passenger_seat', 'select.ev9_seat_passenger_with_climate'),
+            ('left_rear_seat', 'select.ev9_seat_left_rear_with_climate'),
+            ('right_rear_seat', 'select.ev9_seat_right_rear_with_climate')
+          ] %}
+            {% if states(e) in valid_seat %}
+              {% set ns.d = dict(ns.d, **{k: states(e)}) %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.d }}
+    - if:
+        - condition: template
+          value_template: "{{ use_hybrid }}"
+      then:
+        - action: ha_kia_hyundai.start_climate
+          data: "{{ payload }}"
+          continue_on_error: true
+        - delay:
+            seconds: 4
+        - action: kia_uvo.update
+          continue_on_error: true
+      else:
+        - action: script.ev9_safe_action
+          data:
+            target_action: switch.turn_on
+            target_entity: switch.ev9_climate
+
+ev9_hybrid_climate_stop:
+  alias: "EV9: Stop Climate (Hybrid Comfort)"
+  description: "Stops cabin climate cleanly across ha_kia_hyundai and kia_uvo without duplicate wake calls."
+  mode: single
+  sequence:
+    - variables:
+        has_hybrid_stop: "{{ (device_id('button.ev9_remote_stop') is not none) and is_state('binary_sensor.ev9_hybrid_comfort_available', 'on') }}"
+    - if:
+        - condition: template
+          value_template: "{{ has_hybrid_stop and is_state('binary_sensor.ev9_hvac', 'on') }}"
+      then:
+        - action: button.press
+          target:
+            entity_id: button.ev9_remote_stop
+          continue_on_error: true
+        - delay:
+            seconds: 4
+        - action: kia_uvo.update
+          continue_on_error: true
+        - if:
+            - condition: state
+              entity_id: switch.ev9_climate
+              state: "on"
+          then:
+            - action: script.ev9_safe_action
+              data:
+                target_action: switch.turn_off
+                target_entity: switch.ev9_climate
+      else:
+        - action: script.ev9_safe_action
+          data:
+            target_action: switch.turn_off
+            target_entity: switch.ev9_climate

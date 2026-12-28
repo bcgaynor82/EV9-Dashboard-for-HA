@@ -379,6 +379,12 @@ template:
           {% set eff = 0.94 if dc else states('input_number.ev9_charge_efficiency')|float(0.9) %}
           {{ (kwh / eff * rate) | round(2) }}
 
+  - binary_sensor:
+      - name: EV9 hybrid comfort available
+        unique_id: ev9_hybrid_comfort_available
+        state: >
+          {{ states('select.ev9_seat_driver_with_climate') not in ['unknown', 'unavailable', 'none', ''] }}
+
 script:
   ev9_notify:
     alias: EV9 notify

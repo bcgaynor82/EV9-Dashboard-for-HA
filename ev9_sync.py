@@ -194,6 +194,22 @@ KIA_UVO_ENTITIES = [
     "button.ev9_start_horn_and_lights",
     "button.ev9_start_climate",
     "button.ev9_stop_climate",
+    # Optional Hybrid Comfort (`ha_kia_hyundai`) side-by-side entities
+    "select.ev9_seat_driver_with_climate",
+    "select.ev9_seat_passenger_with_climate",
+    "select.ev9_seat_left_rear_with_climate",
+    "select.ev9_seat_right_rear_with_climate",
+    "select.ev9_steering_wheel_heat_with_climate",
+    "switch.ev9_front_defrost_with_climate",
+    "switch.ev9_rear_defrost_with_climate",
+    "sensor.ev9_seat_driver",
+    "sensor.ev9_seat_passenger",
+    "sensor.ev9_seat_left_rear",
+    "sensor.ev9_seat_right_rear",
+    "binary_sensor.ev9_hvac",
+    "climate.ev9_climate",
+    "button.ev9_remote_start",
+    "button.ev9_remote_stop",
 ]
 
 

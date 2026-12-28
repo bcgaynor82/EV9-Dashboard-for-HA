@@ -63,6 +63,7 @@ If you are new to Home Assistant, don't worry — every plugin below can be inst
 ### Optional (Recommended)
 - **Time & Date** (`sensor.time`) — built-in Home Assistant integration (**Settings → Devices & Services → + Add Integration → Time & Date → Time**). Keeps the top-right `4m` sync age pill updating every minute.
 - **Any Smart Home EV Charger (EVSE)** — optional! Works with **ChargePoint**, **Wallbox**, **Tesla Wall Connector**, **Emporia**, **OCPP**, **OpenEVSE**, **Easee**, **Zaptec**, or any custom HA power/energy monitor (Shelly EM, etc.). *(Not required — the dashboard works great out of the box using your Kia's own battery telemetry.)*
+- **Hybrid Seat & Steering Comfort (`ha_kia_hyundai`)** — optional! If you also run `ha_kia_hyundai` alongside `kia_uvo`, the **Climate & Comfort** popup automatically unlocks a bespoke **Cabin Seats & Comfort** studio card with 4-seat Heat/Cool controls, Steering Wheel Heat (`Low`/`High`), Front/Rear Defrost presets, and 1-tap **Winter / Summer / Clear** presets — while keeping `kia_uvo` for live charging kW, Horn/Flash, Sunroof, and DTCs. *(Automatically hidden for `kia_uvo`-only users.)*
 
 ---
 
