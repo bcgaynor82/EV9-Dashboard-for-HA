@@ -228,7 +228,8 @@ custom_fields:
             const win = 15000, age = isFinite(bMs) ? (Date.now() - bMs) : Infinity;
             const done = isFinite(bMs) && ((isFinite(sMs) && sMs >= bMs) || (isFinite(uMs) && uMs > bMs + 500));
             const syncing = isFinite(bMs) && age > -60000 && age < win && !done;
-            const pendRaw = String(S('input_text.ev9_pending_action') || '').trim();
+            const pRaw = String(S('input_text.ev9_pending_action') || '').trim();
+            const pendRaw = (pRaw && !['none','unknown','unavailable'].includes(pRaw.toLowerCase())) ? pRaw : '';
             const apiRaw = String(S('sensor.ev9_api_action_in_progress') || '').trim();
             const apiBusy = apiRaw && !['none','unknown','unavailable',''].includes(apiRaw.toLowerCase());
             const cmdLbl = pendRaw || (apiBusy ? apiRaw.replace(/_/g, ' ') : '');
