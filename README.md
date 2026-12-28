@@ -55,10 +55,9 @@ If you are new to Home Assistant, don't worry — every plugin below can be inst
 ### Required
 1. **Home Assistant `2024.8` or newer** *(needed for built-in responsive `visibility: screen`)*
 2. **[Kia Uvo / Hyundai Bluelink (`kia_uvo`)](https://github.com/Hyundai-Kia-Connect/kia_uvo)** — installed via HACS and signed into your Kia Connect account so your car's sensors appear in Home Assistant.
-3. **Three HACS Frontend plugins** *(search & download each under HACS → Frontend, then reload browser)*:
-   - **[button-card](https://github.com/custom-cards/button-card)** — powers the Studio Hero, Calm Dock, and Bento cards
-   - **[browser_mod](https://github.com/thomasloven/hass-browser_mod)** — powers all interactive popups *(important: after downloading in HACS and restarting HA, also add it under **Settings → Devices & Services → + Add Integration → Browser Mod**!)*
-   - **[card-mod](https://github.com/thomasloven/lovelace-card-mod)** — styles the adaptive map card and popup sheets
+3. **Two HACS Frontend plugins** *(search & download each under HACS → Frontend, then reload browser — **no `browser_mod` required**!)*:
+   - **[button-card](https://github.com/custom-cards/button-card)** — powers the Studio Hero, Calm Dock, Bento cards, and tactile studio controls
+   - **[card-mod](https://github.com/thomasloven/lovelace-card-mod)** — styles the adaptive map card and native history graphs
 
 ### Optional (Recommended)
 - **Time & Date** (`sensor.time`) — built-in Home Assistant integration (**Settings → Devices & Services → + Add Integration → Time & Date → Time**). Keeps the top-right `4m` sync age pill updating every minute.
@@ -151,7 +150,7 @@ Everything below lives in the **`⚙` Dashboard Configuration** popup and update
    - Open **`⚙` Dashboard Configuration** and set **Hero Image Path** to `/local/my_ev6.png` *(Home Assistant automatically maps `/config/www/` to `/local/`)*.
    - Update **Vehicle Name** (e.g., `EV6 GT`, `EV9 Land`, `Niro EV`).
 2. **Align Your Charge Port (Live Calibration)**
-   - Tap a **Kia Model Preset** (`EV9 Preset`, `EV6`, `Niro EV`, `EV3`) to pre-fill battery size and port side.
+   - Tap a **Kia Model Preset** (`EV9`, `EV6`, `Niro EV`, `EV3`) to pre-fill battery size and port side.
    - Toggle **Crosshair** ON, choose **Cable Left** or **Cable Right**, and drag **Port Horizontal (X)** and **Port Vertical (Y)** until the glowing port dot sits dead-center on your car's charge door in the **Live Hero Preview**.
    - Toggle **Crosshair** OFF when finished!
 3. **Pick Your Style & Regional Settings**
@@ -174,12 +173,9 @@ Install **button-card** from **HACS → Frontend**, then force-refresh your brow
 </details>
 
 <details>
-<summary><strong>Tapping cards or the ⚙ gear icon doesn't open popups</strong></summary>
+<summary><strong>Tapping cards or the ⚙ gear icon doesn't open detail views</strong></summary>
 
-`browser_mod` requires **two** steps in Home Assistant:
-1. Download **Browser Mod** in HACS and restart Home Assistant.
-2. Go to **Settings → Devices & Services → + Add Integration → Browser Mod** and complete the setup.
-Then refresh your browser / Companion App.
+Make sure you copied the full `dashboards/ev9-dashboard.yaml` (which defines the 7 native Home Assistant subviews: `climate`, `charging`, `diagnostics`, `analytics`, `departure`, `location`, and `config`), then refresh your browser or reset the Companion App frontend cache.
 </details>
 
 <details>
@@ -229,7 +225,7 @@ Error 23 means `curl` could not write to the destination folder. On newer Home A
 │       │   ├── card_departure.yaml     # Departure scheduler bento
 │       │   ├── map.yaml                # Tablet inline adaptive live map
 │       │   └── vitals.yaml             # Tablet 5-tile Vitals & Perimeter glance strip
-│       └── popups/                     # Interactive browser_mod modal sheets
+│       └── popups/                     # Native HA subview detail studios (Climate, Charging, Diagnostics, Config, etc.)
 │           ├── configuration.yaml      # Dedicated Dashboard Configuration + Live Hero Preview
 │           ├── diagnostics.yaml        # Telemetry-only Vehicle Health & Perimeter
 │           ├── charging_studio.yaml    # Energy & Charging Studio (AC/DC caps + 6h history)

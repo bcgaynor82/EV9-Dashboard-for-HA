@@ -6,7 +6,6 @@ cards:
     entity: input_number.ev9_port_x
     triggers_update:
       - input_select.ev9_theme_mode
-      - input_select.ev9_hero_finish
       - input_number.ev9_port_x
       - input_number.ev9_port_y
       - input_select.ev9_port_side
@@ -44,18 +43,6 @@ cards:
           const ok = v => v && !['unknown', 'unavailable', ''].includes(String(v).toLowerCase());
           const vName = ok(S('input_text.ev9_vehicle_name')) ? S('input_text.ev9_vehicle_name') : 'EV9';
           const img = ok(S('input_text.ev9_hero_image')) ? S('input_text.ev9_hero_image') : '/local/ev9/hero.png';
-          const fin = S('input_select.ev9_hero_finish') || 'Original';
-          const finMap = {
-            'Original': '',
-            'Ocean Blue': 'hue-rotate(15deg) saturate(1.38) brightness(0.96) ',
-            'Snow White': 'saturate(0.14) brightness(1.24) contrast(1.04) ',
-            'Panthera Metal': 'saturate(0.22) brightness(0.82) contrast(1.12) ',
-            'Aurora Black': 'saturate(0.18) brightness(0.64) contrast(1.22) ',
-            'Ivory Silver': 'saturate(0.20) brightness(1.12) contrast(1.02) ',
-            'Pebble Gray': 'hue-rotate(-14deg) saturate(0.32) brightness(1.04) ',
-            'Flare Red': 'hue-rotate(142deg) saturate(1.65) brightness(0.94) '
-          };
-          const finFx = finMap[fin] || '';
           const pxPct = Number(S('input_number.ev9_port_x'));
           const pyPct = Number(S('input_number.ev9_port_y'));
           const pxN = (isFinite(pxPct) && pxPct > 5) ? pxPct : 27.6;
@@ -83,7 +70,7 @@ cards:
           const body = animSt === 'Wallbox' ? wb : animSt === 'Tether' ? te : bc;
           const calCol = C('#d97706', '#fbbf24');
           const cross = `<line x1="${px}" y1="0" x2="${px}" y2="${H}" stroke-width="${cal ? 1.5 : 0.9}" stroke-dasharray="5 5" opacity="${cal ? 0.85 : 0.38}" style="stroke:${calCol};"/><line x1="0" y1="${py}" x2="${W}" y2="${py}" stroke-width="${cal ? 1.5 : 0.9}" stroke-dasharray="5 5" opacity="${cal ? 0.85 : 0.38}" style="stroke:${calCol};"/><circle cx="${px}" cy="${py}" r="18" fill="none" stroke-width="${cal ? 2 : 1.2}" opacity="${cal ? 0.95 : 0.48}" style="stroke:${calCol};"/>`;
-          return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">LIVE HERO PREVIEW · ${vName}</span><span style="font-size:10px;font-weight:800;color:${C('#b45309', '#fbbf24')};background:${C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.12)')};border:1px solid ${C('rgba(217,119,6,0.34)', 'rgba(251,191,36,0.35)')};padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;">Port ${pxN.toFixed(1)}%, ${pyN.toFixed(1)}% · ${isR ? 'Right' : 'Left'}</span></div><div style="position:relative;width:100%;max-width:340px;margin:0 auto;"><img src="${img}" style="width:100%;height:auto;display:block;filter:${finFx}drop-shadow(0 12px 15px ${C('rgba(17,24,39,0.28)', 'rgba(0,0,0,0.85)')});"/><svg viewBox="0 0 731 324" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;">${body}<circle cx="${px}" cy="${py}" r="6.5" stroke-width="2" style="fill:${C('#ffffff', '#09111d')};stroke:${col};"/><circle cx="${px}" cy="${py}" r="2.8" style="fill:${dotCol};"/>${cross}</svg></div></div><style>.pv-cm{stroke-dasharray:46 214;animation:pvFl 1.8s cubic-bezier(.4,0,.2,1) infinite}@keyframes pvFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.pv-b1,.pv-b2{transform-origin:0 0;transform-box:fill-box;animation:pvBc 2.2s cubic-bezier(.16,1,.3,1) infinite}.pv-b2{animation-delay:1.1s}@keyframes pvBc{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2.8);opacity:0}}</style>`;
+          return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">LIVE HERO PREVIEW · ${vName}</span><span style="font-size:10px;font-weight:800;color:${C('#b45309', '#fbbf24')};background:${C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.12)')};border:1px solid ${C('rgba(217,119,6,0.34)', 'rgba(251,191,36,0.35)')};padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;">Port ${pxN.toFixed(1)}%, ${pyN.toFixed(1)}% · ${isR ? 'Right' : 'Left'}</span></div><div style="position:relative;width:100%;max-width:340px;margin:0 auto;"><img src="${img}" style="width:100%;height:auto;display:block;filter:drop-shadow(0 12px 15px ${C('rgba(17,24,39,0.28)', 'rgba(0,0,0,0.85)')});"/><svg viewBox="0 0 731 324" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;">${body}<circle cx="${px}" cy="${py}" r="6.5" stroke-width="2" style="fill:${C('#ffffff', '#09111d')};stroke:${col};"/><circle cx="${px}" cy="${py}" r="2.8" style="fill:${dotCol};"/>${cross}</svg></div></div><style>.pv-cm{stroke-dasharray:46 214;animation:pvFl 1.8s cubic-bezier(.4,0,.2,1) infinite}@keyframes pvFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.pv-b1,.pv-b2{transform-origin:0 0;transform-box:fill-box;animation:pvBc 2.2s cubic-bezier(.16,1,.3,1) infinite}.pv-b2{animation-delay:1.1s}@keyframes pvBc{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2.8);opacity:0}}</style>`;
         ]]]
 
   # ── 2. Appearance & Theme (Auto / Dark / Light — Alabaster Minimal) ─────────
@@ -115,6 +102,7 @@ cards:
           - overflow: visible
     custom_fields:
       hdr:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_select.ev9_theme_mode
@@ -150,8 +138,10 @@ cards:
                 return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">APPEARANCE &amp; THEME</span><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${pCol};background:${pBg};border:1px solid ${pBdr};padding:3.5px 9px;border-radius:999px;line-height:1;white-space:nowrap;">${pill}</span></div>`;
               ]]]
       t0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Auto
           icon: mdi:theme-light-dark
@@ -203,8 +193,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#ffffff'); ]]]"
       t1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Dark
           icon: mdi:weather-night
@@ -223,8 +215,10 @@ cards:
             - value: Dark
               styles: *cfg_pill_sky
       t2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Light
           icon: mdi:white-balance-sunny
@@ -242,285 +236,6 @@ cards:
           state:
             - value: Light
               styles: *cfg_pill_sky
-
-  # ── 2b. Vehicle Paint Finish Swatch Picker (Live Preview) ───────────────────
-  - type: custom:button-card
-    entity: input_select.ev9_hero_finish
-    triggers_update:
-      - input_select.ev9_theme_mode
-      - input_select.ev9_hero_finish
-    name: VEHICLE PAINT FINISH
-    show_name: true
-    show_icon: false
-    show_state: false
-    tap_action:
-      action: none
-    styles:
-      card:
-        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
-        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
-        - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
-        - border-radius: 18px
-        - padding: 10px 13px 11px
-        - text-align: left
-      grid:
-        - grid-template-areas: '"n n n n" "f0 f1 f2 f3" "f4 f5 f6 f7"'
-        - grid-template-columns: repeat(4, 1fr)
-        - row-gap: 6px
-        - column-gap: 6px
-        - width: 100%
-      name:
-        - font-size: 10px
-        - font-weight: 900
-        - letter-spacing: 0.10em
-        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#38bdf8'); ]]]"
-        - justify-self: start
-        - text-align: left
-        - padding-left: 2px
-        - line-height: '1.1'
-    custom_fields:
-      f0:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Original}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_hero_finish']?.state || 'Original') === 'Original' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_hero_finish']?.state || 'Original') === 'Original' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: &fin_g
-              - grid-template-areas: '"c"'
-              - grid-template-columns: 1fr
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = (states['input_select.ev9_hero_finish']?.state || 'Original') === 'Original';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#64748b);border:1px solid rgba(255,255,255,0.45);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">Original</span></div>`;
-              ]]]
-      f1:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Ocean Blue}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Ocean Blue' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Ocean Blue' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: *fin_g
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = states['input_select.ev9_hero_finish']?.state === 'Ocean Blue';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:#1d4ed8;border:1px solid rgba(255,255,255,0.45);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">Ocean</span></div>`;
-              ]]]
-      f2:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Snow White}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Snow White' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Snow White' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: *fin_g
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = states['input_select.ev9_hero_finish']?.state === 'Snow White';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:#f8fafc;border:1px solid rgba(100,116,139,0.55);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">White</span></div>`;
-              ]]]
-      f3:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Panthera Metal}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Panthera Metal' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Panthera Metal' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: *fin_g
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = states['input_select.ev9_hero_finish']?.state === 'Panthera Metal';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:#475569;border:1px solid rgba(255,255,255,0.35);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">Panthera</span></div>`;
-              ]]]
-      f4:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Aurora Black}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Aurora Black' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Aurora Black' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: *fin_g
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = states['input_select.ev9_hero_finish']?.state === 'Aurora Black';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:#0f172a;border:1px solid rgba(148,163,184,0.55);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">Black</span></div>`;
-              ]]]
-      f5:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Ivory Silver}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Ivory Silver' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Ivory Silver' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: *fin_g
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = states['input_select.ev9_hero_finish']?.state === 'Ivory Silver';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:#cbd5e1;border:1px solid rgba(100,116,139,0.55);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">Silver</span></div>`;
-              ]]]
-      f6:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Pebble Gray}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Pebble Gray' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Pebble Gray' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: *fin_g
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = states['input_select.ev9_hero_finish']?.state === 'Pebble Gray';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:#94a3b8;border:1px solid rgba(255,255,255,0.40);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">Pebble</span></div>`;
-              ]]]
-      f7:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_hero_finish
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_hero_finish]
-          show_name: false
-          show_icon: false
-          tap_action:
-            action: call-service
-            haptic: light
-            service: input_select.select_option
-            service_data: {entity_id: input_select.ev9_hero_finish, option: Flare Red}
-          styles:
-            card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Flare Red' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_hero_finish']?.state === 'Flare Red' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-              - border-radius: 10px
-              - height: 30px
-              - padding: 0 5px
-              - box-shadow: none
-              - cursor: pointer
-            grid: *fin_g
-          custom_fields:
-            c: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const on = states['input_select.ev9_hero_finish']?.state === 'Flare Red';
-                return `<div style="display:flex;align-items:center;justify-content:center;gap:5px;"><span style="width:9px;height:9px;border-radius:999px;background:#dc2626;border:1px solid rgba(255,255,255,0.45);flex-shrink:0;"></span><span style="font-size:9.5px;font-weight:800;color:${on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8')};white-space:nowrap;">Flare</span></div>`;
-              ]]]
 
   # ── 3. Charging Visual, Cable Side & Port Calibration ────────────────────────
   - type: custom:button-card
@@ -542,8 +257,8 @@ cards:
         - padding: 11px 13px 12px
         - text-align: left
       grid:
-        - grid-template-areas: '"n n n n n n" "a0 a0 a1 a1 a2 a2" "sl sl sr sr cal cal" "m0 m0 m1 m2 m2 m3"'
-        - grid-template-columns: repeat(6, 1fr)
+        - grid-template-areas: '"n n n n n n n n n n n n" "a0 a0 a0 a0 a1 a1 a1 a1 a2 a2 a2 a2" "sl sl sl sl sr sr sr sr cal cal cal cal" "m0 m0 m0 m1 m1 m1 m2 m2 m2 m3 m3 m3"'
+        - grid-template-columns: repeat(12, 1fr)
         - row-gap: 7px
         - column-gap: 6px
         - width: 100%
@@ -558,8 +273,10 @@ cards:
         - line-height: '1.1'
     custom_fields:
       a0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_charge_anim_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -587,8 +304,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#15803d', '#ffffff'); ]]]"
       a1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_charge_anim_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -609,8 +328,10 @@ cards:
             - value: Wallbox
               styles: *cfg_pill_on
       a2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_charge_anim_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -631,8 +352,10 @@ cards:
             - value: Beacon
               styles: *cfg_pill_on
       sl:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_port_side
           triggers_update:
             - input_select.ev9_theme_mode
@@ -653,8 +376,10 @@ cards:
             - value: Left
               styles: *cfg_pill_sky
       sr:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_port_side
           triggers_update:
             - input_select.ev9_theme_mode
@@ -675,8 +400,10 @@ cards:
             - value: Right
               styles: *cfg_pill_sky
       cal:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_boolean.ev9_calibrate_port
           triggers_update:
             - input_select.ev9_theme_mode
@@ -703,12 +430,14 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#b45309', '#fde047'); ]]]"
       m0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
-          name: EV9 Preset
+          name: EV9
           show_name: true
           show_icon: false
           show_state: false
@@ -741,8 +470,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#6d28d9', '#ffffff'); ]]]"
       m1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
@@ -761,8 +492,10 @@ cards:
             - value: EV6
               styles: *cfg_chip_on
       m2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
@@ -781,8 +514,10 @@ cards:
             - value: Niro EV
               styles: *cfg_chip_on
       m3:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
@@ -909,8 +644,10 @@ cards:
         - line-height: '1.1'
     custom_fields:
       cl0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_closure_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -931,8 +668,10 @@ cards:
             - value: Silhouette Pins
               styles: *cfg_pill_sky
       cl1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_closure_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -953,8 +692,10 @@ cards:
             - value: Universal Pill
               styles: *cfg_pill_sky
       cu0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -991,8 +732,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#15803d', '#ffffff'); ]]]"
       cu1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -1012,8 +755,10 @@ cards:
             - value: "€"
               styles: *cfg_curr_on
       cu2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -1033,8 +778,10 @@ cards:
             - value: "£"
               styles: *cfg_curr_on
       cu3:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -1054,8 +801,10 @@ cards:
             - value: "C$"
               styles: *cfg_curr_on
       cu4:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -1129,6 +878,7 @@ cards:
           - justify-self: stretch
     custom_fields:
       hdr:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_boolean.ev9_evse_enabled
@@ -1185,8 +935,10 @@ cards:
                   - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('rgba(22, 163, 74, 0.11)', 'rgba(34, 197, 94, 0.16)'); ]]]"
                   - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(22, 163, 74, 0.35)', 'rgba(34, 197, 94, 0.42)'); ]]]"
       det:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Auto-Detect
           icon: mdi:radar
@@ -1225,8 +977,10 @@ cards:
               - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#e0f2fe'); ]]]"
               - white-space: nowrap
       apl:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Save & Apply
           icon: mdi:content-save-check-outline
@@ -1366,6 +1120,7 @@ cards:
           - justify-self: stretch
     custom_fields:
       hdr:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_select.ev9_theme_mode
@@ -1389,6 +1144,7 @@ cards:
               - width: 100%
           custom_fields:
             lbl:
+              do_not_eval: true
               card:
                 type: custom:button-card
                 entity: input_select.ev9_theme_mode
@@ -1413,8 +1169,10 @@ cards:
                     - justify-self: start
                     - text-align: left
             ref:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: script.ev9_refresh_branches
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -1463,6 +1221,7 @@ cards:
                       icon:
                         - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#15803d', '#4ade80'); ]]]"
       pick:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_select.ev9_theme_mode
@@ -1486,8 +1245,10 @@ cards:
               - width: 100%
           custom_fields:
             prev:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: input_select.ev9_theme_mode
                 icon: mdi:chevron-left
                 show_name: false
@@ -1512,8 +1273,10 @@ cards:
                     - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#cbd5e1'); ]]]"
                     - width: 17px
             br:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: input_select.ev9_sync_branch
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -1522,6 +1285,7 @@ cards:
                 show_state: true
                 tap_action:
                   action: more-info
+                  haptic: light
                 styles:
                   card:
                     - background: transparent
@@ -1538,8 +1302,10 @@ cards:
                     - overflow: hidden
                     - text-overflow: ellipsis
             next:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: input_select.ev9_theme_mode
                 icon: mdi:chevron-right
                 show_name: false
@@ -1552,8 +1318,10 @@ cards:
                     direction: next
                 styles: *cfg_chev
       go:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: script.ev9_sync_from_github
           triggers_update:
             - input_select.ev9_theme_mode

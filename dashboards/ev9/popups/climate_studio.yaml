@@ -1,58 +1,113 @@
 # EV9 Popup: Climate & Cabin Studio (Kia UVO + Optional Hybrid ha_kia_hyundai Seat/Wheel Comfort)
 type: vertical-stack
 cards:
-- type: thermostat
+# ── Compact Atelier Cabin Temperature Control (fits entire popup on 1 screen, zero scroll) ──
+- type: custom:button-card
   entity: climate.ev9_climate_control
-  card_mod:
-    style: &clim_card_mod |
-      {% set m = states('input_select.ev9_theme_mode') %}
-      {% if m == 'Light' %}
-      ha-card {
-        color-scheme: light !important;
-        background: #ffffff !important;
-        border: 1px solid rgba(17, 24, 39, 0.09) !important;
-        box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04) !important;
-        border-radius: 20px;
-        --ha-card-background: #ffffff;
-        --card-background-color: #ffffff;
-        --primary-text-color: #111827;
-        --secondary-text-color: #4b5563;
-        --ha-card-header-color: #111827;
-        --state-icon-color: #374151;
-        --paper-item-icon-color: #374151;
-        --divider-color: rgba(17, 24, 39, 0.08);
-        --mdc-theme-text-primary-on-background: #111827;
-        --mdc-theme-text-secondary-on-background: #4b5563;
-        color: #111827;
-      }
-      {% elif m == 'Dark' %}
-      ha-card {
-        color-scheme: dark !important;
-        background: linear-gradient(160deg, #111c2b 0%, #070b11 100%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.10) !important;
-        box-shadow: none !important;
-        border-radius: 20px;
-        --ha-card-background: #0b121c;
-        --card-background-color: #0b121c;
-        --primary-text-color: #f8fafc;
-        --secondary-text-color: #94a3b8;
-        --ha-card-header-color: #f8fafc;
-        --state-icon-color: #cbd5e1;
-        --paper-item-icon-color: #cbd5e1;
-        --divider-color: rgba(255, 255, 255, 0.08);
-        --mdc-theme-text-primary-on-background: #f8fafc;
-        --mdc-theme-text-secondary-on-background: #94a3b8;
-        color: #f8fafc;
-      }
-      {% else %}
-      ha-card {
-        background: var(--ha-card-background, var(--card-background-color, #ffffff));
-        background: linear-gradient(160deg, light-dark(#ffffff, #111c2b) 0%, light-dark(#ffffff, #070b11) 100%) !important;
-        border: 1px solid light-dark(rgba(17, 24, 39, 0.09), rgba(255, 255, 255, 0.10)) !important;
-        box-shadow: 0 2px 10px light-dark(rgba(17, 24, 39, 0.04), rgba(0, 0, 0, 0)) !important;
-        border-radius: 20px;
-      }
-      {% endif %}
+  triggers_update:
+    - input_select.ev9_theme_mode
+    - climate.ev9_climate_control
+    - switch.ev9_climate
+    - binary_sensor.ev9_hvac
+  show_name: false
+  show_icon: false
+  show_state: false
+  tap_action:
+    action: none
+  styles:
+    card:
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
+      - border-radius: 18px
+      - padding: 10px 13px
+      - text-align: left
+    grid:
+      - grid-template-areas: '"lbl m val p"'
+      - grid-template-columns: 1fr 38px 66px 38px
+      - column-gap: 6px
+      - align-items: center
+      - width: 100%
+    custom_fields:
+      lbl:
+        - justify-self: start
+        - width: 100%
+        - min-width: 0
+        - overflow: visible
+      val:
+        - justify-self: center
+        - overflow: visible
+  custom_fields:
+    lbl: |
+      [[[
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+        const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on';
+        const u = hass.config.unit_system.temperature || '°F';
+        const curRaw = states['climate.ev9_climate_control']?.attributes?.current_temperature;
+        const cur = curRaw != null && curRaw !== '' ? Number(curRaw) : NaN;
+        const sub = on ? (isFinite(cur) ? `HVAC Active · Cabin ${Math.round(cur)}${u}` : 'HVAC Running') : (isFinite(cur) ? `Standby · Cabin ${Math.round(cur)}${u}` : 'Target Setpoint');
+        return `<div style="text-align:left;line-height:1.2;padding:1px 0;"><div style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};white-space:nowrap;">CABIN TEMPERATURE</div><div style="font-size:11px;font-weight:700;color:${on ? C('#15803d', '#4ade80') : C('#374151', '#94a3b8')};margin-top:3px;white-space:nowrap;">${sub}</div></div>`;
+      ]]]
+    m:
+      do_not_eval: true
+      card:
+        type: custom:button-card
+        template: ev9_tactile
+        entity: climate.ev9_climate_control
+        triggers_update:
+          - input_select.ev9_theme_mode
+          - climate.ev9_climate_control
+        icon: mdi:minus
+        show_name: false
+        show_icon: true
+        tap_action:
+          action: call-service
+          haptic: light
+          service: climate.set_temperature
+          service_data:
+            entity_id: climate.ev9_climate_control
+            temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F', t = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return Math.max(f ? 62 : 17, (isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22)) - 1); ]]]"
+        styles: &clim_step
+          card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.08)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.12)'); ]]]"
+            - border-radius: 999px
+            - width: 38px
+            - height: 38px
+            - box-shadow: none
+            - cursor: pointer
+          icon:
+            - width: 18px
+            - height: 18px
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#f8fafc'); ]]]"
+    val: |
+      [[[
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+        const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
+        const tR = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+        const t = isFinite(tR) && tR > 0 ? Math.round(tR) : (f ? 72 : 22);
+        return `<div style="text-align:center;font-size:24px;font-weight:900;color:${C('#111827', '#ffffff')};letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1;">${t}<span style="font-size:13px;font-weight:800;color:${C('#374151', '#94a3b8')};">${u}</span></div>`;
+      ]]]
+    p:
+      do_not_eval: true
+      card:
+        type: custom:button-card
+        template: ev9_tactile
+        entity: climate.ev9_climate_control
+        triggers_update:
+          - input_select.ev9_theme_mode
+          - climate.ev9_climate_control
+        icon: mdi:plus
+        show_name: false
+        show_icon: true
+        tap_action:
+          action: call-service
+          haptic: light
+          service: climate.set_temperature
+          service_data:
+            entity_id: climate.ev9_climate_control
+            temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F', t = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return Math.min(f ? 82 : 27, (isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22)) + 1); ]]]"
+        styles: *clim_step
 
 # ── Optional Hybrid Comfort Studio (auto-appears when ha_kia_hyundai is installed) ──
 - type: conditional
@@ -104,6 +159,7 @@ cards:
           entity: binary_sensor.ev9_hvac
           triggers_update:
             - input_select.ev9_theme_mode
+            - input_boolean.ev9_preset_save_mode
             - switch.ev9_climate
             - binary_sensor.ev9_hvac
             - select.ev9_seat_driver_with_climate
@@ -140,30 +196,42 @@ cards:
               [[[
                 const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
                 const S = e => states[e]?.state;
+                const sm = S('input_boolean.ev9_preset_save_mode') === 'on';
                 const on = S('switch.ev9_climate') === 'on' || S('binary_sensor.ev9_hvac') === 'on';
                 const seatOn = e => { const v = S(e) || 'Off'; return v !== 'Off' && v !== 'unknown' && v !== 'unavailable'; };
                 const cnt = ['select.ev9_seat_driver_with_climate','select.ev9_seat_passenger_with_climate','select.ev9_seat_left_rear_with_climate','select.ev9_seat_right_rear_with_climate','select.ev9_steering_wheel_heat_with_climate'].filter(seatOn).length
                   + (S('switch.ev9_front_defrost_with_climate') === 'on' ? 1 : 0)
                   + (S('switch.ev9_rear_defrost_with_climate') === 'on' ? 1 : 0);
-                const lbl = on ? (cnt > 0 ? `ACTIVE · ${cnt} ARMED` : 'CLIMATE ACTIVE') : cnt > 0 ? `${cnt} ARMED` : 'HYBRID READY';
-                const col = on ? C('#15803d', '#4ade80') : cnt > 0 ? C('#c2410c', '#fb923c') : C('#1d4ed8', '#7dd3fc');
-                const bg = on ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : cnt > 0 ? C('rgba(234,88,12,0.11)', 'rgba(255,123,41,0.16)') : C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)');
-                const bdr = on ? C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.42)') : cnt > 0 ? C('rgba(234,88,12,0.34)', 'rgba(255,123,41,0.42)') : C('rgba(37,99,235,0.30)', 'rgba(56,189,248,0.34)');
-                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">CABIN SEATS &amp; COMFORT</span><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${col};background:${bg};border:1px solid ${bdr};padding:3.5px 9px;border-radius:999px;line-height:1;white-space:nowrap;">${lbl}</span></div>`;
+                const lbl = sm ? 'TAP WINTER OR SUMMER TO SAVE' : (on ? (cnt > 0 ? `ACTIVE · ${cnt} ARMED` : 'CLIMATE ACTIVE') : cnt > 0 ? `${cnt} ARMED` : 'HYBRID READY');
+                const col = sm ? C('#b45309', '#fbbf24') : (on ? C('#15803d', '#4ade80') : cnt > 0 ? C('#c2410c', '#fb923c') : C('#1d4ed8', '#7dd3fc'));
+                const bg = sm ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.16)') : (on ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : cnt > 0 ? C('rgba(234,88,12,0.11)', 'rgba(255,123,41,0.16)') : C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)'));
+                const bdr = sm ? C('rgba(217,119,6,0.38)', 'rgba(251,191,36,0.45)') : (on ? C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.42)') : cnt > 0 ? C('rgba(234,88,12,0.34)', 'rgba(255,123,41,0.42)') : C('rgba(37,99,235,0.30)', 'rgba(56,189,248,0.34)'));
+                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">CABIN SEATS &amp; COMFORT</span><span style="font-size:9.5px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3.5px 9px;border-radius:999px;line-height:1;white-space:nowrap;">${lbl}</span></div>`;
               ]]]
       pre:
         do_not_eval: true
         card:
           type: grid
-          columns: 3
+          columns: 4
           square: false
           cards:
             - type: custom:button-card
+              template: ev9_tactile
               entity: binary_sensor.ev9_hybrid_comfort_available
               triggers_update:
                 - input_select.ev9_theme_mode
+                - input_boolean.ev9_preset_save_mode
+                - input_text.ev9_preset_winter
+                - climate.ev9_climate_control
+                - select.ev9_seat_driver_with_climate
+                - select.ev9_seat_passenger_with_climate
+                - select.ev9_seat_left_rear_with_climate
+                - select.ev9_seat_right_rear_with_climate
+                - select.ev9_steering_wheel_heat_with_climate
+                - switch.ev9_front_defrost_with_climate
+                - switch.ev9_rear_defrost_with_climate
               name: Winter
-              icon: mdi:snowflake-melt
+              icon: "[[[ return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? 'mdi:content-save-outline' : 'mdi:snowflake-melt'; ]]]"
               show_name: true
               show_icon: true
               show_state: false
@@ -173,13 +241,39 @@ cards:
                 service: script.ev9_apply_comfort_preset
                 service_data:
                   preset: winter
+              hold_action:
+                action: call-service
+                haptic: medium
+                service: script.ev9_save_comfort_preset
+                service_data:
+                  preset: winter
               styles:
-                card: &pre_card
-                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.05)'); ]]]"
-                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'); ]]]"
+                card:
+                  - background: |
+                      [[[
+                        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                        const sm = states['input_boolean.ev9_preset_save_mode']?.state === 'on';
+                        const f = (hass.config.unit_system.temperature || '°F') === '°F';
+                        let p = { t: f ? 74 : 23, d: 'High Heat', p: 'Off', lr: 'Off', rr: 'Off', w: 'High', fd: 1, rd: 1 };
+                        try { const r = states['input_text.ev9_preset_winter']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
+                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
+                        return (sm || match) ? C('rgba(234, 88, 12, 0.13)', 'rgba(255, 123, 41, 0.19)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)');
+                      ]]]
+                  - border: |
+                      [[[
+                        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                        const sm = states['input_boolean.ev9_preset_save_mode']?.state === 'on';
+                        const f = (hass.config.unit_system.temperature || '°F') === '°F';
+                        let p = { t: f ? 74 : 23, d: 'High Heat', p: 'Off', lr: 'Off', rr: 'Off', w: 'High', fd: 1, rd: 1 };
+                        try { const r = states['input_text.ev9_preset_winter']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
+                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
+                        return sm ? ('1.5px solid ' + C('#ea580c', '#fb923c')) : match ? ('1px solid ' + C('rgba(234, 88, 12, 0.45)', 'rgba(255, 123, 41, 0.55)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'));
+                      ]]]
                   - border-radius: 10px
                   - height: 34px
-                  - padding: 0 6px
+                  - padding: 0 4px
                   - box-shadow: none
                   - cursor: pointer
                 grid: &pre_grid
@@ -187,25 +281,36 @@ cards:
                   - grid-template-columns: min-content min-content
                   - justify-content: center
                   - align-items: center
-                  - column-gap: 5px
+                  - column-gap: 4px
                 img_cell: &pre_img
-                  - width: 14px
-                  - height: 14px
+                  - width: 13px
+                  - height: 13px
                 icon:
-                  - width: 14px
-                  - height: 14px
+                  - width: 13px
+                  - height: 13px
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#ea580c', '#fb923c'); ]]]"
                 name: &pre_name
-                  - font-size: 10.5px
+                  - font-size: 10px
                   - font-weight: 800
-                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#cbd5e1'); ]]]"
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#e2e8f0'); ]]]"
                   - white-space: nowrap
             - type: custom:button-card
+              template: ev9_tactile
               entity: binary_sensor.ev9_hybrid_comfort_available
               triggers_update:
                 - input_select.ev9_theme_mode
+                - input_boolean.ev9_preset_save_mode
+                - input_text.ev9_preset_summer
+                - climate.ev9_climate_control
+                - select.ev9_seat_driver_with_climate
+                - select.ev9_seat_passenger_with_climate
+                - select.ev9_seat_left_rear_with_climate
+                - select.ev9_seat_right_rear_with_climate
+                - select.ev9_steering_wheel_heat_with_climate
+                - switch.ev9_front_defrost_with_climate
+                - switch.ev9_rear_defrost_with_climate
               name: Summer
-              icon: mdi:weather-sunny
+              icon: "[[[ return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? 'mdi:content-save-outline' : 'mdi:weather-sunny'; ]]]"
               show_name: true
               show_icon: true
               show_state: false
@@ -215,16 +320,87 @@ cards:
                 service: script.ev9_apply_comfort_preset
                 service_data:
                   preset: summer
+              hold_action:
+                action: call-service
+                haptic: medium
+                service: script.ev9_save_comfort_preset
+                service_data:
+                  preset: summer
               styles:
-                card: *pre_card
+                card:
+                  - background: |
+                      [[[
+                        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                        const sm = states['input_boolean.ev9_preset_save_mode']?.state === 'on';
+                        const f = (hass.config.unit_system.temperature || '°F') === '°F';
+                        let p = { t: f ? 68 : 20, d: 'High Cool', p: 'High Cool', lr: 'Off', rr: 'Off', w: 'Off', fd: 0, rd: 0 };
+                        try { const r = states['input_text.ev9_preset_summer']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
+                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
+                        return (sm || match) ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)');
+                      ]]]
+                  - border: |
+                      [[[
+                        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                        const sm = states['input_boolean.ev9_preset_save_mode']?.state === 'on';
+                        const f = (hass.config.unit_system.temperature || '°F') === '°F';
+                        let p = { t: f ? 68 : 20, d: 'High Cool', p: 'High Cool', lr: 'Off', rr: 'Off', w: 'Off', fd: 0, rd: 0 };
+                        try { const r = states['input_text.ev9_preset_summer']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
+                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
+                        return sm ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : match ? ('1px solid ' + C('rgba(37, 99, 235, 0.42)', 'rgba(56, 189, 248, 0.52)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'));
+                      ]]]
+                  - border-radius: 10px
+                  - height: 34px
+                  - padding: 0 4px
+                  - box-shadow: none
+                  - cursor: pointer
                 grid: *pre_grid
                 img_cell: *pre_img
                 icon:
-                  - width: 14px
-                  - height: 14px
+                  - width: 13px
+                  - height: 13px
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#2563eb', '#38bdf8'); ]]]"
                 name: *pre_name
             - type: custom:button-card
+              template: ev9_tactile
+              entity: input_boolean.ev9_preset_save_mode
+              triggers_update:
+                - input_select.ev9_theme_mode
+                - input_boolean.ev9_preset_save_mode
+              name: "[[[ return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? 'Cancel' : 'Save'; ]]]"
+              icon: "[[[ return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? 'mdi:close' : 'mdi:content-save-edit-outline'; ]]]"
+              show_name: true
+              show_icon: true
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_boolean.toggle
+                service_data:
+                  entity_id: input_boolean.ev9_preset_save_mode
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.16)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)')); ]]]"
+                  - border-radius: 10px
+                  - height: 34px
+                  - padding: 0 4px
+                  - box-shadow: none
+                  - cursor: pointer
+                grid: *pre_grid
+                img_cell: *pre_img
+                icon:
+                  - width: 13px
+                  - height: 13px
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80'); ]]]"
+                name:
+                  - font-size: 10px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_boolean.ev9_preset_save_mode']?.state === 'on' ? C('#b45309', '#fde047') : C('#374151', '#e2e8f0'); ]]]"
+                  - white-space: nowrap
+            - type: custom:button-card
+              template: ev9_tactile
               entity: binary_sensor.ev9_hybrid_comfort_available
               triggers_update:
                 - input_select.ev9_theme_mode
@@ -240,12 +416,19 @@ cards:
                 service_data:
                   preset: clear
               styles:
-                card: *pre_card
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.05)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'); ]]]"
+                  - border-radius: 10px
+                  - height: 34px
+                  - padding: 0 4px
+                  - box-shadow: none
+                  - cursor: pointer
                 grid: *pre_grid
                 img_cell: *pre_img
                 icon:
-                  - width: 14px
-                  - height: 14px
+                  - width: 13px
+                  - height: 13px
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#94a3b8'); ]]]"
                 name: *pre_name
       s1:
@@ -285,6 +468,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_driver_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -321,6 +505,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_driver_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -367,6 +552,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_driver_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -431,6 +617,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_passenger_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -467,6 +654,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_passenger_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -506,6 +694,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_passenger_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -570,6 +759,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_left_rear_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -606,6 +796,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_left_rear_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -645,6 +836,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_left_rear_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -709,6 +901,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_right_rear_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -745,6 +938,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_right_rear_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -784,6 +978,7 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: select.ev9_seat_right_rear_with_climate
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -827,6 +1022,7 @@ cards:
           square: false
           cards:
             - type: custom:button-card
+              template: ev9_tactile
               entity: select.ev9_steering_wheel_heat_with_climate
               triggers_update:
                 - input_select.ev9_theme_mode
@@ -862,6 +1058,7 @@ cards:
                     return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;"><ha-icon icon="mdi:steering" style="--mdc-icon-size:17px;width:17px;height:17px;color:${col};display:flex;"></ha-icon><span style="font-size:10px;font-weight:800;color:${C('#111827', '#f8fafc')};line-height:1;">Wheel</span><span style="font-size:9.5px;font-weight:900;color:${col};line-height:1;">${on ? v.toUpperCase() : 'OFF'}</span></div>`;
                   ]]]
             - type: custom:button-card
+              template: ev9_tactile
               entity: switch.ev9_front_defrost_with_climate
               triggers_update:
                 - input_select.ev9_theme_mode
@@ -895,6 +1092,7 @@ cards:
                     return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;"><ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:17px;width:17px;height:17px;color:${col};display:flex;"></ha-icon><span style="font-size:10px;font-weight:800;color:${C('#111827', '#f8fafc')};line-height:1;">Front</span><span style="font-size:9.5px;font-weight:900;color:${col};line-height:1;">${on ? 'ON' : 'OFF'}</span></div>`;
                   ]]]
             - type: custom:button-card
+              template: ev9_tactile
               entity: switch.ev9_rear_defrost_with_climate
               triggers_update:
                 - input_select.ev9_theme_mode
@@ -958,11 +1156,13 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: binary_sensor.ev9_hvac
                 triggers_update:
                   - input_select.ev9_theme_mode
                   - switch.ev9_climate
                   - binary_sensor.ev9_hvac
+                  - input_text.ev9_pending_action
                   - climate.ev9_climate_control
                   - select.ev9_seat_driver_with_climate
                   - select.ev9_seat_passenger_with_climate
@@ -971,13 +1171,15 @@ cards:
                   - select.ev9_steering_wheel_heat_with_climate
                   - switch.ev9_front_defrost_with_climate
                   - switch.ev9_rear_defrost_with_climate
-                icon: mdi:play-circle-outline
+                icon: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Starting Climate') ? 'mdi:cloud-sync-outline' : 'mdi:play-circle-outline'; ]]]"
                 show_name: true
                 show_icon: true
                 show_state: false
                 name: |
                   [[[
                     const S = e => states[e]?.state;
+                    const p = String(S('input_text.ev9_pending_action') || '');
+                    if (p.startsWith('Starting Climate')) return p;
                     const on = S('switch.ev9_climate') === 'on' || S('binary_sensor.ev9_hvac') === 'on';
                     const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
                     const tR = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
@@ -1023,13 +1225,15 @@ cards:
               do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: binary_sensor.ev9_hvac
                 triggers_update:
                   - input_select.ev9_theme_mode
+                  - input_text.ev9_pending_action
                   - switch.ev9_climate
                   - binary_sensor.ev9_hvac
-                name: Stop
-                icon: mdi:stop-circle-outline
+                name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate') ? 'Stopping…' : 'Stop'; ]]]"
+                icon: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate') ? 'mdi:cloud-sync-outline' : 'mdi:stop-circle-outline'; ]]]"
                 show_name: true
                 show_icon: true
                 show_state: false
@@ -1039,8 +1243,8 @@ cards:
                   service: script.ev9_hybrid_climate_stop
                 styles:
                   card:
-                    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on'; return on ? C('rgba(220, 38, 38, 0.11)', 'rgba(244, 63, 94, 0.20)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)'); ]]]"
-                    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on'; return '1px solid ' + (on ? C('rgba(220, 38, 38, 0.36)', 'rgba(244, 63, 94, 0.48)') : C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)')); ]]]"
+                    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('rgba(220, 38, 38, 0.11)', 'rgba(244, 63, 94, 0.20)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)'); ]]]"
+                    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return '1px solid ' + (on ? C('rgba(220, 38, 38, 0.36)', 'rgba(244, 63, 94, 0.48)') : C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)')); ]]]"
                     - border-radius: 12px
                     - height: 38px
                     - padding: 0 13px
@@ -1058,11 +1262,11 @@ cards:
                   icon:
                     - width: 17px
                     - height: 17px
-                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on'; return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
+                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
                   name:
                     - font-size: 11.5px
                     - font-weight: 800
-                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on'; return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
+                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
                     - white-space: nowrap
 
 # ── Live Cabin & Comfort Telemetry (auto-hides missing trim switches — zero "Entity not found") ──
@@ -1139,18 +1343,16 @@ cards:
           const a = on('binary_sensor.ev9_steering_wheel_heater');
           rows.push(['Wheel Heater', a ? 'ON' : 'OFF', 'mdi:steering', a ? orC : mut, a]);
         }
-        [['Driver Seat','sensor.ev9_seat_driver'],['Pass. Seat','sensor.ev9_seat_passenger'],['Rear L Seat','sensor.ev9_seat_left_rear'],['Rear R Seat','sensor.ev9_seat_right_rear']].forEach(([lbl, ent]) => {
-          if (!has(ent)) return;
-          const v = String(states[ent].state);
-          if (v === 'Off') return;
-          const isH = v.includes('Heat');
-          rows.push([lbl, v.toUpperCase(), 'mdi:car-seat', isH ? orC : sk, true]);
-        });
+        const seatEnts = ['sensor.ev9_seat_driver','sensor.ev9_seat_passenger','sensor.ev9_seat_left_rear','sensor.ev9_seat_right_rear'].filter(has);
+        if (seatEnts.length) {
+          const onSeats = seatEnts.map(e => String(states[e].state)).filter(v => v !== 'Off');
+          const hasH = onSeats.some(v => v.includes('Heat'));
+          rows.push(['Seat Climate', onSeats.length ? `${onSeats.length} ON` : 'OFF', 'mdi:car-seat', onSeats.length ? (hasH ? orC : sk) : mut, onSeats.length > 0]);
+        }
         const act = rows.filter(r => r[4]).length;
         const bdg = `<span style="font-size:9.5px;font-weight:800;color:${act ? em : mut};background:${act ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)') : C('#f3f4f6', 'rgba(255,255,255,0.05)')};border:1px solid ${act ? C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.40)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')};padding:3px 9px;border-radius:999px;line-height:1;">${act ? act + ' ACTIVE' : 'ALL OFF'}</span>`;
-        const odd = rows.length % 2 === 1;
-        const cell = ([l, val, ic, col, a], i) => `<div style="${odd && i === rows.length - 1 ? 'grid-column:1/-1;' : ''}display:flex;justify-content:space-between;align-items:center;gap:6px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + col + ' 38%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:7.5px 9px;min-width:0;"><div style="display:flex;align-items:center;gap:6px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:15px;width:15px;height:15px;color:${a ? col : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11px;font-weight:700;color:${C('#111827', '#e2e8f0')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:9.5px;font-weight:900;color:${col};flex-shrink:0;">${val}</span></div>`;
-        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">LIVE CABIN TELEMETRY</span>${bdg}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">${rows.map(cell).join('')}</div></div>`;
+        const cell = ([l, val, ic, col, a]) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + col + ' 38%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:7px 9px;min-width:0;"><div style="display:flex;align-items:center;gap:6px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:14px;width:14px;height:14px;color:${a ? col : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11px;font-weight:700;color:${C('#111827', '#e2e8f0')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:9.5px;font-weight:900;color:${col};flex-shrink:0;">${val}</span></div>`;
+        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">LIVE CABIN TELEMETRY</span>${bdg}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${rows.map(cell).join('')}</div></div>`;
       ]]]
 
 # ── Fallback Cabin Climate Toggle for kia_uvo-only users (hidden when Hybrid Studio is active) ──
@@ -1160,11 +1362,46 @@ cards:
       entity: binary_sensor.ev9_hybrid_comfort_available
       state_not: "on"
   card:
-    type: entities
-    show_header_toggle: false
-    entities:
-      - entity: switch.ev9_climate
-        name: Cabin Climate
-        icon: mdi:fan
-    card_mod:
-      style: *clim_card_mod
+    type: custom:button-card
+    template: ev9_tactile
+    entity: switch.ev9_climate
+    triggers_update:
+      - input_select.ev9_theme_mode
+      - switch.ev9_climate
+    name: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'Stop Cabin Climate' : 'Start Cabin Climate'; ]]]"
+    icon: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'mdi:stop-circle-outline' : 'mdi:fan'; ]]]"
+    show_name: true
+    show_icon: true
+    show_state: false
+    tap_action:
+      action: call-service
+      haptic: medium
+      service: script.ev9_safe_action
+      service_data:
+        target_action: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+        target_entity: switch.ev9_climate
+    styles:
+      card:
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['switch.ev9_climate']?.state === 'on' ? C('rgba(220, 38, 38, 0.11)', 'rgba(244, 63, 94, 0.20)') : C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)'); ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + (states['switch.ev9_climate']?.state === 'on' ? C('rgba(220, 38, 38, 0.38)', 'rgba(244, 63, 94, 0.50)') : C('rgba(22, 163, 74, 0.38)', 'rgba(34, 197, 94, 0.52)')); ]]]"
+        - border-radius: 14px
+        - height: 42px
+        - box-shadow: none
+        - cursor: pointer
+      grid:
+        - grid-template-areas: '"i n"'
+        - grid-template-columns: min-content min-content
+        - justify-content: center
+        - align-items: center
+        - column-gap: 7px
+      img_cell:
+        - width: 18px
+        - height: 18px
+      icon:
+        - width: 18px
+        - height: 18px
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['switch.ev9_climate']?.state === 'on' ? C('#dc2626', '#fb7185') : C('#15803d', '#4ade80'); ]]]"
+      name:
+        - font-size: 12px
+        - font-weight: 800
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['switch.ev9_climate']?.state === 'on' ? C('#dc2626', '#ffffff') : C('#15803d', '#ffffff'); ]]]"

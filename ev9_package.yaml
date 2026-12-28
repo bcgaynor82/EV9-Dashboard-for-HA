@@ -26,6 +26,10 @@ input_boolean:
   ev9_evse_enabled:
     name: Smart Home Charger Connected
     icon: mdi:ev-station
+  ev9_preset_save_mode:
+    name: EV9 climate preset save mode
+    icon: mdi:content-save-edit-outline
+    initial: false
 
 input_datetime:
   ev9_ready_by:
@@ -52,6 +56,14 @@ input_text:
     icon: mdi:cloud-sync-outline
     max: 48
     initial: ""
+  ev9_preset_winter:
+    name: EV9 custom winter climate preset
+    icon: mdi:snowflake-melt
+    max: 255
+  ev9_preset_summer:
+    name: EV9 custom summer climate preset
+    icon: mdi:weather-sunny
+    max: 255
   ev9_last_session_source:
     name: EV9 last session meter source
     max: 20
@@ -113,18 +125,6 @@ input_select:
       - Auto
       - Dark
       - Light
-  ev9_hero_finish:
-    name: EV9 hero paint finish
-    icon: mdi:palette-outline
-    options:
-      - Original
-      - Ocean Blue
-      - Snow White
-      - Panthera Metal
-      - Aurora Black
-      - Ivory Silver
-      - Pebble Gray
-      - Flare Red
   ev9_ac_current_level:
     name: EV9 AC charging current
     icon: mdi:current-ac

@@ -91,6 +91,7 @@ cards:
   square: false
   cards:
   - type: custom:button-card
+    template: ev9_tactile
     entity: button.ev9_start_hazard_lights
     triggers_update:
     - input_select.ev9_theme_mode
@@ -131,6 +132,7 @@ cards:
           return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;width:18px;height:18px;color:${C('#2563eb', '#38bdf8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:12.5px;font-weight:800;color:${C('#111827', '#fff')};line-height:1;">Flash Lights</span></div>`;
         ]]]
   - type: custom:button-card
+    template: ev9_tactile
     entity: button.ev9_start_horn_and_lights
     triggers_update:
     - input_select.ev9_theme_mode
