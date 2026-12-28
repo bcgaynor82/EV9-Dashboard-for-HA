@@ -1262,8 +1262,8 @@ automation:
         entity_id: binary_sensor.ev9_front_left_door
         state: "off"
     actions:
-      - action: switch.turn_off
-        target: {entity_id: switch.ev9_climate}
+      - action: script.ev9_hybrid_climate_stop
+        continue_on_error: true
       - action: script.ev9_notify
         data:
           title: "EV9 Climate Guard"
@@ -1290,8 +1290,9 @@ automation:
       - action: climate.set_temperature
         target: {entity_id: climate.ev9_climate_control}
         data: {temperature: "{{ states('input_number.ev9_departure_temp')|float(70) }}"}
-      - action: switch.turn_on
-        target: {entity_id: switch.ev9_climate}
+        continue_on_error: true
+      - action: script.ev9_hybrid_climate_start
+        continue_on_error: true
       - action: script.ev9_notify
         data:
           title: "EV9 Preconditioning"

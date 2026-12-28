@@ -207,6 +207,8 @@ KIA_UVO_ENTITIES = [
     "sensor.ev9_seat_left_rear",
     "sensor.ev9_seat_right_rear",
     "binary_sensor.ev9_hvac",
+    "binary_sensor.ev9_defroster",
+    "binary_sensor.ev9_rear_window_heater",
     "climate.ev9_climate",
     "button.ev9_remote_start",
     "button.ev9_remote_stop",

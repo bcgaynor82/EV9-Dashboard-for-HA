@@ -114,21 +114,20 @@ cards:
   entity: binary_sensor.ev9_defrost
   triggers_update:
   - input_select.ev9_theme_mode
+  - binary_sensor.ev9_defrost
+  - binary_sensor.ev9_defroster
   - switch.ev9_defrost
   show_name: false
   show_icon: false
   tap_action:
     action: call-service
     haptic: medium
-    service: script.ev9_safe_action
-    service_data:
-      target_action: "[[[ return states['binary_sensor.ev9_defrost']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
-      target_entity: switch.ev9_defrost
+    service: script.ev9_toggle_defrost
   styles:
     card:
-    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return entity?.state === 'on' ? (C('#eff6ff', 'rgba(56, 189, 248, 0.22)')) : (C('#ffffff', 'rgba(15, 24, 38, 0.80)')); ]]]"
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['binary_sensor.ev9_defrost']?.state === 'on' || states['binary_sensor.ev9_defroster']?.state === 'on'; return on ? (C('#eff6ff', 'rgba(56, 189, 248, 0.22)')) : (C('#ffffff', 'rgba(15, 24, 38, 0.80)')); ]]]"
     - border-radius: 17px
-    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return entity?.state === 'on' ? ('1.5px solid ' + C('rgba(37, 99, 235, 0.50)', 'rgba(56, 189, 248, 0.68)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)')); ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['binary_sensor.ev9_defrost']?.state === 'on' || states['binary_sensor.ev9_defroster']?.state === 'on'; return on ? ('1.5px solid ' + C('rgba(37, 99, 235, 0.50)', 'rgba(56, 189, 248, 0.68)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)')); ]]]"
     - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.07)'); ]]]"
     - height: 60px
     - padding: 5px 4px
@@ -149,7 +148,7 @@ cards:
     c: |
       [[[
         const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-        const on = entity?.state === 'on';
+        const on = states['binary_sensor.ev9_defrost']?.state === 'on' || states['binary_sensor.ev9_defroster']?.state === 'on';
         const ic = on ? (C('#2563eb', '#7dd3fc')) : (C('#374151', '#cbd5e1'));
         const tx = on ? (C('#1d4ed8', '#7dd3fc')) : (C('#4b5563', '#a3b3c6'));
         return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:21px;width:21px;height:21px;color:${ic};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${tx};line-height:1;">Defrost</span></div>`;

@@ -382,3 +382,40 @@ ev9_hybrid_climate_stop:
           data:
             target_action: switch.turn_off
             target_entity: switch.ev9_climate
+
+ev9_toggle_defrost:
+  alias: "EV9: Toggle Defrost (Hybrid / UVO Universal)"
+  description: "Toggles front/rear defrost across trims with or without switch.ev9_defrost, using ha_kia_hyundai or kia_uvo.start_climate cleanly."
+  mode: single
+  sequence:
+    - variables:
+        has_sw: "{{ states('switch.ev9_defrost') not in ['unknown', 'unavailable', 'none', ''] }}"
+        defrost_on: "{{ is_state('binary_sensor.ev9_defrost', 'on') or is_state('binary_sensor.ev9_defroster', 'on') }}"
+        raw_t: "{{ state_attr('climate.ev9_climate_control', 'temperature') or state_attr('climate.ev9_climate', 'temperature') or 72 }}"
+    - choose:
+        - conditions: "{{ has_sw }}"
+          sequence:
+            - action: script.ev9_safe_action
+              data:
+                target_action: "{{ 'switch.turn_off' if defrost_on else 'switch.turn_on' }}"
+                target_entity: switch.ev9_defrost
+        - conditions: "{{ defrost_on }}"
+          sequence:
+            - action: script.ev9_hybrid_climate_stop
+        - conditions: "{{ is_state('binary_sensor.ev9_hybrid_comfort_available', 'on') }}"
+          sequence:
+            - action: switch.turn_on
+              target:
+                entity_id:
+                  - switch.ev9_front_defrost_with_climate
+                  - switch.ev9_rear_defrost_with_climate
+              continue_on_error: true
+            - action: script.ev9_hybrid_climate_start
+      default:
+        - action: kia_uvo.start_climate
+          data:
+            climate: true
+            temperature: "{{ raw_t | float(72) | round(0) | int }}"
+            defrost: true
+            heating: "4"
+          continue_on_error: true
