@@ -595,6 +595,14 @@ ev9_charge_port_action:
     - action: "{{ 'kia_uvo.close_charge_port' if is_close else 'kia_uvo.open_charge_port' }}"
       data: "{{ svc_data }}"
       continue_on_error: true
+    - delay:
+        seconds: 4
+    - action: kia_uvo.update
+      continue_on_error: true
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: ""}
+      continue_on_error: true
 
 ev9_set_charge_current:
   alias: "EV9: Set AC Charging Current"
@@ -624,6 +632,32 @@ ev9_set_charge_current:
     - action: kia_uvo.set_charging_current
       data: "{{ svc_data }}"
       continue_on_error: true
+    - delay:
+        seconds: 4
+    - action: kia_uvo.update
+      continue_on_error: true
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: ""}
+      continue_on_error: true
+
+ev9_step_home_charge_kw:
+  alias: "EV9: Step Home Charger Power (kW)"
+  description: "Steps input_number.ev9_home_charge_kw by delta kW clamped to [1.4, 22.0]."
+  mode: queued
+  fields:
+    delta:
+      description: "Delta in kW (e.g. -0.5 or 0.5)"
+      default: 0.5
+  sequence:
+    - variables:
+        cur: "{{ states('input_number.ev9_home_charge_kw') | float(11.5) }}"
+        nxt: "{{ ([1.4, ([22.0, cur + (delta | float(0))] | min)] | max) | round(1) }}"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.ev9_home_charge_kw
+      data:
+        value: "{{ nxt }}"
 
 ev9_shift_off_peak_time:
   alias: "EV9: Shift Off-Peak Schedule Time"

@@ -10,6 +10,7 @@ cards:
     - climate.ev9_climate_control
     - switch.ev9_climate
     - binary_sensor.ev9_hvac
+    - sensor.ev9_last_updated_at
   show_name: false
   show_icon: false
   show_state: false
@@ -42,12 +43,19 @@ cards:
     lbl: |
       [[[
         const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-        const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on';
-        const u = hass.config.unit_system.temperature || '°F';
+        const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'];
+        const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0;
+        const on = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000));
+        const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
         const curRaw = states['climate.ev9_climate_control']?.attributes?.current_temperature;
         const cur = curRaw != null && curRaw !== '' ? Number(curRaw) : NaN;
-        const sub = on ? (isFinite(cur) ? `HVAC Active · Cabin ${Math.round(cur)}${u}` : 'HVAC Running') : (isFinite(cur) ? `Standby · Cabin ${Math.round(cur)}${u}` : 'Target Setpoint');
-        return `<div style="text-align:left;line-height:1.2;padding:1px 0;"><div style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};white-space:nowrap;">CABIN TEMPERATURE</div><div style="font-size:11px;font-weight:700;color:${on ? C('#15803d', '#4ade80') : C('#374151', '#94a3b8')};margin-top:3px;white-space:nowrap;">${sub}</div></div>`;
+        const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+        const tgt = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : cT;
+        const wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature)));
+        const amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN;
+        const warm = isFinite(cur) && isFinite(tgt) ? tgt > cur + 0.5 : (isFinite(amb) && isFinite(tgt) ? tgt >= amb + (f ? 2 : 1) : (isFinite(tgt) ? tgt >= (f ? 72 : 22) : false));
+        const sub = on ? (isFinite(cur) ? `${warm ? 'Warming' : 'Cooling'} · Cabin ${Math.round(cur)}${u}` : (warm ? 'Warming cabin' : 'Cooling cabin')) : (isFinite(cur) ? `Standby · Cabin ${Math.round(cur)}${u}` : 'Target Setpoint');
+        return `<div style="text-align:left;line-height:1.2;padding:1px 0;"><div style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};white-space:nowrap;">CABIN TEMPERATURE</div><div style="font-size:11px;font-weight:700;color:${on ? (warm ? C('#c2410c', '#fb923c') : C('#1d4ed8', '#38bdf8')) : C('#374151', '#94a3b8')};margin-top:3px;white-space:nowrap;">${sub}</div></div>`;
       ]]]
     m:
       do_not_eval: true
@@ -162,6 +170,7 @@ cards:
             - input_boolean.ev9_preset_save_mode
             - switch.ev9_climate
             - binary_sensor.ev9_hvac
+            - sensor.ev9_last_updated_at
             - select.ev9_seat_driver_with_climate
             - select.ev9_seat_passenger_with_climate
             - select.ev9_seat_left_rear_with_climate
@@ -197,7 +206,9 @@ cards:
                 const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
                 const S = e => states[e]?.state;
                 const sm = S('input_boolean.ev9_preset_save_mode') === 'on';
-                const on = S('switch.ev9_climate') === 'on' || S('binary_sensor.ev9_hvac') === 'on';
+                const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'];
+                const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0;
+                const on = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000));
                 const seatOn = e => { const v = S(e) || 'Off'; return v !== 'Off' && v !== 'unknown' && v !== 'unavailable'; };
                 const cnt = ['select.ev9_seat_driver_with_climate','select.ev9_seat_passenger_with_climate','select.ev9_seat_left_rear_with_climate','select.ev9_seat_right_rear_with_climate','select.ev9_steering_wheel_heat_with_climate'].filter(seatOn).length
                   + (S('switch.ev9_front_defrost_with_climate') === 'on' ? 1 : 0)
@@ -1168,6 +1179,7 @@ cards:
                   - input_select.ev9_theme_mode
                   - switch.ev9_climate
                   - binary_sensor.ev9_hvac
+                  - sensor.ev9_last_updated_at
                   - input_text.ev9_pending_action
                   - input_number.ev9_target_temp
                   - climate.ev9_climate_control
@@ -1187,7 +1199,9 @@ cards:
                     const S = e => states[e]?.state;
                     const p = String(S('input_text.ev9_pending_action') || '');
                     if (p.startsWith('Starting Climate')) return p;
-                    const on = S('switch.ev9_climate') === 'on' || S('binary_sensor.ev9_hvac') === 'on';
+                    const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'];
+                    const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0;
+                    const on = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000));
                     const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
                     const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
                     const t = ((isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? Math.round(hT) : (isFinite(cT) && cT > 0 ? Math.round(cT) : (f ? 72 : 22))) + u;
@@ -1239,6 +1253,7 @@ cards:
                   - input_text.ev9_pending_action
                   - switch.ev9_climate
                   - binary_sensor.ev9_hvac
+                  - sensor.ev9_last_updated_at
                 name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate') ? 'Stopping…' : 'Stop'; ]]]"
                 icon: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate') ? 'mdi:cloud-sync-outline' : 'mdi:stop-circle-outline'; ]]]"
                 show_name: true
@@ -1250,8 +1265,8 @@ cards:
                   service: script.ev9_hybrid_climate_stop
                 styles:
                   card:
-                    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('rgba(220, 38, 38, 0.11)', 'rgba(244, 63, 94, 0.20)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)'); ]]]"
-                    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return '1px solid ' + (on ? C('rgba(220, 38, 38, 0.36)', 'rgba(244, 63, 94, 0.48)') : C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)')); ]]]"
+                    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'], uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0; const on = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000)) || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('rgba(220, 38, 38, 0.11)', 'rgba(244, 63, 94, 0.20)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)'); ]]]"
+                    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'], uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0; const on = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000)) || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return '1px solid ' + (on ? C('rgba(220, 38, 38, 0.36)', 'rgba(244, 63, 94, 0.48)') : C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)')); ]]]"
                     - border-radius: 12px
                     - height: 38px
                     - padding: 0 13px
@@ -1269,11 +1284,11 @@ cards:
                   icon:
                     - width: 17px
                     - height: 17px
-                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
+                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'], uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0; const on = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000)) || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
                   name:
                     - font-size: 11.5px
                     - font-weight: 800
-                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on' || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
+                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'], uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0; const on = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000)) || String(states['input_text.ev9_pending_action']?.state || '').startsWith('Stopping Climate'); return on ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
                     - white-space: nowrap
 
 # ── Live Cabin & Comfort Telemetry (auto-hides missing trim switches — zero "Entity not found") ──
@@ -1283,6 +1298,7 @@ cards:
     - input_select.ev9_theme_mode
     - switch.ev9_climate
     - binary_sensor.ev9_hvac
+    - sensor.ev9_last_updated_at
     - binary_sensor.ev9_air_conditioner
     - binary_sensor.ev9_ev_battery_precondition
     - binary_sensor.ev9_defrost
@@ -1323,7 +1339,9 @@ cards:
         const em = C('#15803d', '#4ade80'), sk = C('#1d4ed8', '#38bdf8'), orC = C('#c2410c', '#fb923c'), am = C('#b45309', '#fbbf24'), mut = C('#4b5563', '#64748b');
         const rows = [];
         if (has('switch.ev9_climate') || has('binary_sensor.ev9_hvac')) {
-          const a = on('switch.ev9_climate') || on('binary_sensor.ev9_hvac');
+          const sw = states['switch.ev9_climate'], hv = states['binary_sensor.ev9_hvac'];
+          const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(sw?.last_updated || '') || 0), hTs = Date.parse(hv?.last_updated || '') || 0;
+          const a = sw?.state === 'on' || (hv?.state === 'on' && !(sw?.state === 'off' && uTs > hTs + 120000));
           rows.push(['Cabin HVAC', a ? 'ON' : 'OFF', 'mdi:fan', a ? em : mut, a]);
         }
         if (has('binary_sensor.ev9_air_conditioner')) {

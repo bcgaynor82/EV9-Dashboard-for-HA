@@ -834,12 +834,368 @@ cards:
         name: Home AC Rate (/kWh)
       - entity: input_number.ev9_dc_rate
         name: DC Fast Rate (/kWh)
-      - entity: input_number.ev9_home_charge_kw
-        name: Home Charger Power (kW)
       - entity: input_boolean.ev9_notifications
         name: Push Alerts
     card_mod:
       style: *cfg_entities_mod
+
+  # ── 6b. Tactile Home Charger Power & Low 12V Threshold Presets ───────────────
+  - type: custom:button-card
+    entity: input_number.ev9_home_charge_kw
+    triggers_update:
+      - input_select.ev9_theme_mode
+      - input_number.ev9_home_charge_kw
+      - input_number.ev9_low_12v
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles:
+      card:
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+        - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
+        - border-radius: 18px
+        - padding: 12px 14px
+        - text-align: left
+      grid:
+        - grid-template-areas: '"khdr" "krow" "kstep" "vhdr" "vrow"'
+        - grid-template-columns: 1fr
+        - row-gap: 7px
+        - width: 100%
+      custom_fields:
+        khdr:
+          - width: 100%
+        krow:
+          - width: 100%
+        kstep:
+          - width: 100%
+        vhdr:
+          - width: 100%
+          - margin-top: 4px
+        vrow:
+          - width: 100%
+    custom_fields:
+      khdr: |
+        [[[
+          const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+          const v = Number(states['input_number.ev9_home_charge_kw']?.state);
+          const lbl = isFinite(v) ? `${v.toFixed(1)} kW` : '11.5 kW';
+          return `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">HOME CHARGER POWER</span><span style="font-size:11.5px;font-weight:900;color:${C('#111827', '#ffffff')};font-variant-numeric:tabular-nums;">${lbl}</span></div>`;
+        ]]]
+      krow:
+        do_not_eval: true
+        card:
+          type: grid
+          columns: 4
+          square: false
+          cards:
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_home_charge_kw
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_home_charge_kw]
+              name: "7.2 kW"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_home_charge_kw
+                  value: 7.2
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 7.2) < 0.06; return on ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 7.2) < 0.06; return on ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 7.2) < 0.06; return on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_home_charge_kw
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_home_charge_kw]
+              name: "9.6 kW"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_home_charge_kw
+                  value: 9.6
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 9.6) < 0.06; return on ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 9.6) < 0.06; return on ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 9.6) < 0.06; return on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_home_charge_kw
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_home_charge_kw]
+              name: "11.5 kW"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_home_charge_kw
+                  value: 11.5
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 11.5) < 0.06; return on ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 11.5) < 0.06; return on ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 11.5) < 0.06; return on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_home_charge_kw
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_home_charge_kw]
+              name: "19.2 kW"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_home_charge_kw
+                  value: 19.2
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 19.2) < 0.06; return on ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 19.2) < 0.06; return on ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.abs(Number(states['input_number.ev9_home_charge_kw']?.state) - 19.2) < 0.06; return on ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      kstep:
+        do_not_eval: true
+        card:
+          type: grid
+          columns: 2
+          square: false
+          cards:
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_home_charge_kw
+              triggers_update: [input_select.ev9_theme_mode]
+              name: "−0.5 kW"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: script.ev9_step_home_charge_kw
+                service_data:
+                  delta: -0.5
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.06)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'); ]]]"
+                  - border-radius: 10px
+                  - height: 30px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#e2e8f0'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_home_charge_kw
+              triggers_update: [input_select.ev9_theme_mode]
+              name: "+0.5 kW"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: script.ev9_step_home_charge_kw
+                service_data:
+                  delta: 0.5
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.06)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'); ]]]"
+                  - border-radius: 10px
+                  - height: 30px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#e2e8f0'); ]]]"
+      vhdr: |
+        [[[
+          const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+          const v = Number(states['input_number.ev9_low_12v']?.state);
+          const lbl = isFinite(v) ? `${Math.round(v)}%` : '60%';
+          return `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-top:6px;border-top:1px solid ${C('rgba(17,24,39,0.07)', 'rgba(255,255,255,0.07)')};"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#b45309', '#fbbf24')};">LOW 12V WARNING</span><span style="font-size:11.5px;font-weight:900;color:${C('#111827', '#ffffff')};font-variant-numeric:tabular-nums;">${lbl}</span></div>`;
+        ]]]
+      vrow:
+        do_not_eval: true
+        card:
+          type: grid
+          columns: 5
+          square: false
+          cards:
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_low_12v
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_low_12v]
+              name: "50%"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_low_12v
+                  value: 50
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 50; return on ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 50; return on ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 50; return on ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_low_12v
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_low_12v]
+              name: "55%"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_low_12v
+                  value: 55
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 55; return on ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 55; return on ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 55; return on ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_low_12v
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_low_12v]
+              name: "60%"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_low_12v
+                  value: 60
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 60; return on ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 60; return on ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 60; return on ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_low_12v
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_low_12v]
+              name: "65%"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_low_12v
+                  value: 65
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 65; return on ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 65; return on ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 65; return on ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+            - type: custom:button-card
+              template: ev9_tactile
+              entity: input_number.ev9_low_12v
+              triggers_update: [input_select.ev9_theme_mode, input_number.ev9_low_12v]
+              name: "70%"
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: call-service
+                haptic: light
+                service: input_number.set_value
+                service_data:
+                  entity_id: input_number.ev9_low_12v
+                  value: 70
+              styles:
+                card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 70; return on ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 70; return on ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+                  - border-radius: 10px
+                  - height: 32px
+                  - padding: '0'
+                  - box-shadow: none
+                name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = Math.round(Number(states['input_number.ev9_low_12v']?.state)) === 70; return on ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
 
   # ── 7. Vehicle & Smart Home Charger Setup (Auto-Detect & 1-Tap Apply) ────────
   - type: custom:button-card
