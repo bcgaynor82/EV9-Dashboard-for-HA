@@ -1,29 +1,31 @@
 # Kia EV Cockpit v4 — Turnkey Home Assistant Marketplace Roadmap
 
-> **Branch:** `v4-marketplace` (staged from `main` v3.1)  
+> **Branch:** `v4-marketplace` (synced with `main` v3.1)  
 > **Target:** Home Assistant 2026.11+ Built-in Marketplace (`Settings → Marketplace`, `hacs/default` catalog — `integration` category with bundled Lit Web Component frontend & Dashboard Strategy)
 
 ## Why v4 (Turnkey Marketplace Architecture)?
 
-In v3.x (`main`), users install the dashboard via `ev9_sync.py`, `packages/ev9.yaml`, `configuration.yaml` edits, and 4 separate frontend cards (`button-card`, `card-mod`, `browser_mod`, `apexcharts-card`).
+In v3.x (`main`), users install the dashboard via `ev9_sync.py`, `packages/ev9.yaml`, `configuration.yaml` edits, and 2 frontend cards (`button-card`, `card-mod` — `browser_mod` was already eliminated in v3.1 via native HA subviews).
 
-**v4 eliminates all of that:**
+**v4 eliminates all manual setup and YAML:**
 - **1-Click Install** directly from **Settings → Marketplace** (no `configuration.yaml` edits, no `ev9_sync.py`, no external HACS cards).
-- **Zero-YAML UI Config Flow** (`custom_components/kia_ev_cockpit/config_flow.py`): auto-discovers `kia_uvo` vehicle prefix, optional `ha_kia_hyundai` hybrid comfort entities, and supported Home EVSEs (ChargePoint, Wallbox, Tesla, OCPP, OpenEVSE, Emporia, Easee, Zaptec).
-- **Native Python Entities & Services**: derived session/ledger/efficiency sensors, hybrid comfort detection, off-peak TOU control, and actionable mobile alerts run natively inside Home Assistant.
-- **Bundled Lit / TypeScript Frontend (`kia-ev-cockpit.js`)**: auto-registered by `__init__.py` via `StaticPathConfig` + `add_extra_js_url`, shipping both `<kia-ev-cockpit-card>` and the `kia-ev-cockpit` **Dashboard Strategy** with native CSS `light-dark()` instant Auto/Light/Dark theming and native `<dialog>` studios (no `browser_mod`).
+- **Zero-YAML UI Config Flow** (`custom_components/kia_ev_cockpit/config_flow.py`): auto-discovers `kia_uvo` vehicle prefix, optional `ha_kia_hyundai` hybrid comfort entities, custom hero image path, and supported Home EVSEs (ChargePoint, Wallbox, Tesla, OCPP, OpenEVSE, Emporia, Easee, Zaptec).
+- **Native Python Entities & Services**: derived session/ledger/efficiency sensors, hybrid comfort detection, user-designed persistent Winter & Summer climate presets (`save_comfort_preset` / `apply_comfort_preset`), off-peak TOU control, and actionable mobile alerts run natively inside Home Assistant.
+- **Bundled Lit / TypeScript Frontend (`kia-ev-cockpit.js`)**: auto-registered by `__init__.py` via `StaticPathConfig` + `add_extra_js_url`, shipping `<kia-ev-cockpit-card>` and the `kia-ev-cockpit` **Dashboard Strategy** with native CSS `light-dark()` instant Auto/Light/Dark theming, tactile press feedback, long-press shortcuts, and **7 native HA subviews** (`climate`, `charging`, `diagnostics`, `analytics`, `departure`, `location`, `config`).
 
 ---
 
 ## Staged Directory Structure
 
 ```text
+├── LICENSE                                     # MIT License (required by Marketplace)
 ├── hacs.json                                   # Marketplace manifest (HA >= 2026.11)
 ├── .github/workflows/validate.yaml             # hacs/action + hassfest + Vite build CI
 ├── custom_components/kia_ev_cockpit/
+│   ├── brand/                                  # Marketplace icon.png (256x256) & logo.png
 │   ├── manifest.json                           # Integration metadata & dependencies
-│   ├── const.py                                # Domain constants, EVSE presets, finishes
-│   ├── __init__.py                             # Static JS registration & services
+│   ├── const.py                                # Domain constants, EVSE & model presets, climate presets
+│   ├── __init__.py                             # Static JS registration & hybrid/preset services
 │   ├── config_flow.py                          # Auto-discovering UI Config & Options Flow
 │   ├── sensor.py                               # Native derived energy/cost sensors
 │   ├── binary_sensor.py                        # Hybrid comfort availability detector
@@ -33,26 +35,26 @@ In v3.x (`main`), users install the dashboard via `ev9_sync.py`, `packages/ev9.y
 └── frontend/
     ├── package.json / tsconfig.json / vite.config.ts
     └── src/
-        ├── theme.ts                            # Alabaster Light + Midnight Dark light-dark() tokens
-        └── index.ts                            # <kia-ev-cockpit-card> & Dashboard Strategy
+        ├── theme.ts                            # Alabaster Light + Midnight Dark tokens & tactile press CSS
+        └── index.ts                            # <kia-ev-cockpit-card> & 7-subview Dashboard Strategy
 ```
 
 ---
 
 ## Implementation Milestones
 
-- [x] **Milestone 0 — Scaffolding (Complete on `v4-marketplace`)**
-  - `hacs.json`, `manifest.json`, `config_flow.py`, `sensor.py`, `binary_sensor.py`, `services.yaml`, `strings.json`, Lit + Vite toolchain, and `validate.yaml` CI.
+- [x] **Milestone 0 — Scaffolding & Marketplace Compliance (Complete on `v4-marketplace`)**
+  - `LICENSE` (MIT), `brand/icon.png` + `brand/logo.png`, `hacs.json`, `manifest.json`, `config_flow.py`, `sensor.py`, `binary_sensor.py`, `services.yaml`, `strings.json`, Lit + Vite toolchain, and `validate.yaml` CI (`hacs/action` + `hassfest` + Vite build).
+  - Synced with `main` v3.1 decisions: custom hero image path (no paint finish filter), equal model pickers (`EV9`, `EV6`, `Niro EV`, `EV3`), user-designed Winter & Summer climate presets, native HA subviews (zero `browser_mod`), tactile press feedback, and non-spinning Climate icon.
 - [ ] **Milestone 1 — Full Backend Parity**
   - Port session lifecycle & Weekly/Monthly/YTD energy ledger to persistent `RestoreEntity` / Coordinator state.
-  - Port full Hybrid Climate, Universal Defrost, Charge Port, AC Current, Off-Peak TOU, Departure Planner, and Actionable Companion Notifications into native integration services & listeners.
+  - Port Universal Defrost, Charge Port, AC Current, Off-Peak TOU, Departure Planner, and Actionable Companion Notifications into native integration services & listeners.
 - [ ] **Milestone 2 — Lit Atelier Web Component Suite**
-  - Port Hero (charging Wallbox/Tether/Beacon SVG, closure silhouette pins, thermal airflow, paint finish tints, command-in-flight pill), Calm Dock Quick Controls, 2×2 Bento Cards, and Vitals.
-  - Build native HTML `<dialog>` popups for Climate/Hybrid Comfort Studio, Energy/Charging/TOU Studio, Session & Ledger Analytics (lightweight inline SVG chart), Diagnostics & TPMS, and Live Configuration Studio.
+  - Port Hero (custom hero PNG + Wallbox/Tether/Beacon SVG, closure silhouette pins, thermal airflow, command-in-flight pill), Calm Dock Quick Controls (with hold-to-studio shortcuts), 2×2 Bento Cards (static Climate icon + inline steppers), and Vitals.
+  - Port all 7 zero-scroll, balanced-pill native subview studios: Climate & Comfort (60px stepper + custom Winter/Summer Save Mode + 4×2 Live Cabin Telemetry), Energy & Charging/TOU, Session & Ledger Analytics (single kW chart), Diagnostics (2×2 Doors + 3-col Body + 4-col TPMS), Departure Planner, Location, and Live Configuration Studio.
 - [ ] **Milestone 3 — Zero-YAML Dashboard Strategy & Visual Editor**
-  - Implement responsive 1-col / 2-col / 3-col strategy layout + `<kia-ev-cockpit-editor>` visual card editor.
+  - Implement responsive 1-col / 2-col / 3-col strategy layout + `<kia-ev-cockpit-editor>` visual card editor + compiled `custom_components/kia_ev_cockpit/frontend/kia-ev-cockpit.js`.
 - [ ] **Milestone 4 — Marketplace Catalog Submission (`hacs/default`)**
-  - Add OSI `LICENSE` (MIT) and brand assets (`custom_components/kia_ev_cockpit/brand/icon.png` + `logo.png`).
-  - Confirm `hacs/action` and `hassfest` pass with zero ignores.
-  - Publish full GitHub Release `v4.0.0` with compiled bundle.
-  - Add 1-click My Home Assistant Marketplace badge to `README.md` and submit alphabetical PR to `hacs/default` (`integration`).
+  - Merge `v4-marketplace` → `main` once Milestones 1–3 are live-tested on HA.
+  - Publish GitHub Release `v4.0.0` (with compiled bundle committed/attached).
+  - Add 1-click My Home Assistant Marketplace badge to `README.md` and open alphabetical PR to `hacs/default` (`integration`).

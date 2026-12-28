@@ -19,7 +19,7 @@ from .const import (
     CONF_EVSE_NAME,
     CONF_EVSE_PREFIX,
     CONF_EVSE_PRESET,
-    CONF_HERO_FINISH,
+    CONF_HERO_IMAGE,
     CONF_KIA_PREFIX,
     CONF_THEME_MODE,
     CONF_VEHICLE_NAME,
@@ -27,12 +27,11 @@ from .const import (
     DEFAULT_CURRENCY,
     DEFAULT_DC_RATE,
     DEFAULT_ELECTRICITY_RATE,
-    DEFAULT_HERO_FINISH,
+    DEFAULT_HERO_IMAGE,
     DEFAULT_KIA_PREFIX,
     DEFAULT_THEME_MODE,
     DEFAULT_VEHICLE_NAME,
     DOMAIN,
-    HERO_FINISHES,
     SUPPORTED_EVSE_PRESETS,
 )
 
@@ -76,6 +75,7 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_ELECTRICITY_RATE, default=DEFAULT_ELECTRICITY_RATE): vol.Coerce(float),
                 vol.Required(CONF_DC_RATE, default=DEFAULT_DC_RATE): vol.Coerce(float),
                 vol.Required(CONF_CURRENCY, default=DEFAULT_CURRENCY): vol.In(["$", "€", "£", "C$", "A$"]),
+                vol.Optional(CONF_HERO_IMAGE, default=DEFAULT_HERO_IMAGE): str,
                 vol.Optional(CONF_EVSE_ENABLED, default=False): bool,
                 vol.Optional(CONF_EVSE_PRESET, default="chargepoint"): vol.In(SUPPORTED_EVSE_PRESETS),
                 vol.Optional(CONF_EVSE_PREFIX, default=""): str,
@@ -94,7 +94,7 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
-    """Allow updating theme, paint finish, rates, and EVSE live via UI."""
+    """Allow updating theme, custom hero image, rates, and EVSE live via UI."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         self._entry = config_entry
@@ -104,7 +104,8 @@ class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
     ) -> FlowResult:
         """Manage cockpit options."""
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            merged = {**self._entry.options, **user_input}
+            return self.async_create_entry(title="", data=merged)
 
         cur = {**self._entry.data, **self._entry.options}
         schema = vol.Schema(
@@ -112,9 +113,7 @@ class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_THEME_MODE, default=cur.get(CONF_THEME_MODE, DEFAULT_THEME_MODE)): vol.In(
                     ["Auto", "Dark", "Light"]
                 ),
-                vol.Required(CONF_HERO_FINISH, default=cur.get(CONF_HERO_FINISH, DEFAULT_HERO_FINISH)): vol.In(
-                    HERO_FINISHES
-                ),
+                vol.Optional(CONF_HERO_IMAGE, default=cur.get(CONF_HERO_IMAGE, DEFAULT_HERO_IMAGE)): str,
                 vol.Required(
                     CONF_ELECTRICITY_RATE, default=cur.get(CONF_ELECTRICITY_RATE, DEFAULT_ELECTRICITY_RATE)
                 ): vol.Coerce(float),

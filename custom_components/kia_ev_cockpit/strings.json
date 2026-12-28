@@ -11,6 +11,7 @@
           "electricity_rate": "Home Electricity Rate (per kWh)",
           "dc_rate": "DC Fast Charge Rate (per kWh)",
           "currency": "Currency Symbol",
+          "hero_image": "Custom Hero Image Path (/local/...)",
           "evse_enabled": "Enable Smart Home EVSE Integration",
           "evse_preset": "Home Charger Brand",
           "evse_prefix": "Home Charger Entity Prefix",
@@ -28,7 +29,7 @@
         "title": "Kia EV Cockpit Options",
         "data": {
           "theme_mode": "Theme Mode (Auto / Dark / Light)",
-          "hero_finish": "Vehicle Paint Finish",
+          "hero_image": "Custom Hero Image Path (/local/...)",
           "electricity_rate": "Home Electricity Rate (per kWh)",
           "dc_rate": "DC Fast Charge Rate (per kWh)"
         }

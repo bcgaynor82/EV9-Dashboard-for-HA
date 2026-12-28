@@ -39,4 +39,23 @@ export const atelierTokens = css`
   :host([theme-mode="Dark"]) {
     color-scheme: dark;
   }
+
+  .kia-btn {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    cursor: pointer;
+    transition:
+      transform 95ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 120ms ease,
+      background 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .kia-btn:active {
+    transform: scale(0.965);
+    filter: brightness(1.12);
+  }
 `;

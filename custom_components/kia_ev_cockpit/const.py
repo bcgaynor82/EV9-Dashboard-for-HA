@@ -22,7 +22,9 @@ CONF_EVSE_PRESET = "evse_preset"
 CONF_EVSE_PREFIX = "evse_prefix"
 CONF_EVSE_NAME = "evse_name"
 CONF_THEME_MODE = "theme_mode"
-CONF_HERO_FINISH = "hero_finish"
+CONF_HERO_IMAGE = "hero_image"
+CONF_PRESET_WINTER = "preset_winter"
+CONF_PRESET_SUMMER = "preset_summer"
 
 DEFAULT_VEHICLE_NAME = "EV9"
 DEFAULT_KIA_PREFIX = "ev9"
@@ -31,7 +33,31 @@ DEFAULT_ELECTRICITY_RATE = 0.15
 DEFAULT_DC_RATE = 0.48
 DEFAULT_CURRENCY = "$"
 DEFAULT_THEME_MODE = "Auto"
-DEFAULT_HERO_FINISH = "Original"
+DEFAULT_HERO_IMAGE = "/local/ev9/hero.png"
+
+DEFAULT_PRESET_WINTER: dict[str, object] = {
+    "t": 74,
+    "d": "High Heat",
+    "p": "Off",
+    "lr": "Off",
+    "rr": "Off",
+    "w": "High",
+    "fd": 1,
+    "rd": 1,
+}
+
+DEFAULT_PRESET_SUMMER: dict[str, object] = {
+    "t": 68,
+    "d": "High Cool",
+    "p": "High Cool",
+    "lr": "Off",
+    "rr": "Off",
+    "w": "Off",
+    "fd": 0,
+    "rd": 0,
+}
+
+VEHICLE_MODEL_PRESETS: tuple[str, ...] = ("EV9", "EV6", "Niro EV", "EV3")
 
 SUPPORTED_EVSE_PRESETS: tuple[str, ...] = (
     "chargepoint",
@@ -43,15 +69,4 @@ SUPPORTED_EVSE_PRESETS: tuple[str, ...] = (
     "easee",
     "zaptec",
     "custom",
-)
-
-HERO_FINISHES: tuple[str, ...] = (
-    "Original",
-    "Ocean Blue",
-    "Snow White",
-    "Panthera Metal",
-    "Aurora Black",
-    "Ivory Silver",
-    "Pebble Gray",
-    "Flare Red",
 )

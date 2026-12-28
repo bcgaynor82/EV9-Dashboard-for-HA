@@ -19,3 +19,42 @@ hybrid_climate_stop:
       default: ev9
       selector:
         text:
+
+save_comfort_preset:
+  name: Save Custom Cabin Comfort Preset
+  description: Snapshots current cabin temperature, 4 seats, steering wheel heat, and defrosts into the persistent Winter or Summer slot.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    preset:
+      name: Preset Slot
+      required: true
+      default: winter
+      selector:
+        select:
+          options:
+            - winter
+            - summer
+
+apply_comfort_preset:
+  name: Apply Custom Cabin Comfort Preset
+  description: Restores your saved Winter or Summer comfort preset (or clears all seat, wheel, and defrost presets).
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    preset:
+      name: Preset Slot
+      required: true
+      default: winter
+      selector:
+        select:
+          options:
+            - winter
+            - summer
+            - clear
