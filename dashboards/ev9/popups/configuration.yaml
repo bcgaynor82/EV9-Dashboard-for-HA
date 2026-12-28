@@ -47,13 +47,13 @@ cards:
           const fin = S('input_select.ev9_hero_finish') || 'Original';
           const finMap = {
             'Original': '',
-            'Ocean Blue': 'hue-rotate(15deg) saturate(1.38) brightness(0.96) ',
-            'Snow White': 'saturate(0.14) brightness(1.24) contrast(1.04) ',
-            'Panthera Metal': 'saturate(0.22) brightness(0.82) contrast(1.12) ',
-            'Aurora Black': 'saturate(0.18) brightness(0.64) contrast(1.22) ',
-            'Ivory Silver': 'saturate(0.20) brightness(1.12) contrast(1.02) ',
-            'Pebble Gray': 'hue-rotate(-14deg) saturate(0.32) brightness(1.04) ',
-            'Flare Red': 'hue-rotate(142deg) saturate(1.65) brightness(0.94) '
+            'Ocean Blue': 'sepia(1) hue-rotate(178deg) saturate(3.2) brightness(0.92) contrast(1.06) ',
+            'Snow White': 'saturate(0.05) brightness(1.42) contrast(1.04) ',
+            'Panthera Metal': 'saturate(0.10) brightness(0.76) contrast(1.16) ',
+            'Aurora Black': 'saturate(0.08) brightness(0.56) contrast(1.28) ',
+            'Ivory Silver': 'saturate(0.08) brightness(1.22) contrast(1.02) ',
+            'Pebble Gray': 'sepia(0.35) hue-rotate(165deg) saturate(1.15) brightness(1.06) ',
+            'Flare Red': 'sepia(1) hue-rotate(316deg) saturate(4.2) brightness(0.86) contrast(1.10) '
           };
           const finFx = finMap[fin] || '';
           const pxPct = Number(S('input_number.ev9_port_x'));

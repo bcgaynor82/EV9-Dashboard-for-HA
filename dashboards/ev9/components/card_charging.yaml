@@ -188,10 +188,10 @@ custom_fields:
               browser_mod:
                 service: browser_mod.popup
                 data:
-                  title: Charge Caps (AC & DC)
+                  title: Energy & Charging Studio
                   size: normal
                   dismissable: true
-                  content: !include ../popups/charge_caps.yaml
+                  content: !include ../popups/charging_studio.yaml
             label: "[[[ const c = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on', kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = c && isFinite(kw) && kw > 25, v = Number(states[dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit']?.state); return `${dc ? 'DC ' : 'AC '}${isFinite(v) ? Math.round(v) + '%' : '—'}`; ]]]"
             styles:
               card:

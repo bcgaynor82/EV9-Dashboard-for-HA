@@ -154,15 +154,13 @@ cards:
         return `<div style="width:100%;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">ENERGY &amp; COST LEDGER</span><span style="font-size:9.5px;font-weight:800;color:${em};background:${C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')};border:1px solid ${C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.40)')};padding:3px 9px;border-radius:999px;line-height:1;">${bdg}</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">${col('THIS WEEK', wkK, wkC, sk)}${col('THIS MONTH', moK, moC, em)}${col('YEAR TO DATE', yrK, yrC, am)}</div>${ftr}</div>`;
       ]]]
 - type: history-graph
-  title: 6-Hour Power & State of Charge
+  title: 6-Hour Charge Power (kW)
   hours_to_show: 6
   entities:
   - entity: sensor.ev9_evse_power
     name: Charger
   - entity: sensor.ev9_ev_charging_power
     name: Vehicle
-  - entity: sensor.ev9_ev_battery_level
-    name: Battery (%)
   card_mod:
     style: |
       {% set m = states('input_select.ev9_theme_mode') %}

@@ -1,58 +1,155 @@
 # EV9 Popup: Climate & Cabin Studio (Kia UVO + Optional Hybrid ha_kia_hyundai Seat/Wheel Comfort)
 type: vertical-stack
 cards:
-- type: thermostat
+# ── Compact Atelier Cabin Temperature Control (fits entire popup on 1 screen, zero scroll) ──
+- type: custom:button-card
   entity: climate.ev9_climate_control
-  card_mod:
-    style: &clim_card_mod |
-      {% set m = states('input_select.ev9_theme_mode') %}
-      {% if m == 'Light' %}
-      ha-card {
-        color-scheme: light !important;
-        background: #ffffff !important;
-        border: 1px solid rgba(17, 24, 39, 0.09) !important;
-        box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04) !important;
-        border-radius: 20px;
-        --ha-card-background: #ffffff;
-        --card-background-color: #ffffff;
-        --primary-text-color: #111827;
-        --secondary-text-color: #4b5563;
-        --ha-card-header-color: #111827;
-        --state-icon-color: #374151;
-        --paper-item-icon-color: #374151;
-        --divider-color: rgba(17, 24, 39, 0.08);
-        --mdc-theme-text-primary-on-background: #111827;
-        --mdc-theme-text-secondary-on-background: #4b5563;
-        color: #111827;
-      }
-      {% elif m == 'Dark' %}
-      ha-card {
-        color-scheme: dark !important;
-        background: linear-gradient(160deg, #111c2b 0%, #070b11 100%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.10) !important;
-        box-shadow: none !important;
-        border-radius: 20px;
-        --ha-card-background: #0b121c;
-        --card-background-color: #0b121c;
-        --primary-text-color: #f8fafc;
-        --secondary-text-color: #94a3b8;
-        --ha-card-header-color: #f8fafc;
-        --state-icon-color: #cbd5e1;
-        --paper-item-icon-color: #cbd5e1;
-        --divider-color: rgba(255, 255, 255, 0.08);
-        --mdc-theme-text-primary-on-background: #f8fafc;
-        --mdc-theme-text-secondary-on-background: #94a3b8;
-        color: #f8fafc;
-      }
-      {% else %}
-      ha-card {
-        background: var(--ha-card-background, var(--card-background-color, #ffffff));
-        background: linear-gradient(160deg, light-dark(#ffffff, #111c2b) 0%, light-dark(#ffffff, #070b11) 100%) !important;
-        border: 1px solid light-dark(rgba(17, 24, 39, 0.09), rgba(255, 255, 255, 0.10)) !important;
-        box-shadow: 0 2px 10px light-dark(rgba(17, 24, 39, 0.04), rgba(0, 0, 0, 0)) !important;
-        border-radius: 20px;
-      }
-      {% endif %}
+  triggers_update:
+    - input_select.ev9_theme_mode
+    - climate.ev9_climate_control
+    - switch.ev9_climate
+    - binary_sensor.ev9_hvac
+  show_name: false
+  show_icon: false
+  show_state: false
+  tap_action:
+    action: none
+  styles:
+    card:
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
+      - border-radius: 18px
+      - padding: 10px 13px
+      - text-align: left
+    grid:
+      - grid-template-areas: '"lbl m val p"'
+      - grid-template-columns: 1fr 38px 66px 38px
+      - column-gap: 6px
+      - align-items: center
+      - width: 100%
+    custom_fields:
+      lbl:
+        - justify-self: start
+        - min-width: 0
+      val:
+        - justify-self: center
+  custom_fields:
+    lbl:
+      do_not_eval: true
+      card:
+        type: custom:button-card
+        entity: climate.ev9_climate_control
+        triggers_update:
+          - input_select.ev9_theme_mode
+          - climate.ev9_climate_control
+          - switch.ev9_climate
+          - binary_sensor.ev9_hvac
+        show_name: false
+        show_icon: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - background: transparent
+            - border: none
+            - box-shadow: none
+            - padding: '0'
+            - text-align: left
+          grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+        custom_fields:
+          c: |
+            [[[
+              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+              const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on';
+              const u = hass.config.unit_system.temperature || '°F';
+              const curRaw = states['climate.ev9_climate_control']?.attributes?.current_temperature;
+              const cur = curRaw != null && curRaw !== '' ? Number(curRaw) : NaN;
+              const sub = on ? (isFinite(cur) ? `HVAC Active · Cabin ${Math.round(cur)}${u}` : 'HVAC Running') : (isFinite(cur) ? `Standby · Cabin ${Math.round(cur)}${u}` : 'Target Setpoint');
+              return `<div style="text-align:left;line-height:1.15;"><div style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">CABIN TEMPERATURE</div><div style="font-size:11px;font-weight:700;color:${on ? C('#15803d', '#4ade80') : C('#374151', '#94a3b8')};margin-top:3px;">${sub}</div></div>`;
+            ]]]
+    m:
+      do_not_eval: true
+      card:
+        type: custom:button-card
+        entity: climate.ev9_climate_control
+        triggers_update:
+          - input_select.ev9_theme_mode
+          - climate.ev9_climate_control
+        icon: mdi:minus
+        show_name: false
+        show_icon: true
+        tap_action:
+          action: call-service
+          haptic: light
+          service: climate.set_temperature
+          service_data:
+            entity_id: climate.ev9_climate_control
+            temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F', t = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return Math.max(f ? 62 : 17, (isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22)) - 1); ]]]"
+        styles: &clim_step
+          card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.08)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.12)'); ]]]"
+            - border-radius: 999px
+            - width: 38px
+            - height: 38px
+            - box-shadow: none
+            - cursor: pointer
+          icon:
+            - width: 18px
+            - height: 18px
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#f8fafc'); ]]]"
+    val:
+      do_not_eval: true
+      card:
+        type: custom:button-card
+        entity: climate.ev9_climate_control
+        triggers_update:
+          - input_select.ev9_theme_mode
+          - climate.ev9_climate_control
+        show_name: false
+        show_icon: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - background: transparent
+            - border: none
+            - box-shadow: none
+            - padding: '0'
+          grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+        custom_fields:
+          c: |
+            [[[
+              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+              const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
+              const tR = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+              const t = isFinite(tR) && tR > 0 ? Math.round(tR) : (f ? 72 : 22);
+              return `<div style="text-align:center;font-size:24px;font-weight:900;color:${C('#111827', '#ffffff')};letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1;">${t}<span style="font-size:13px;font-weight:800;color:${C('#374151', '#94a3b8')};">${u}</span></div>`;
+            ]]]
+    p:
+      do_not_eval: true
+      card:
+        type: custom:button-card
+        entity: climate.ev9_climate_control
+        triggers_update:
+          - input_select.ev9_theme_mode
+          - climate.ev9_climate_control
+        icon: mdi:plus
+        show_name: false
+        show_icon: true
+        tap_action:
+          action: call-service
+          haptic: light
+          service: climate.set_temperature
+          service_data:
+            entity_id: climate.ev9_climate_control
+            temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F', t = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return Math.min(f ? 82 : 27, (isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22)) + 1); ]]]"
+        styles: *clim_step
 
 # ── Optional Hybrid Comfort Studio (auto-appears when ha_kia_hyundai is installed) ──
 - type: conditional
@@ -1139,18 +1236,16 @@ cards:
           const a = on('binary_sensor.ev9_steering_wheel_heater');
           rows.push(['Wheel Heater', a ? 'ON' : 'OFF', 'mdi:steering', a ? orC : mut, a]);
         }
-        [['Driver Seat','sensor.ev9_seat_driver'],['Pass. Seat','sensor.ev9_seat_passenger'],['Rear L Seat','sensor.ev9_seat_left_rear'],['Rear R Seat','sensor.ev9_seat_right_rear']].forEach(([lbl, ent]) => {
-          if (!has(ent)) return;
-          const v = String(states[ent].state);
-          if (v === 'Off') return;
-          const isH = v.includes('Heat');
-          rows.push([lbl, v.toUpperCase(), 'mdi:car-seat', isH ? orC : sk, true]);
-        });
+        const seatEnts = ['sensor.ev9_seat_driver','sensor.ev9_seat_passenger','sensor.ev9_seat_left_rear','sensor.ev9_seat_right_rear'].filter(has);
+        if (seatEnts.length) {
+          const onSeats = seatEnts.map(e => String(states[e].state)).filter(v => v !== 'Off');
+          const hasH = onSeats.some(v => v.includes('Heat'));
+          rows.push(['Seat Climate', onSeats.length ? `${onSeats.length} ON` : 'OFF', 'mdi:car-seat', onSeats.length ? (hasH ? orC : sk) : mut, onSeats.length > 0]);
+        }
         const act = rows.filter(r => r[4]).length;
         const bdg = `<span style="font-size:9.5px;font-weight:800;color:${act ? em : mut};background:${act ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)') : C('#f3f4f6', 'rgba(255,255,255,0.05)')};border:1px solid ${act ? C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.40)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')};padding:3px 9px;border-radius:999px;line-height:1;">${act ? act + ' ACTIVE' : 'ALL OFF'}</span>`;
-        const odd = rows.length % 2 === 1;
-        const cell = ([l, val, ic, col, a], i) => `<div style="${odd && i === rows.length - 1 ? 'grid-column:1/-1;' : ''}display:flex;justify-content:space-between;align-items:center;gap:6px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + col + ' 38%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:7.5px 9px;min-width:0;"><div style="display:flex;align-items:center;gap:6px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:15px;width:15px;height:15px;color:${a ? col : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11px;font-weight:700;color:${C('#111827', '#e2e8f0')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:9.5px;font-weight:900;color:${col};flex-shrink:0;">${val}</span></div>`;
-        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">LIVE CABIN TELEMETRY</span>${bdg}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">${rows.map(cell).join('')}</div></div>`;
+        const cell = ([l, val, ic, col, a]) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + col + ' 38%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:7px 9px;min-width:0;"><div style="display:flex;align-items:center;gap:6px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:14px;width:14px;height:14px;color:${a ? col : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11px;font-weight:700;color:${C('#111827', '#e2e8f0')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:9.5px;font-weight:900;color:${col};flex-shrink:0;">${val}</span></div>`;
+        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">LIVE CABIN TELEMETRY</span>${bdg}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${rows.map(cell).join('')}</div></div>`;
       ]]]
 
 # ── Fallback Cabin Climate Toggle for kia_uvo-only users (hidden when Hybrid Studio is active) ──
@@ -1160,11 +1255,45 @@ cards:
       entity: binary_sensor.ev9_hybrid_comfort_available
       state_not: "on"
   card:
-    type: entities
-    show_header_toggle: false
-    entities:
-      - entity: switch.ev9_climate
-        name: Cabin Climate
-        icon: mdi:fan
-    card_mod:
-      style: *clim_card_mod
+    type: custom:button-card
+    entity: switch.ev9_climate
+    triggers_update:
+      - input_select.ev9_theme_mode
+      - switch.ev9_climate
+    name: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'Stop Cabin Climate' : 'Start Cabin Climate'; ]]]"
+    icon: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'mdi:stop-circle-outline' : 'mdi:fan'; ]]]"
+    show_name: true
+    show_icon: true
+    show_state: false
+    tap_action:
+      action: call-service
+      haptic: medium
+      service: script.ev9_safe_action
+      service_data:
+        target_action: "[[[ return states['switch.ev9_climate']?.state === 'on' ? 'switch.turn_off' : 'switch.turn_on'; ]]]"
+        target_entity: switch.ev9_climate
+    styles:
+      card:
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['switch.ev9_climate']?.state === 'on' ? C('rgba(220, 38, 38, 0.11)', 'rgba(244, 63, 94, 0.20)') : C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)'); ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + (states['switch.ev9_climate']?.state === 'on' ? C('rgba(220, 38, 38, 0.38)', 'rgba(244, 63, 94, 0.50)') : C('rgba(22, 163, 74, 0.38)', 'rgba(34, 197, 94, 0.52)')); ]]]"
+        - border-radius: 14px
+        - height: 42px
+        - box-shadow: none
+        - cursor: pointer
+      grid:
+        - grid-template-areas: '"i n"'
+        - grid-template-columns: min-content min-content
+        - justify-content: center
+        - align-items: center
+        - column-gap: 7px
+      img_cell:
+        - width: 18px
+        - height: 18px
+      icon:
+        - width: 18px
+        - height: 18px
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['switch.ev9_climate']?.state === 'on' ? C('#dc2626', '#fb7185') : C('#15803d', '#4ade80'); ]]]"
+      name:
+        - font-size: 12px
+        - font-weight: 800
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['switch.ev9_climate']?.state === 'on' ? C('#dc2626', '#ffffff') : C('#15803d', '#ffffff'); ]]]"
