@@ -3,9 +3,10 @@ type: vertical-stack
 cards:
 # ── Compact Atelier Cabin Temperature Control (fits entire popup on 1 screen, zero scroll) ──
 - type: custom:button-card
-  entity: climate.ev9_climate_control
+  entity: input_number.ev9_target_temp
   triggers_update:
     - input_select.ev9_theme_mode
+    - input_number.ev9_target_temp
     - climate.ev9_climate_control
     - switch.ev9_climate
     - binary_sensor.ev9_hvac
@@ -53,20 +54,19 @@ cards:
       card:
         type: custom:button-card
         template: ev9_tactile
-        entity: climate.ev9_climate_control
+        entity: input_number.ev9_target_temp
         triggers_update:
           - input_select.ev9_theme_mode
-          - climate.ev9_climate_control
+          - input_number.ev9_target_temp
         icon: mdi:minus
         show_name: false
         show_icon: true
         tap_action:
           action: call-service
           haptic: light
-          service: climate.set_temperature
+          service: script.ev9_step_target_temp
           service_data:
-            entity_id: climate.ev9_climate_control
-            temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F', t = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return Math.max(f ? 62 : 17, (isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22)) - 1); ]]]"
+            delta: -1
         styles: &clim_step
           card:
             - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.08)'); ]]]"
@@ -84,8 +84,9 @@ cards:
       [[[
         const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
         const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
-        const tR = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
-        const t = isFinite(tR) && tR > 0 ? Math.round(tR) : (f ? 72 : 22);
+        const hT = Number(states['input_number.ev9_target_temp']?.state);
+        const cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+        const t = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? Math.round(hT) : (isFinite(cT) && cT > 0 ? Math.round(cT) : (f ? 72 : 22));
         return `<div style="text-align:center;font-size:24px;font-weight:900;color:${C('#111827', '#ffffff')};letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1;">${t}<span style="font-size:13px;font-weight:800;color:${C('#374151', '#94a3b8')};">${u}</span></div>`;
       ]]]
     p:
@@ -93,20 +94,19 @@ cards:
       card:
         type: custom:button-card
         template: ev9_tactile
-        entity: climate.ev9_climate_control
+        entity: input_number.ev9_target_temp
         triggers_update:
           - input_select.ev9_theme_mode
-          - climate.ev9_climate_control
+          - input_number.ev9_target_temp
         icon: mdi:plus
         show_name: false
         show_icon: true
         tap_action:
           action: call-service
           haptic: light
-          service: climate.set_temperature
+          service: script.ev9_step_target_temp
           service_data:
-            entity_id: climate.ev9_climate_control
-            temperature: "[[[ const f = (hass.config.unit_system.temperature || '°F') === '°F', t = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return Math.min(f ? 82 : 27, (isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22)) + 1); ]]]"
+            delta: 1
         styles: *clim_step
 
 # ── Optional Hybrid Comfort Studio (auto-appears when ha_kia_hyundai is installed) ──
@@ -222,6 +222,7 @@ cards:
                 - input_select.ev9_theme_mode
                 - input_boolean.ev9_preset_save_mode
                 - input_text.ev9_preset_winter
+                - input_number.ev9_target_temp
                 - climate.ev9_climate_control
                 - select.ev9_seat_driver_with_climate
                 - select.ev9_seat_passenger_with_climate
@@ -256,7 +257,8 @@ cards:
                         const f = (hass.config.unit_system.temperature || '°F') === '°F';
                         let p = { t: f ? 74 : 23, d: 'High Heat', p: 'Off', lr: 'Off', rr: 'Off', w: 'High', fd: 1, rd: 1 };
                         try { const r = states['input_text.ev9_preset_winter']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
-                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+                        const ct = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? Math.round(hT) : Math.round(cT);
                         const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
                         return (sm || match) ? C('rgba(234, 88, 12, 0.13)', 'rgba(255, 123, 41, 0.19)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)');
                       ]]]
@@ -267,7 +269,8 @@ cards:
                         const f = (hass.config.unit_system.temperature || '°F') === '°F';
                         let p = { t: f ? 74 : 23, d: 'High Heat', p: 'Off', lr: 'Off', rr: 'Off', w: 'High', fd: 1, rd: 1 };
                         try { const r = states['input_text.ev9_preset_winter']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
-                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+                        const ct = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? Math.round(hT) : Math.round(cT);
                         const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
                         return sm ? ('1.5px solid ' + C('#ea580c', '#fb923c')) : match ? ('1px solid ' + C('rgba(234, 88, 12, 0.45)', 'rgba(255, 123, 41, 0.55)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'));
                       ]]]
@@ -301,6 +304,7 @@ cards:
                 - input_select.ev9_theme_mode
                 - input_boolean.ev9_preset_save_mode
                 - input_text.ev9_preset_summer
+                - input_number.ev9_target_temp
                 - climate.ev9_climate_control
                 - select.ev9_seat_driver_with_climate
                 - select.ev9_seat_passenger_with_climate
@@ -335,7 +339,8 @@ cards:
                         const f = (hass.config.unit_system.temperature || '°F') === '°F';
                         let p = { t: f ? 68 : 20, d: 'High Cool', p: 'High Cool', lr: 'Off', rr: 'Off', w: 'Off', fd: 0, rd: 0 };
                         try { const r = states['input_text.ev9_preset_summer']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
-                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+                        const ct = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? Math.round(hT) : Math.round(cT);
                         const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
                         return (sm || match) ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(255, 255, 255, 0.05)');
                       ]]]
@@ -346,7 +351,8 @@ cards:
                         const f = (hass.config.unit_system.temperature || '°F') === '°F';
                         let p = { t: f ? 68 : 20, d: 'High Cool', p: 'High Cool', lr: 'Off', rr: 'Off', w: 'Off', fd: 0, rd: 0 };
                         try { const r = states['input_text.ev9_preset_summer']?.state; if (r && r.trim().startsWith('{')) p = { ...p, ...JSON.parse(r) }; } catch(e) {}
-                        const ct = Math.round(Number(states['climate.ev9_climate_control']?.attributes?.temperature));
+                        const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+                        const ct = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? Math.round(hT) : Math.round(cT);
                         const match = ct === Number(p.t) && (states['select.ev9_seat_driver_with_climate']?.state || 'Off') === p.d && (states['select.ev9_seat_passenger_with_climate']?.state || 'Off') === p.p && (states['select.ev9_seat_left_rear_with_climate']?.state || 'Off') === p.lr && (states['select.ev9_seat_right_rear_with_climate']?.state || 'Off') === p.rr && (states['select.ev9_steering_wheel_heat_with_climate']?.state || 'Off') === p.w && (states['switch.ev9_front_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.fd) && (states['switch.ev9_rear_defrost_with_climate']?.state === 'on' ? 1 : 0) === Number(p.rd);
                         return sm ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : match ? ('1px solid ' + C('rgba(37, 99, 235, 0.42)', 'rgba(56, 189, 248, 0.52)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.09)'));
                       ]]]
@@ -1163,6 +1169,7 @@ cards:
                   - switch.ev9_climate
                   - binary_sensor.ev9_hvac
                   - input_text.ev9_pending_action
+                  - input_number.ev9_target_temp
                   - climate.ev9_climate_control
                   - select.ev9_seat_driver_with_climate
                   - select.ev9_seat_passenger_with_climate
@@ -1182,8 +1189,8 @@ cards:
                     if (p.startsWith('Starting Climate')) return p;
                     const on = S('switch.ev9_climate') === 'on' || S('binary_sensor.ev9_hvac') === 'on';
                     const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
-                    const tR = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
-                    const t = (isFinite(tR) && tR > 0 ? Math.round(tR) : (f ? 72 : 22)) + u;
+                    const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+                    const t = ((isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? Math.round(hT) : (isFinite(cT) && cT > 0 ? Math.round(cT) : (f ? 72 : 22))) + u;
                     const seatOn = e => { const v = S(e) || 'Off'; return v !== 'Off' && v !== 'unknown' && v !== 'unavailable'; };
                     const cnt = ['select.ev9_seat_driver_with_climate','select.ev9_seat_passenger_with_climate','select.ev9_seat_left_rear_with_climate','select.ev9_seat_right_rear_with_climate','select.ev9_steering_wheel_heat_with_climate'].filter(seatOn).length
                       + (S('switch.ev9_front_defrost_with_climate') === 'on' ? 1 : 0)
