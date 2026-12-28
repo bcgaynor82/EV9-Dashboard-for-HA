@@ -32,11 +32,25 @@ input_datetime:
     name: EV9 ready by
     has_date: false
     has_time: true
+  ev9_off_peak_start:
+    name: EV9 off-peak window start
+    icon: mdi:clock-start
+    has_date: false
+    has_time: true
+  ev9_off_peak_end:
+    name: EV9 off-peak window end
+    icon: mdi:clock-end
+    has_date: false
+    has_time: true
 
 input_text:
   ev9_notify_service:
     name: EV9 notify service
     max: 100
+  ev9_pending_action:
+    name: EV9 command in flight
+    icon: mdi:cloud-sync-outline
+    max: 48
   ev9_last_session_source:
     name: EV9 last session meter source
     max: 20
@@ -98,6 +112,32 @@ input_select:
       - Auto
       - Dark
       - Light
+  ev9_hero_finish:
+    name: EV9 hero paint finish
+    icon: mdi:palette-outline
+    options:
+      - Original
+      - Ocean Blue
+      - Snow White
+      - Panthera Metal
+      - Aurora Black
+      - Ivory Silver
+      - Pebble Gray
+      - Flare Red
+  ev9_ac_current_level:
+    name: EV9 AC charging current
+    icon: mdi:current-ac
+    options:
+      - "100%"
+      - "90%"
+      - "60%"
+  ev9_off_peak_mode:
+    name: EV9 off-peak charging mode
+    icon: mdi:clock-check-outline
+    options:
+      - "Off"
+      - Off-Peak Only
+      - Prefer Off-Peak
   ev9_charge_anim_style:
     name: EV9 charging animation style
     icon: mdi:animation-play-outline
@@ -284,6 +324,59 @@ input_number:
     max: 20
     step: 0.01
     mode: box
+  # --- Weekly / Monthly / YTD energy & cost ledger ---
+  ev9_week_kwh:
+    name: EV9 weekly energy charged
+    icon: mdi:calendar-week
+    min: 0
+    max: 50000
+    step: 0.1
+    unit_of_measurement: kWh
+    mode: box
+  ev9_week_cost:
+    name: EV9 weekly charge cost
+    icon: mdi:cash-multiple
+    min: 0
+    max: 50000
+    step: 0.01
+    mode: box
+  ev9_month_kwh:
+    name: EV9 monthly energy charged
+    icon: mdi:calendar-month
+    min: 0
+    max: 100000
+    step: 0.1
+    unit_of_measurement: kWh
+    mode: box
+  ev9_month_cost:
+    name: EV9 monthly charge cost
+    icon: mdi:cash-multiple
+    min: 0
+    max: 100000
+    step: 0.01
+    mode: box
+  ev9_month_sessions:
+    name: EV9 monthly charge sessions
+    icon: mdi:counter
+    min: 0
+    max: 500
+    step: 1
+    mode: box
+  ev9_year_kwh:
+    name: EV9 yearly energy charged
+    icon: mdi:calendar-range
+    min: 0
+    max: 500000
+    step: 0.1
+    unit_of_measurement: kWh
+    mode: box
+  ev9_year_cost:
+    name: EV9 yearly charge cost
+    icon: mdi:cash-multiple
+    min: 0
+    max: 500000
+    step: 0.01
+    mode: box
 
 template:
   - sensor:
@@ -379,6 +472,31 @@ template:
           {% set eff = 0.94 if dc else states('input_number.ev9_charge_efficiency')|float(0.9) %}
           {{ (kwh / eff * rate) | round(2) }}
 
+      - name: EV9 monthly kWh
+        unique_id: ev9_monthly_kwh
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        state: >
+          {% set base = states('input_number.ev9_month_kwh')|float(0) %}
+          {% set at_home = is_state('device_tracker.ev9_location', 'home') %}
+          {% set evse_pw = states('sensor.ev9_evse_power')|float(0) %}
+          {% set evse_kw = (evse_pw / 1000.0) if (state_attr('sensor.ev9_evse_power', 'unit_of_measurement')|string|lower == 'w') else evse_pw %}
+          {% set evse_live = (states('sensor.ev9_evse_status') | lower in ['charging', 'in_use', 'on', 'active', 'delivering']) or (evse_kw > 0.5) %}
+          {% set charging = is_state('binary_sensor.ev9_ev_battery_charge', 'on') or (at_home and evse_live) %}
+          {{ (base + (states('sensor.ev9_session_kwh')|float(0) if charging else 0)) | round(1) }}
+
+      - name: EV9 monthly cost
+        unique_id: ev9_monthly_cost
+        state: >
+          {% set base = states('input_number.ev9_month_cost')|float(0) %}
+          {% set at_home = is_state('device_tracker.ev9_location', 'home') %}
+          {% set evse_pw = states('sensor.ev9_evse_power')|float(0) %}
+          {% set evse_kw = (evse_pw / 1000.0) if (state_attr('sensor.ev9_evse_power', 'unit_of_measurement')|string|lower == 'w') else evse_pw %}
+          {% set evse_live = (states('sensor.ev9_evse_status') | lower in ['charging', 'in_use', 'on', 'active', 'delivering']) or (evse_kw > 0.5) %}
+          {% set charging = is_state('binary_sensor.ev9_ev_battery_charge', 'on') or (at_home and evse_live) %}
+          {{ (base + (states('sensor.ev9_session_cost')|float(0) if charging else 0)) | round(2) }}
+
   - binary_sensor:
       - name: EV9 hybrid comfort available
         unique_id: ev9_hybrid_comfort_available
@@ -388,7 +506,7 @@ template:
 script:
   ev9_notify:
     alias: EV9 notify
-    description: Dispatches push notifications via configured mobile service.
+    description: Dispatches push notifications via configured mobile service with optional iOS/Android 1-tap action buttons.
     fields:
       title:
         description: Notification title
@@ -396,17 +514,44 @@ script:
       message:
         description: Notification text
         example: Charging complete
+      tag:
+        description: Optional notification grouping tag
+        example: ev9_unlocked
+      actions:
+        description: Optional list of Companion App action objects ({action, title})
+        default: []
     sequence:
       - condition: state
         entity_id: input_boolean.ev9_notifications
         state: "on"
       - condition: template
-        value_template: "{{ states('input_text.ev9_notify_service') | length > 0 }}"
-      - action: "{{ states('input_text.ev9_notify_service') }}"
-        continue_on_error: true
-        data:
-          title: "{{ title | default('EV9') }}"
-          message: "{{ message }}"
+        value_template: "{{ states('input_text.ev9_notify_service') not in ['', 'unknown', 'unavailable'] }}"
+      - variables:
+          extra_data: >
+            {% set d = {} %}
+            {% if tag is defined and (tag | string | length) > 0 %}
+              {% set d = dict(d, tag=tag) %}
+            {% endif %}
+            {% if actions is defined and actions is iterable and (actions | length) > 0 %}
+              {% set d = dict(d, actions=actions) %}
+            {% endif %}
+            {{ d }}
+      - if:
+          - condition: template
+            value_template: "{{ (extra_data | length) > 0 }}"
+        then:
+          - action: "{{ states('input_text.ev9_notify_service') }}"
+            continue_on_error: true
+            data:
+              title: "{{ title | default('EV9') }}"
+              message: "{{ message }}"
+              data: "{{ extra_data }}"
+        else:
+          - action: "{{ states('input_text.ev9_notify_service') }}"
+            continue_on_error: true
+            data:
+              title: "{{ title | default('EV9') }}"
+              message: "{{ message }}"
 
   ev9_sync_from_github:
     alias: EV9 Sync from GitHub
@@ -895,6 +1040,48 @@ automation:
           - action: input_number.set_value
             target: {entity_id: input_number.ev9_port_y}
             data: {value: 46.0}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_datetime.ev9_off_peak_start') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_datetime.set_datetime
+            target: {entity_id: input_datetime.ev9_off_peak_start}
+            data: {time: "00:00:00"}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_datetime.ev9_off_peak_end') in ['', 'unknown', 'unavailable'] }}"
+        then:
+          - action: input_datetime.set_datetime
+            target: {entity_id: input_datetime.ev9_off_peak_end}
+            data: {time: "06:00:00"}
+      - if:
+          - condition: template
+            value_template: >
+              {{ states('input_number.ev9_month_kwh')|float(0) == 0
+                 and states('input_number.ev9_year_kwh')|float(0) == 0
+                 and states('input_number.ev9_last_session_kwh')|float(0) > 0 }}
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_week_kwh}
+            data: {value: "{{ states('input_number.ev9_last_session_kwh')|float(0)|round(1) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_week_cost}
+            data: {value: "{{ states('input_number.ev9_last_session_cost')|float(0)|round(2) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_kwh}
+            data: {value: "{{ states('input_number.ev9_last_session_kwh')|float(0)|round(1) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_cost}
+            data: {value: "{{ states('input_number.ev9_last_session_cost')|float(0)|round(2) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_sessions}
+            data: {value: 1}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_year_kwh}
+            data: {value: "{{ states('input_number.ev9_last_session_kwh')|float(0)|round(1) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_year_cost}
+            data: {value: "{{ states('input_number.ev9_last_session_cost')|float(0)|round(2) }}"}
 
   # ----------------------------------------------------------- Charging session lifecycle (Hybrid Home EVSE + Vehicle)
   - id: ev9_session_start
@@ -1068,6 +1255,28 @@ automation:
           - action: input_text.set_value
             target: {entity_id: input_text.ev9_last_session_source}
             data: {value: "{{ 'EVSE' if use_evse else ('DCFC' if dc_used else 'Vehicle') }}"}
+          # Accumulate Weekly / Monthly / YTD energy & cost ledger
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_week_kwh}
+            data: {value: "{{ (states('input_number.ev9_week_kwh')|float(0) + (final_kwh|float(0))) | round(1) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_week_cost}
+            data: {value: "{{ (states('input_number.ev9_week_cost')|float(0) + (final_cost|float(0))) | round(2) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_kwh}
+            data: {value: "{{ (states('input_number.ev9_month_kwh')|float(0) + (final_kwh|float(0))) | round(1) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_cost}
+            data: {value: "{{ (states('input_number.ev9_month_cost')|float(0) + (final_cost|float(0))) | round(2) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_sessions}
+            data: {value: "{{ (states('input_number.ev9_month_sessions')|int(0) + 1) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_year_kwh}
+            data: {value: "{{ (states('input_number.ev9_year_kwh')|float(0) + (final_kwh|float(0))) | round(1) }}"}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_year_cost}
+            data: {value: "{{ (states('input_number.ev9_year_cost')|float(0) + (final_cost|float(0))) | round(2) }}"}
           # Auto-calibrate effective home utility rate from metered EVSE cost (when charger reports billed cost)
           - if:
               - condition: template
@@ -1180,6 +1389,7 @@ automation:
         data:
           title: "EV9 Charging Finished"
           message: "Reached {{ states('sensor.ev9_ev_battery_level')|round(0) }}%. Added {{ states('sensor.ev9_session_kwh') }} kWh."
+          tag: ev9_charge_done
 
   - id: ev9_alert_unlocked
     alias: EV9 notify left unlocked
@@ -1193,6 +1403,12 @@ automation:
         data:
           title: "EV9 Unlocked"
           message: "Doors have remained unlocked for 15 minutes."
+          tag: ev9_unlocked
+          actions:
+            - action: EV9_LOCK_NOW
+              title: "Lock Now"
+            - action: EV9_REFRESH
+              title: "Refresh"
 
   - id: ev9_alert_closures_open
     alias: EV9 notify doors or trunk open
@@ -1213,6 +1429,12 @@ automation:
         data:
           title: "EV9 Open Closure"
           message: "{{ trigger.to_state.name }} has been open for 10 minutes."
+          tag: ev9_open_closure
+          actions:
+            - action: EV9_LOCK_NOW
+              title: "Lock Doors"
+            - action: EV9_REFRESH
+              title: "Refresh"
 
   - id: ev9_alert_plugged_not_charging
     alias: EV9 notify plugged in but idle
@@ -1235,6 +1457,12 @@ automation:
         data:
           title: "EV9 Plugged In Idle"
           message: "Plugged in at {{ states('sensor.ev9_ev_battery_level')|round(0) }}% but charging has not initiated."
+          tag: ev9_plugged_idle
+          actions:
+            - action: EV9_START_CHARGE
+              title: "Start Charging"
+            - action: EV9_REFRESH
+              title: "Refresh"
 
   - id: ev9_alert_low_12v
     alias: EV9 notify 12V battery low
@@ -1248,6 +1476,10 @@ automation:
         data:
           title: "EV9 12V Warning"
           message: "12V battery level has dropped to {{ states('sensor.ev9_car_battery_level') }}%."
+          tag: ev9_low_12v
+          actions:
+            - action: EV9_REFRESH
+              title: "Force Refresh"
 
   - id: ev9_climate_auto_shutoff
     alias: EV9 shut off climate if unattended
@@ -1268,6 +1500,7 @@ automation:
         data:
           title: "EV9 Climate Guard"
           message: "HVAC auto-stopped after 25 minutes of unattended runtime."
+          tag: ev9_climate_guard
 
   # ----------------------------------------------------------- Departure planner
   - id: ev9_departure_climate
@@ -1297,6 +1530,10 @@ automation:
         data:
           title: "EV9 Preconditioning"
           message: "Cabin preconditioning started for {{ states('input_datetime.ev9_ready_by')[:5] }} departure."
+          tag: ev9_departure_climate
+          actions:
+            - action: EV9_STOP_CLIMATE
+              title: "Stop Climate"
 
   - id: ev9_departure_charge
     alias: EV9 departure initiate charging
@@ -1341,3 +1578,127 @@ automation:
         data:
           title: "EV9 Departure Charge"
           message: "Initiated charge to achieve target before {{ states('input_datetime.ev9_ready_by')[:5] }}."
+          tag: ev9_departure_charge
+
+  # ----------------------------------------------------------- Actionable mobile notification handler
+  - id: ev9_handle_notification_action
+    alias: EV9 handle mobile notification action
+    mode: parallel
+    max: 6
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: EV9_LOCK_NOW
+        id: lock_now
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: EV9_START_CHARGE
+        id: start_charge
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: EV9_STOP_CLIMATE
+        id: stop_climate
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: EV9_REFRESH
+        id: refresh
+    actions:
+      - choose:
+          - conditions: "{{ trigger.id == 'lock_now' }}"
+            sequence:
+              - action: script.ev9_safe_action
+                data:
+                  target_action: lock.lock
+                  target_entity: lock.ev9_door_lock
+          - conditions: "{{ trigger.id == 'start_charge' }}"
+            sequence:
+              - action: script.ev9_safe_action
+                data:
+                  target_action: switch.turn_on
+                  target_entity: switch.ev9_ev_charging
+          - conditions: "{{ trigger.id == 'stop_climate' }}"
+            sequence:
+              - action: script.ev9_hybrid_climate_stop
+          - conditions: "{{ trigger.id == 'refresh' }}"
+            sequence:
+              - action: script.ev9_refresh
+
+  # ----------------------------------------------------------- Command-in-flight indicator auto-clear
+  - id: ev9_clear_pending_action
+    alias: EV9 clear command-in-flight indicator
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_text.ev9_pending_action
+        id: set
+      - trigger: state
+        entity_id:
+          - lock.ev9_door_lock
+          - switch.ev9_climate
+          - binary_sensor.ev9_hvac
+          - switch.ev9_ev_charging
+          - binary_sensor.ev9_defrost
+          - binary_sensor.ev9_defroster
+        id: ack
+    conditions:
+      - condition: template
+        value_template: "{{ (states('input_text.ev9_pending_action') | default('', true) | trim | length) > 0 }}"
+    actions:
+      - choose:
+          - conditions: "{{ trigger.id == 'ack' }}"
+            sequence:
+              - action: input_text.set_value
+                target: {entity_id: input_text.ev9_pending_action}
+                data: {value: ""}
+        default:
+          - delay:
+              seconds: 18
+          - action: input_text.set_value
+            target: {entity_id: input_text.ev9_pending_action}
+            data: {value: ""}
+
+  # ----------------------------------------------------------- Energy ledger midnight period rollover
+  - id: ev9_ledger_rollover
+    alias: EV9 reset weekly/monthly/yearly energy ledger
+    mode: single
+    triggers:
+      - trigger: time
+        at: "00:01:00"
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ now().weekday() == 0 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_week_kwh}
+            data: {value: 0}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_week_cost}
+            data: {value: 0}
+      - if:
+          - condition: template
+            value_template: "{{ now().day == 1 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_kwh}
+            data: {value: 0}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_cost}
+            data: {value: 0}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_month_sessions}
+            data: {value: 0}
+      - if:
+          - condition: template
+            value_template: "{{ now().month == 1 and now().day == 1 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_year_kwh}
+            data: {value: 0}
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_year_cost}
+            data: {value: 0}

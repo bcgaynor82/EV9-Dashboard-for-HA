@@ -126,6 +126,25 @@ ev9_safe_action:
         t0: "{{ as_timestamp(now()) }}"
         prev_sync: "{{ states('sensor.ev9_last_updated_at') }}"
         prev_sync_upd: "{{ states.sensor.ev9_last_updated_at.last_updated.isoformat() if states.sensor.ev9_last_updated_at is not none else '' }}"
+        pending_lbl: >
+          {% if target_entity == 'button.ev9_force_refresh' %}
+          {% elif target_action == 'lock.lock' %}Locking…
+          {% elif target_action == 'lock.unlock' %}Unlocking…
+          {% elif target_entity == 'button.ev9_start_hazard_lights' %}Flashing…
+          {% elif target_entity == 'button.ev9_start_horn_and_lights' %}Horn & Lights…
+          {% elif target_entity == 'switch.ev9_ev_charging' %}{{ 'Starting Charge…' if target_action == 'switch.turn_on' else 'Stopping Charge…' }}
+          {% elif target_entity == 'switch.ev9_climate' %}{{ 'Starting Climate…' if target_action == 'switch.turn_on' else 'Stopping Climate…' }}
+          {% elif target_entity == 'switch.ev9_defrost' %}{{ 'Defrost On…' if target_action == 'switch.turn_on' else 'Defrost Off…' }}
+          {% elif target_action == 'number.set_value' %}Updating Cap…
+          {% else %}Sending…{% endif %}
+    - if:
+        - condition: template
+          value_template: "{{ (pending_lbl | trim | length) > 0 }}"
+      then:
+        - action: input_text.set_value
+          target: {entity_id: input_text.ev9_pending_action}
+          data: {value: "{{ pending_lbl | trim }}"}
+          continue_on_error: true
     - action: "{{ target_action }}"
       target:
         entity_id: "{{ target_entity }}"
@@ -332,6 +351,10 @@ ev9_hybrid_climate_start:
             {% endif %}
           {% endfor %}
           {{ ns.d }}
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: "Starting Climate…"}
+      continue_on_error: true
     - if:
         - condition: template
           value_template: "{{ use_hybrid }}"
@@ -356,6 +379,10 @@ ev9_hybrid_climate_stop:
   sequence:
     - variables:
         has_hybrid_stop: "{{ (device_id('button.ev9_remote_stop') is not none) and is_state('binary_sensor.ev9_hybrid_comfort_available', 'on') }}"
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: "Stopping Climate…"}
+      continue_on_error: true
     - if:
         - condition: template
           value_template: "{{ has_hybrid_stop and is_state('binary_sensor.ev9_hvac', 'on') }}"
@@ -392,6 +419,10 @@ ev9_toggle_defrost:
         has_sw: "{{ states('switch.ev9_defrost') not in ['unknown', 'unavailable', 'none', ''] }}"
         defrost_on: "{{ is_state('binary_sensor.ev9_defrost', 'on') or is_state('binary_sensor.ev9_defroster', 'on') }}"
         raw_t: "{{ state_attr('climate.ev9_climate_control', 'temperature') or state_attr('climate.ev9_climate', 'temperature') or 72 }}"
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: "{{ 'Defrost Off…' if defrost_on else 'Defrost On…' }}"}
+      continue_on_error: true
     - choose:
         - conditions: "{{ has_sw }}"
           sequence:
@@ -419,3 +450,121 @@ ev9_toggle_defrost:
             defrost: true
             heating: "4"
           continue_on_error: true
+
+ev9_charge_port_action:
+  alias: "EV9: Open or Close Charge Port"
+  description: "Remotely opens or closes the motorized charge port door via Kia UVO."
+  mode: single
+  fields:
+    action_type:
+      description: "open or close"
+      default: open
+      selector:
+        select:
+          options: ["open", "close"]
+  sequence:
+    - variables:
+        dev_id: "{{ device_id('sensor.ev9_ev_battery_level') or '' }}"
+        is_close: "{{ (action_type | default('open')) == 'close' }}"
+        svc_data: "{{ {'device_id': dev_id} if (dev_id | length) > 0 else {} }}"
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: "{{ 'Closing Port…' if is_close else 'Opening Port…' }}"}
+      continue_on_error: true
+    - action: "{{ 'kia_uvo.close_charge_port' if is_close else 'kia_uvo.open_charge_port' }}"
+      data: "{{ svc_data }}"
+      continue_on_error: true
+
+ev9_set_charge_current:
+  alias: "EV9: Set AC Charging Current"
+  description: "Sets vehicle AC charging current throttle (100% / 90% / 60%) via Kia UVO."
+  mode: single
+  fields:
+    level:
+      description: "1 = 100%, 2 = 90%, 3 = 60%"
+      required: true
+      selector:
+        select:
+          options: ["1", "2", "3"]
+  sequence:
+    - variables:
+        lvl: "{{ level | string }}"
+        lbl: "{{ '100%' if lvl == '1' else ('90%' if lvl == '2' else '60%') }}"
+        dev_id: "{{ device_id('sensor.ev9_ev_battery_level') or '' }}"
+        svc_data: "{{ {'device_id': dev_id, 'level': lvl} if (dev_id | length) > 0 else {'level': lvl} }}"
+    - action: input_select.select_option
+      target: {entity_id: input_select.ev9_ac_current_level}
+      data: {option: "{{ lbl }}"}
+      continue_on_error: true
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: "AC Current {{ lbl }}…"}
+      continue_on_error: true
+    - action: kia_uvo.set_charging_current
+      data: "{{ svc_data }}"
+      continue_on_error: true
+
+ev9_shift_off_peak_time:
+  alias: "EV9: Shift Off-Peak Schedule Time"
+  description: "Steps off-peak start or end time helper by N minutes."
+  mode: queued
+  fields:
+    target_entity:
+      description: "input_datetime.ev9_off_peak_start or input_datetime.ev9_off_peak_end"
+      required: true
+    minutes:
+      description: "Minutes to shift (e.g. -30 or 30)"
+      default: 30
+  sequence:
+    - variables:
+        raw: "{{ states(target_entity) | default('00:00:00', true) }}"
+        parts: "{{ raw.split(':') }}"
+        h: "{{ parts[0] | int(0) if (parts | length) >= 2 else 0 }}"
+        m: "{{ parts[1] | int(0) if (parts | length) >= 2 else 0 }}"
+        tot: "{{ (h * 60 + m + (minutes | int(30)) + 1440) % 1440 }}"
+        nh: "{{ '%02d' | format((tot // 60) | int) }}"
+        nm: "{{ '%02d' | format((tot % 60) | int) }}"
+    - action: input_datetime.set_datetime
+      target: {entity_id: "{{ target_entity }}"}
+      data: {time: "{{ nh }}:{{ nm }}:00"}
+
+ev9_apply_off_peak_schedule:
+  alias: "EV9: Apply Off-Peak TOU Charging Schedule"
+  description: "Pushes selected off-peak charging mode (Off / Off-Peak Only / Prefer Off-Peak) and time window to the vehicle via Kia UVO."
+  mode: single
+  fields:
+    mode_option:
+      description: "Optional UI mode label: Off, Off-Peak Only, or Prefer Off-Peak"
+      required: false
+  sequence:
+    - if:
+        - condition: template
+          value_template: "{{ mode_option is defined and (mode_option | string | length) > 0 }}"
+      then:
+        - action: input_select.select_option
+          target: {entity_id: input_select.ev9_off_peak_mode}
+          data: {option: "{{ mode_option }}"}
+          continue_on_error: true
+    - variables:
+        ui_mode: "{{ states('input_select.ev9_off_peak_mode') | default('Off', true) }}"
+        api_mode: "{{ 'time' if ui_mode == 'Off-Peak Only' else ('target' if ui_mode == 'Prefer Off-Peak' else 'off') }}"
+        st_t: "{{ states('input_datetime.ev9_off_peak_start') | default('00:00:00', true) }}"
+        en_t: "{{ states('input_datetime.ev9_off_peak_end') | default('06:00:00', true) }}"
+        dev_id: "{{ device_id('sensor.ev9_ev_battery_level') or '' }}"
+        payload: >
+          {% set d = {'mode': api_mode} %}
+          {% if api_mode != 'off' %}
+            {% set d = dict(d, off_peak_start_time=st_t, off_peak_end_time=en_t) %}
+          {% endif %}
+          {% if (dev_id | length) > 0 %}
+            {% set d = dict(d, device_id=dev_id) %}
+          {% endif %}
+          {{ d }}
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: "{{ 'Disabling Off-Peak…' if api_mode == 'off' else 'Setting Off-Peak…' }}"}
+      continue_on_error: true
+    - action: kia_uvo.set_off_peak_charging
+      data: "{{ payload }}"
+      continue_on_error: true
+
