@@ -102,6 +102,7 @@ cards:
           - overflow: visible
     custom_fields:
       hdr:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_select.ev9_theme_mode
@@ -137,8 +138,10 @@ cards:
                 return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">APPEARANCE &amp; THEME</span><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${pCol};background:${pBg};border:1px solid ${pBdr};padding:3.5px 9px;border-radius:999px;line-height:1;white-space:nowrap;">${pill}</span></div>`;
               ]]]
       t0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Auto
           icon: mdi:theme-light-dark
@@ -190,8 +193,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#ffffff'); ]]]"
       t1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Dark
           icon: mdi:weather-night
@@ -210,8 +215,10 @@ cards:
             - value: Dark
               styles: *cfg_pill_sky
       t2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Light
           icon: mdi:white-balance-sunny
@@ -266,8 +273,10 @@ cards:
         - line-height: '1.1'
     custom_fields:
       a0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_charge_anim_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -295,8 +304,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#15803d', '#ffffff'); ]]]"
       a1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_charge_anim_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -317,8 +328,10 @@ cards:
             - value: Wallbox
               styles: *cfg_pill_on
       a2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_charge_anim_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -339,8 +352,10 @@ cards:
             - value: Beacon
               styles: *cfg_pill_on
       sl:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_port_side
           triggers_update:
             - input_select.ev9_theme_mode
@@ -361,8 +376,10 @@ cards:
             - value: Left
               styles: *cfg_pill_sky
       sr:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_port_side
           triggers_update:
             - input_select.ev9_theme_mode
@@ -383,8 +400,10 @@ cards:
             - value: Right
               styles: *cfg_pill_sky
       cal:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_boolean.ev9_calibrate_port
           triggers_update:
             - input_select.ev9_theme_mode
@@ -411,8 +430,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#b45309', '#fde047'); ]]]"
       m0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
@@ -449,8 +470,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#6d28d9', '#ffffff'); ]]]"
       m1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
@@ -469,8 +492,10 @@ cards:
             - value: EV6
               styles: *cfg_chip_on
       m2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
@@ -489,8 +514,10 @@ cards:
             - value: Niro EV
               styles: *cfg_chip_on
       m3:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_text.ev9_vehicle_name
           triggers_update:
             - input_select.ev9_theme_mode
@@ -617,8 +644,10 @@ cards:
         - line-height: '1.1'
     custom_fields:
       cl0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_closure_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -639,8 +668,10 @@ cards:
             - value: Silhouette Pins
               styles: *cfg_pill_sky
       cl1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_closure_style
           triggers_update:
             - input_select.ev9_theme_mode
@@ -661,8 +692,10 @@ cards:
             - value: Universal Pill
               styles: *cfg_pill_sky
       cu0:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -699,8 +732,10 @@ cards:
                 name:
                   - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#15803d', '#ffffff'); ]]]"
       cu1:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -720,8 +755,10 @@ cards:
             - value: "€"
               styles: *cfg_curr_on
       cu2:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -741,8 +778,10 @@ cards:
             - value: "£"
               styles: *cfg_curr_on
       cu3:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -762,8 +801,10 @@ cards:
             - value: "C$"
               styles: *cfg_curr_on
       cu4:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_currency
           triggers_update:
             - input_select.ev9_theme_mode
@@ -837,6 +878,7 @@ cards:
           - justify-self: stretch
     custom_fields:
       hdr:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_boolean.ev9_evse_enabled
@@ -893,8 +935,10 @@ cards:
                   - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('rgba(22, 163, 74, 0.11)', 'rgba(34, 197, 94, 0.16)'); ]]]"
                   - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(22, 163, 74, 0.35)', 'rgba(34, 197, 94, 0.42)'); ]]]"
       det:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Auto-Detect
           icon: mdi:radar
@@ -933,8 +977,10 @@ cards:
               - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#e0f2fe'); ]]]"
               - white-space: nowrap
       apl:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: input_select.ev9_theme_mode
           name: Save & Apply
           icon: mdi:content-save-check-outline
@@ -1074,6 +1120,7 @@ cards:
           - justify-self: stretch
     custom_fields:
       hdr:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_select.ev9_theme_mode
@@ -1097,6 +1144,7 @@ cards:
               - width: 100%
           custom_fields:
             lbl:
+              do_not_eval: true
               card:
                 type: custom:button-card
                 entity: input_select.ev9_theme_mode
@@ -1121,8 +1169,10 @@ cards:
                     - justify-self: start
                     - text-align: left
             ref:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: script.ev9_refresh_branches
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -1171,6 +1221,7 @@ cards:
                       icon:
                         - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#15803d', '#4ade80'); ]]]"
       pick:
+        do_not_eval: true
         card:
           type: custom:button-card
           entity: input_select.ev9_theme_mode
@@ -1194,8 +1245,10 @@ cards:
               - width: 100%
           custom_fields:
             prev:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: input_select.ev9_theme_mode
                 icon: mdi:chevron-left
                 show_name: false
@@ -1220,8 +1273,10 @@ cards:
                     - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#cbd5e1'); ]]]"
                     - width: 17px
             br:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: input_select.ev9_sync_branch
                 triggers_update:
                   - input_select.ev9_theme_mode
@@ -1230,6 +1285,7 @@ cards:
                 show_state: true
                 tap_action:
                   action: more-info
+                  haptic: light
                 styles:
                   card:
                     - background: transparent
@@ -1246,8 +1302,10 @@ cards:
                     - overflow: hidden
                     - text-overflow: ellipsis
             next:
+              do_not_eval: true
               card:
                 type: custom:button-card
+                template: ev9_tactile
                 entity: input_select.ev9_theme_mode
                 icon: mdi:chevron-right
                 show_name: false
@@ -1260,8 +1318,10 @@ cards:
                     direction: next
                 styles: *cfg_chev
       go:
+        do_not_eval: true
         card:
           type: custom:button-card
+          template: ev9_tactile
           entity: script.ev9_sync_from_github
           triggers_update:
             - input_select.ev9_theme_mode

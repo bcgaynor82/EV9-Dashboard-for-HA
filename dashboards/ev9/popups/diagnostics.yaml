@@ -6,6 +6,7 @@ cards:
   square: false
   cards:
   - type: custom:button-card
+    template: ev9_tactile
     entity: lock.ev9_door_lock
     triggers_update:
     - input_select.ev9_theme_mode
@@ -56,6 +57,7 @@ cards:
         icon:
         - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#16a34a', '#34d399'); ]]]"
   - type: custom:button-card
+    template: ev9_tactile
     entity: lock.ev9_door_lock
     triggers_update:
     - input_select.ev9_theme_mode

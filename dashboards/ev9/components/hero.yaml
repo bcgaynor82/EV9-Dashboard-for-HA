@@ -98,8 +98,10 @@ styles:
     - justify-self: stretch
 custom_fields:
   hdr_l:
+    do_not_eval: true
     card:
       type: custom:button-card
+      template: ev9_tactile
       entity: device_tracker.ev9_location
       triggers_update:
       - input_select.ev9_theme_mode
@@ -116,15 +118,9 @@ custom_fields:
       show_name: false
       show_icon: false
       tap_action:
-        action: fire-dom-event
+        action: navigate
         haptic: light
-        browser_mod:
-          service: browser_mod.popup
-          data:
-            title: Vehicle Location & Quick Find
-            size: normal
-            dismissable: true
-            content: !include ../popups/location.yaml
+        navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/location'; ]]]"
       styles:
         card:
         - background: transparent
@@ -176,8 +172,10 @@ custom_fields:
             return `<div style="display:inline-flex;align-items:center;gap:7px;max-width:100%;"><span style="font-size:16px;font-weight:900;letter-spacing:0.06em;color:${C('#111827', '#fff')};line-height:1;white-space:nowrap;">${vName}</span><div style="display:inline-flex;align-items:center;gap:5px;background:${bg};border:1px solid ${bdr};color:${col};font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:999px;background:${col};flex-shrink:0;box-shadow:0 0 6px ${C('transparent', colD + 'aa')};"></span><span style="overflow:hidden;text-overflow:ellipsis;">${lbl}</span></div>${openBadge}</div>`;
           ]]]
   hdr_r:
+    do_not_eval: true
     card:
       type: custom:button-card
+      template: ev9_tactile
       entity: button.ev9_force_refresh
       triggers_update:
       - input_select.ev9_theme_mode
@@ -257,66 +255,45 @@ custom_fields:
             const syCol = C('#1d4ed8', '#38bdf8');
             return `<div style="display:inline-grid;align-items:center;justify-items:end;"><div style="grid-area:1/1;opacity:0;animation:ev9Sh_${k} 0.25s ease ${rem}s forwards;">${idle}</div><div style="grid-area:1/1;display:inline-flex;align-items:center;gap:5px;background:${C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)')};border:1px solid ${C('rgba(37,99,235,0.36)', 'rgba(56,189,248,0.48)')};padding:4.5px 10px;border-radius:999px;line-height:1;opacity:1;animation:ev9Hi_${k} 0.25s ease ${rem}s forwards;pointer-events:none;white-space:nowrap;">${syncSvg(syCol, `animation:ev9Sp_${k} 1s linear ${rem};`)}<span style="font-size:10.5px;font-weight:800;color:${syCol};letter-spacing:0.04em;">SYNCING…</span></div></div><style>@keyframes ev9Sp_${k}{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes ev9Hi_${k}{to{opacity:0;visibility:hidden}}@keyframes ev9Sh_${k}{to{opacity:1}}</style>`;
           ]]]
-  # Native HA `button` card + `do_not_eval: true` so hero button-card passes raw live templates to browser_mod.popup!
   hdr_cfg:
     do_not_eval: true
     card:
-      type: button
+      type: custom:button-card
+      template: ev9_tactile
+      entity: input_select.ev9_theme_mode
+      triggers_update:
+      - input_select.ev9_theme_mode
       icon: mdi:cog-outline
       show_name: false
       show_icon: true
+      show_state: false
       tap_action:
-        action: fire-dom-event
+        action: navigate
         haptic: light
-        browser_mod:
-          service: browser_mod.popup
-          data:
-            title: Dashboard Configuration
-            size: normal
-            dismissable: true
-            content: !include ../popups/configuration.yaml
-      card_mod:
-        style: |
-          :host {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            width: 24px !important;
-            height: 24px !important;
-          }
-          ha-card {
-            box-sizing: border-box !important;
-            background: var(--ev9-cfg-bg, rgba(255, 255, 255, 0.06)) !important;
-            border: var(--ev9-cfg-bdr, 1px solid rgba(255, 255, 255, 0.11)) !important;
-            border-radius: 999px !important;
-            width: 24px !important;
-            height: 24px !important;
-            min-width: 24px !important;
-            min-height: 24px !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            box-shadow: none !important;
-            --paper-item-icon-color: var(--ev9-cfg-fg, #cbd5e1);
-            --state-icon-color: var(--ev9-cfg-fg, #cbd5e1);
-          }
-          ha-state-icon {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            width: 14px !important;
-            height: 14px !important;
-            line-height: 1 !important;
-            --mdc-icon-size: 14px !important;
-            color: var(--ev9-cfg-fg, #cbd5e1) !important;
-          }
+        navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/config'; ]]]"
+      styles:
+        card:
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.06)'); ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.11)'); ]]]"
+        - border-radius: 999px
+        - width: 24px
+        - height: 24px
+        - padding: 0
+        - margin: 0
+        - box-shadow: none
+        - cursor: pointer
+        img_cell:
+        - width: 14px
+        - height: 14px
+        icon:
+        - width: 14px
+        - height: 14px
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#cbd5e1'); ]]]"
   car:
+    do_not_eval: true
     card:
       type: custom:button-card
+      template: ev9_tactile
       entity: sensor.ev9_ev_battery_level
       triggers_update:
       - input_select.ev9_theme_mode
@@ -344,15 +321,16 @@ custom_fields:
       show_name: false
       show_icon: false
       tap_action:
-        action: fire-dom-event
+        action: navigate
         haptic: light
-        browser_mod:
-          service: browser_mod.popup
-          data:
-            title: Vehicle Diagnostics & Health
-            size: normal
-            dismissable: true
-            content: !include ../popups/diagnostics.yaml
+        navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/diagnostics'; ]]]"
+      hold_action:
+        action: call-service
+        haptic: medium
+        service: script.ev9_safe_action
+        service_data:
+          target_action: button.press
+          target_entity: button.ev9_force_update
       styles:
         card:
         - background: transparent
@@ -437,8 +415,10 @@ custom_fields:
             return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,${sCol} 52%,transparent),transparent);z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:370px;margin:${hMargin};"><img src="${heroImg}" style="width:100%;height:auto;display:block;pointer-events:none;filter:${carSh}${climOn ? ` drop-shadow(0 0 12px ${tGlow})` : ''};"/>${airSvg}${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-air1,.ev9-air2,.ev9-air3{stroke-dasharray:18 40;animation:airF 2.1s ease-in-out infinite}.ev9-air2{animation-delay:-0.7s}.ev9-air3{animation-delay:-1.4s}@keyframes airF{0%{stroke-dashoffset:58;opacity:0}35%{opacity:.8}100%{stroke-dashoffset:0;opacity:0}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
           ]]]
   bar:
+    do_not_eval: true
     card:
       type: custom:button-card
+      template: ev9_tactile
       entity: sensor.ev9_ev_battery_level
       triggers_update:
       - input_select.ev9_theme_mode
@@ -461,15 +441,9 @@ custom_fields:
       show_name: false
       show_icon: false
       tap_action:
-        action: fire-dom-event
+        action: navigate
         haptic: light
-        browser_mod:
-          service: browser_mod.popup
-          data:
-            title: Energy & Charging Studio
-            size: normal
-            dismissable: true
-            content: !include ../popups/charging_studio.yaml
+        navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/charging'; ]]]"
       styles:
         card:
         - background: transparent

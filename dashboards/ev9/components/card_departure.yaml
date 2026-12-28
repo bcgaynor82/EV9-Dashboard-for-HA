@@ -1,5 +1,6 @@
 # EV9 Shared Component: Departure Bento Card (Adaptive Phone 158px / Tablet 148px)
 type: custom:button-card
+template: ev9_tactile
 entity: sensor.ev9_ev_battery_level
 triggers_update:
 - input_select.ev9_theme_mode
@@ -12,15 +13,15 @@ triggers_update:
 show_name: false
 show_icon: false
 tap_action:
-  action: fire-dom-event
+  action: navigate
   haptic: light
-  browser_mod:
-    service: browser_mod.popup
-    data:
-      title: Departure Planner
-      size: normal
-      dismissable: true
-      content: !include ../popups/departure_planner.yaml
+  navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/departure'; ]]]"
+hold_action:
+  action: call-service
+  haptic: medium
+  service: input_boolean.toggle
+  service_data:
+    entity_id: input_boolean.ev9_departure_enabled
 styles:
   card:
   - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')', on = states['input_boolean.ev9_departure_enabled']?.state === 'on'; return on ? ('linear-gradient(155deg, ' + C('#f0fdf4', 'rgba(34, 197, 94, 0.20)') + ' 0%, ' + C('#ffffff', 'rgba(10, 20, 18, 0.94)') + ' 85%)') : (C('#ffffff', 'rgba(15, 24, 38, 0.82)')); ]]]"

@@ -1,7 +1,24 @@
-# Home Assistant YAML-mode dashboard — Kia EV9 Unified Adaptive Cockpit (v3.0.0)
-# Auto-switches cleanly between Phone/Portrait (< 840px) and Landscape Tablet/Desktop (>= 840px)
-# using Home Assistant Core `visibility: screen` conditions and shared modular `!include` components.
+# Home Assistant YAML-mode dashboard — Kia EV9 Unified Adaptive Cockpit (v3.1)
+# Auto-switches cleanly between Phone/Portrait (< 840px), Landscape Tablet (840–1279px),
+# and Wide Desktop (>= 1280px) with 100% native HA subviews (zero browser_mod dependency).
 title: Kia EV9
+button_card_templates:
+  ev9_tactile:
+    extra_styles: |
+      #card {
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        touch-action: manipulation;
+        --ha-ripple-hover-opacity: 0.06;
+        --ha-ripple-pressed-opacity: 0.22;
+        transition: transform 95ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 120ms ease, background 150ms ease, border-color 150ms ease !important;
+      }
+      #card:active {
+        transform: scale(0.965) !important;
+        filter: brightness(1.12) !important;
+      }
 views:
   - title: EV9
     path: ev9
@@ -9,3 +26,45 @@ views:
     panel: true
     cards:
       - !include ev9/layout.yaml
+  - title: Climate & Comfort Systems
+    path: climate
+    subview: true
+    type: masonry
+    cards:
+      - !include ev9/popups/climate_studio.yaml
+  - title: Energy & Charging Studio
+    path: charging
+    subview: true
+    type: masonry
+    cards:
+      - !include ev9/popups/charging_studio.yaml
+  - title: Vehicle Diagnostics & Health
+    path: diagnostics
+    subview: true
+    type: masonry
+    cards:
+      - !include ev9/popups/diagnostics.yaml
+  - title: Energy & Charging Analytics
+    path: analytics
+    subview: true
+    type: masonry
+    cards:
+      - !include ev9/popups/session_analytics.yaml
+  - title: Departure Planner
+    path: departure
+    subview: true
+    type: masonry
+    cards:
+      - !include ev9/popups/departure_planner.yaml
+  - title: Vehicle Location & Quick Find
+    path: location
+    subview: true
+    type: masonry
+    cards:
+      - !include ev9/popups/location.yaml
+  - title: Dashboard Configuration
+    path: config
+    subview: true
+    type: masonry
+    cards:
+      - !include ev9/popups/configuration.yaml

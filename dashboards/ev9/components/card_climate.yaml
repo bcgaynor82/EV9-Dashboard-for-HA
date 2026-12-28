@@ -46,8 +46,10 @@ styles:
     - justify-self: stretch
 custom_fields:
   top:
+    do_not_eval: true
     card:
       type: custom:button-card
+      template: ev9_tactile
       extra_styles: |
         @media (min-width: 840px) {
           .ev9-bt { gap: 7px !important; }
@@ -71,6 +73,10 @@ custom_fields:
         action: call-service
         haptic: light
         service: "[[[ const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on'; return on ? 'script.ev9_hybrid_climate_stop' : 'script.ev9_hybrid_climate_start'; ]]]"
+      hold_action:
+        action: navigate
+        haptic: medium
+        navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/climate'; ]]]"
       styles:
         card:
         - background: transparent
@@ -114,6 +120,7 @@ custom_fields:
             return `<div class="ev9-bt" style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : C('#f3f4f6', 'rgba(255,255,255,0.07)')};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${icSh};"><ha-icon icon="${w ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? C('#ffffff', '#070b11') : C('#374151', '#cbd5e1')};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? accT : C('#4b5563', '#94a3b8')};background:${bBg};border:1px solid ${bBdr};padding:4px 9px;border-radius:999px;line-height:1;">${!on ? 'OFF' : (w ? 'HEAT' : 'A/C')}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:${C('#111827', '#fff')};line-height:1.15;padding-left:1px;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? accT : armed > 0 ? C('#c2410c', '#fb923c') : C('#4b5563', '#94a3b8')};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
           ]]]
   step:
+    do_not_eval: true
     card:
       type: custom:button-card
       entity: climate.ev9_climate_control
@@ -139,8 +146,10 @@ custom_fields:
         - width: 100%
       custom_fields:
         m:
+          do_not_eval: true
           card:
             type: custom:button-card
+            template: ev9_tactile
             entity: climate.ev9_climate_control
             triggers_update:
             - input_select.ev9_theme_mode
@@ -169,8 +178,10 @@ custom_fields:
               - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#e2e8f0'); ]]]"
               - width: 17px
         v:
+          do_not_eval: true
           card:
             type: custom:button-card
+            template: ev9_tactile
             entity: climate.ev9_climate_control
             triggers_update:
             - input_select.ev9_theme_mode
@@ -178,15 +189,9 @@ custom_fields:
             show_name: false
             show_label: true
             tap_action:
-              action: fire-dom-event
+              action: navigate
               haptic: light
-              browser_mod:
-                service: browser_mod.popup
-                data:
-                  title: Climate & Comfort Systems
-                  size: normal
-                  dismissable: true
-                  content: !include ../popups/climate_studio.yaml
+              navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/climate'; ]]]"
             label: "[[[ const u = hass.config.unit_system.temperature || '°F', f = u === '°F', r = Number(states['climate.ev9_climate_control']?.attributes?.temperature); return (isFinite(r) && r > 0 ? Math.round(r) : (f ? 72 : 22)) + u; ]]]"
             styles:
               card:
@@ -202,8 +207,10 @@ custom_fields:
               - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#ffffff'); ]]]"
               - font-variant-numeric: tabular-nums
         p:
+          do_not_eval: true
           card:
             type: custom:button-card
+            template: ev9_tactile
             entity: climate.ev9_climate_control
             triggers_update:
             - input_select.ev9_theme_mode
