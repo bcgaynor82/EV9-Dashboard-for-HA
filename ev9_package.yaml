@@ -227,6 +227,13 @@ input_number:
     step: 1
     unit_of_measurement: "%"
     mode: box
+  ev9_target_temp:
+    name: EV9 target cabin temperature
+    icon: mdi:thermometer
+    min: 17
+    max: 82
+    step: 1
+    mode: box
   ev9_departure_temp:
     name: EV9 departure cabin temperature
     min: 60
@@ -987,6 +994,20 @@ automation:
             data: {value: 70}
       - if:
           - condition: template
+            value_template: >
+              {% set is_c = state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' %}
+              {% set cur = states('input_number.ev9_target_temp') | float(0) %}
+              {{ (is_c and (cur < 17 or cur > 27)) or (not is_c and (cur < 62 or cur > 82)) }}
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_target_temp}
+            data:
+              value: >
+                {% set is_c = state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' %}
+                {% set raw = state_attr('climate.ev9_climate_control', 'temperature') or state_attr('climate.ev9_climate', 'temperature') or (22 if is_c else 72) %}
+                {{ [17 if is_c else 62, [27 if is_c else 82, raw | float(22 if is_c else 72) | round(0) | int] | min] | max }}
+      - if:
+          - condition: template
             value_template: "{{ states('input_text.ev9_notify_service') | length == 0 }}"
         then:
           - action: input_text.set_value
@@ -1521,6 +1542,10 @@ automation:
         entity_id: device_tracker.ev9_location
         state: home
     actions:
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_target_temp}
+        data: {value: "{{ states('input_number.ev9_departure_temp')|float(70)|round(0)|int }}"}
+        continue_on_error: true
       - action: climate.set_temperature
         target: {entity_id: climate.ev9_climate_control}
         data: {temperature: "{{ states('input_number.ev9_departure_temp')|float(70) }}"}
@@ -1703,3 +1728,25 @@ automation:
           - action: input_number.set_value
             target: {entity_id: input_number.ev9_year_cost}
             data: {value: 0}
+
+  # ----------------------------------------------------------- Mirror live HVAC temp changes to target helper
+  - id: ev9_sync_target_temp_from_vehicle
+    alias: EV9 sync target temperature from running HVAC
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: climate.ev9_climate_control
+        attribute: temperature
+    conditions:
+      - condition: template
+        value_template: "{{ is_state('switch.ev9_climate', 'on') or is_state('binary_sensor.ev9_hvac', 'on') }}"
+      - condition: template
+        value_template: >
+          {% set is_c = state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' %}
+          {% set t = state_attr('climate.ev9_climate_control', 'temperature') | float(0) | round(0) | int %}
+          {% set cur = states('input_number.ev9_target_temp') | float(0) | round(0) | int %}
+          {{ t != cur and ((is_c and 17 <= t <= 27) or (not is_c and 62 <= t <= 82)) }}
+    actions:
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_target_temp}
+        data: {value: "{{ state_attr('climate.ev9_climate_control', 'temperature') | float(72) | round(0) | int }}"}
