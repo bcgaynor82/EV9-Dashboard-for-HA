@@ -25,7 +25,7 @@ import {
 } from "./types";
 
 /**
- * Turnkey Kia EV Cockpit Card (v4.0.0-beta.1 — Full Atelier Suite + Visual Card Editor).
+ * Turnkey Kia EV Cockpit Card (v4.0.0-beta.2 — Full 1:1 v3.1 Atelier Parity + Visual Card Editor).
  * Zero external HACS dependencies: native Lit Web Components, 1/2/3-col container queries,
  * light-dark() adaptive theming, tactile press/hold shortcuts, and 7 native HA subviews.
  */

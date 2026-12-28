@@ -610,3 +610,7 @@ def test_all_six_platforms_register_36_entities() -> None:
     assert meta["vehicle_name"] == "EV9"
     assert meta["hero_image"] == "/local/ev9/hero.png"
     assert meta["evse_enabled"] is True
+    assert isinstance(meta["preset_winter"], dict)
+    assert meta["preset_winter"]["t"] == 74
+    assert isinstance(meta["preset_summer"], dict)
+    assert meta["preset_summer"]["t"] == 68

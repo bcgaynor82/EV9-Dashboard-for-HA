@@ -3,8 +3,6 @@ import {
   bindPress,
   CockpitHelper,
   fireHaptic,
-  formatHHMM,
-  formatTimeAgo,
   navigateSubview,
 } from "./types";
 
@@ -24,286 +22,345 @@ export const cockpitStyles = css`
       min-width: 0;
     }
 
-    /* ── Hero Showcase Card ── */
+    /* ── Hero Showcase Card (1:1 v3.1 hero.yaml) ── */
     .hero-card {
       position: relative;
       background: var(--kia-surface-hero);
-      border: 1px solid var(--kia-border);
-      box-shadow: var(--kia-shadow-card);
-      border-radius: var(--kia-radius-lg);
-      padding: 14px 16px 15px;
+      border: 1px solid light-dark(rgba(17, 24, 39, 0.09), rgba(255, 255, 255, 0.11));
+      box-shadow:
+        inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.14)),
+        0 14px 28px light-dark(rgba(17, 24, 39, 0.07), rgba(0, 0, 0, 0.65));
+      border-radius: 24px;
+      padding: 14px 15px 15px;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
-    .hero-top {
-      display: flex;
-      justify-content: space-between;
+    .hero-hdr {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       position: relative;
-      z-index: 3;
+      z-index: 4;
     }
 
-    .hero-title-wrap {
-      display: flex;
+    .hero-hdr-left {
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       min-width: 0;
+      max-width: 100%;
+      justify-self: start;
+      padding: 2px 0;
     }
 
-    .hero-title {
+    .hero-vname {
       font-size: 16px;
       font-weight: 900;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--kia-text-primary);
+      line-height: 1;
       white-space: nowrap;
+    }
+
+    .hero-zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      line-height: 1;
+      white-space: nowrap;
+      max-width: 135px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .hero-chips {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .hero-zone-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
       flex-shrink: 0;
     }
 
-    .hero-stage {
+    .hero-sync-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4.5px 10px;
+      border-radius: 999px;
+      line-height: 1;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.06));
+      border: 1px solid light-dark(rgba(17, 24, 39, 0.12), rgba(255, 255, 255, 0.11));
+      color: light-dark(#374151, #cbd5e1);
+    }
+
+    .hero-sync-btn.stale {
+      background: light-dark(rgba(217, 119, 6, 0.12), rgba(251, 191, 36, 0.14));
+      border-color: light-dark(rgba(217, 119, 6, 0.38), rgba(251, 191, 36, 0.42));
+      color: var(--kia-accent-amber);
+    }
+
+    .hero-sync-btn.busy {
+      background: light-dark(rgba(37, 99, 235, 0.12), rgba(56, 189, 248, 0.18));
+      border-color: light-dark(rgba(37, 99, 235, 0.40), rgba(56, 189, 248, 0.52));
+      color: var(--kia-accent-sky);
+      animation: kia-shimmer 1.2s ease-in-out infinite;
+    }
+
+    .hero-cfg-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: light-dark(#f3f4f6, rgba(255, 255, 255, 0.06));
+      border: 1px solid light-dark(rgba(17, 24, 39, 0.10), rgba(255, 255, 255, 0.11));
+      color: light-dark(#374151, #cbd5e1);
+    }
+
+    .hero-car-btn {
       position: relative;
       width: 100%;
-      max-width: 390px;
-      aspect-ratio: 16 / 9;
-      margin: 6px auto 4px;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
+      padding: 0;
     }
 
-    .hero-halo {
+    .hero-floor-aura {
       position: absolute;
-      inset: 10% 12% 14%;
-      border-radius: 50%;
-      filter: blur(30px);
-      opacity: 0.38;
+      bottom: 6px;
+      width: 92%;
+      height: 54px;
+      filter: blur(24px);
+      z-index: 1;
       pointer-events: none;
-      transition: background 400ms ease;
     }
 
-    .hero-img {
+    .hero-floor-line {
+      position: absolute;
+      bottom: 1px;
+      width: 82%;
+      height: 1px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .hero-car-wrap {
       position: relative;
       z-index: 2;
       width: 100%;
-      height: 100%;
-      object-fit: contain;
-      filter: drop-shadow(0 16px 18px light-dark(rgba(17, 24, 39, 0.28), rgba(0, 0, 0, 0.88)));
+      max-width: 370px;
+    }
+
+    .hero-img {
+      width: 100%;
+      height: auto;
+      display: block;
       pointer-events: none;
       user-select: none;
     }
 
-    .hero-overlay {
+    .hero-svg-overlay {
       position: absolute;
       inset: 0;
-      z-index: 4;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
       pointer-events: none;
+      z-index: 3;
     }
 
-    .closure-pin {
+    .hero-pin-lbl {
       position: absolute;
-      transform: translate(-50%, -50%);
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      font-size: 8.5px;
+      pointer-events: none;
+      z-index: 4;
+      animation: kia-shimmer 2s ease-in-out infinite;
+    }
+
+    .hero-pin-chip {
+      background: light-dark(rgba(255, 255, 255, 0.96), rgba(10, 15, 24, 0.94));
+      color: light-dark(#111827, #ffffff);
+      font-size: 9.5px;
       font-weight: 900;
-      padding: 2.5px 6px;
+      padding: 2.5px 7px;
       border-radius: 999px;
-      color: #ffffff;
-      background: var(--kia-accent-danger);
-      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.45);
-      letter-spacing: 0.04em;
-    }
-
-    .closure-pill-bar {
-      position: absolute;
-      bottom: 4px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 5;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 800;
-      color: #ffffff;
-      background: var(--kia-accent-danger);
-      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.42);
+      line-height: 1;
       white-space: nowrap;
+      box-shadow: 0 2px 8px light-dark(rgba(17, 24, 39, 0.12), transparent);
     }
 
-    .pending-banner {
-      position: absolute;
-      top: 4px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 6;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--kia-accent-sky);
-      background: light-dark(rgba(255, 255, 255, 0.92), rgba(7, 12, 20, 0.88));
-      border: 1px solid color-mix(in srgb, var(--kia-accent-sky) 45%, transparent);
-      animation: kia-shimmer 1.4s ease-in-out infinite;
-      white-space: nowrap;
+    /* ── Hero Bottom Bar (1:1 v3.1 hero.yaml bar) ── */
+    .hero-bar-btn {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 2px 2px 0;
+      align-items: stretch;
     }
 
-    .crosshair-dot {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 2px solid var(--kia-accent-amber);
-      background: color-mix(in srgb, var(--kia-accent-amber) 24%, transparent);
-    }
-
-    .hero-metrics {
+    .hero-bar-top {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 10px;
-      margin-top: 4px;
+      gap: 6px;
+      width: 100%;
     }
 
-    .hero-range {
-      font-size: 36px;
-      font-weight: 900;
-      line-height: 1;
-      letter-spacing: -0.025em;
+    .hero-range-group {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
       font-variant-numeric: tabular-nums;
+    }
+
+    .hero-range-val {
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      color: var(--kia-text-primary);
+      line-height: 0.92;
     }
 
     .hero-range-unit {
       font-size: 13px;
       font-weight: 700;
       color: var(--kia-text-secondary);
-      margin-left: 3px;
     }
 
-    .hero-soc {
-      font-size: 24px;
+    .hero-vdiv {
+      width: 1px;
+      height: 20px;
+      background: light-dark(rgba(17, 24, 39, 0.14), rgba(255, 255, 255, 0.14));
+      align-self: center;
+    }
+
+    .hero-soc-val {
+      font-size: 22px;
       font-weight: 900;
       line-height: 1;
+    }
+
+    .hero-cap-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
 
-    .soc-bar-wrap {
+    .soc-track {
       position: relative;
+      width: 100%;
       height: 8px;
       border-radius: 999px;
-      background: light-dark(rgba(17, 24, 39, 0.09), rgba(255, 255, 255, 0.10));
-      margin-top: 9px;
+      background: light-dark(rgba(17, 24, 39, 0.10), rgba(255, 255, 255, 0.08));
+      margin-top: 11px;
       overflow: visible;
     }
 
-    .soc-bar-fill {
-      height: 100%;
+    .soc-band-dc {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: light-dark(rgba(37, 99, 235, 0.14), rgba(56, 189, 248, 0.14));
+    }
+
+    .soc-band-ac {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: light-dark(rgba(22, 163, 74, 0.16), rgba(34, 197, 94, 0.20));
+    }
+
+    .soc-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
       border-radius: 999px;
       transition: width 350ms ease;
     }
 
-    .soc-cap-tick {
+    .soc-mark {
       position: absolute;
-      top: -3px;
-      width: 2.5px;
-      height: 14px;
+      top: -4px;
+      bottom: -4px;
+      width: 3px;
       border-radius: 2px;
-      background: var(--kia-text-primary);
-      opacity: 0.72;
       transform: translateX(-50%);
     }
 
-    .hero-foot {
+    .hero-foot-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 7px;
+      gap: 8px;
+      margin-top: 9px;
       font-size: 10.5px;
       font-weight: 700;
-      color: var(--kia-text-secondary);
       font-variant-numeric: tabular-nums;
+      width: 100%;
     }
 
-    /* ── Calm Dock Quick Controls ── */
-    .dock-grid {
+    /* ── 4 Quick Controls (1:1 v3.1 quick_controls.yaml) ── */
+    .qc-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
     }
 
-    .dock-btn {
+    .qc-btn {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      height: 68px;
-      border-radius: 18px;
-      background: var(--kia-surface-card);
+      gap: 4px;
+      height: 60px;
+      padding: 5px 4px;
+      border-radius: 17px;
+      background: light-dark(#ffffff, rgba(15, 24, 38, 0.80));
       border: 1px solid var(--kia-border);
       box-shadow: var(--kia-shadow-card);
-      padding: 6px 4px;
     }
 
-    .dock-btn.on-emerald {
-      border-color: color-mix(in srgb, var(--kia-accent-emerald) 48%, transparent);
-      background: linear-gradient(
-        160deg,
-        color-mix(in srgb, var(--kia-accent-emerald) 14%, var(--kia-card-top)) 0%,
-        var(--kia-card-bot) 100%
-      );
+    .qc-btn.unlocked {
+      background: light-dark(#fffbeb, rgba(251, 191, 36, 0.20));
+      border: 1.5px solid light-dark(rgba(217, 119, 6, 0.55), rgba(251, 191, 36, 0.68));
     }
 
-    .dock-btn.on-orange {
-      border-color: color-mix(in srgb, var(--kia-accent-orange) 48%, transparent);
-      background: linear-gradient(
-        160deg,
-        color-mix(in srgb, var(--kia-accent-orange) 15%, var(--kia-card-top)) 0%,
-        var(--kia-card-bot) 100%
-      );
+    .qc-btn.active-sky {
+      background: light-dark(#eff6ff, rgba(56, 189, 248, 0.22));
+      border: 1.5px solid light-dark(rgba(37, 99, 235, 0.50), rgba(56, 189, 248, 0.68));
     }
 
-    .dock-btn.on-sky {
-      border-color: color-mix(in srgb, var(--kia-accent-sky) 48%, transparent);
-      background: linear-gradient(
-        160deg,
-        color-mix(in srgb, var(--kia-accent-sky) 14%, var(--kia-card-top)) 0%,
-        var(--kia-card-bot) 100%
-      );
+    .qc-btn.busy {
+      background: light-dark(#eff6ff, rgba(56, 189, 248, 0.22));
+      border: 1.5px solid var(--kia-accent-sky);
+      animation: kia-shimmer 1.1s ease-in-out infinite;
     }
 
-    .dock-btn.on-amber {
-      border-color: color-mix(in srgb, var(--kia-accent-amber) 50%, transparent);
-      background: linear-gradient(
-        160deg,
-        color-mix(in srgb, var(--kia-accent-amber) 14%, var(--kia-card-top)) 0%,
-        var(--kia-card-bot) 100%
-      );
-    }
-
-    .dock-lbl {
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--kia-text-primary);
+    .qc-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
       white-space: nowrap;
     }
 
-    /* ── 2x2 Bento Grid ── */
+    /* ── 2x2 Bento Grid (1:1 v3.1 card_charging / card_climate / card_session / card_departure) ── */
     .bento-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -315,49 +372,55 @@ export const cockpitStyles = css`
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
-      min-height: 152px;
-      background: var(--kia-surface-card);
+      height: 162px;
+      background: var(--kia-surface-glass);
       border: 1px solid var(--kia-border);
       box-shadow: var(--kia-shadow-card);
       border-radius: 22px;
-      padding: 13px;
+      padding: 14px;
       overflow: hidden;
+      text-align: left;
+    }
+
+    .bento-card.bottom-row {
+      height: 158px;
     }
 
     .bento-card.warm {
-      border-color: color-mix(in srgb, var(--kia-accent-orange) 44%, transparent);
+      border-color: light-dark(rgba(234, 88, 12, 0.36), rgba(255, 123, 41, 0.58));
       background: linear-gradient(
         155deg,
-        color-mix(in srgb, var(--kia-accent-orange) 15%, var(--kia-card-top)) 0%,
-        var(--kia-card-bot) 85%
+        light-dark(#fff7ed, rgba(255, 123, 41, 0.24)) 0%,
+        light-dark(#ffffff, rgba(22, 12, 8, 0.94)) 85%
       );
     }
 
     .bento-card.cool {
-      border-color: color-mix(in srgb, var(--kia-accent-sky) 44%, transparent);
+      border-color: light-dark(rgba(37, 99, 235, 0.34), rgba(56, 189, 248, 0.52));
       background: linear-gradient(
         155deg,
-        color-mix(in srgb, var(--kia-accent-sky) 15%, var(--kia-card-top)) 0%,
-        var(--kia-card-bot) 85%
+        light-dark(#eff6ff, rgba(56, 189, 248, 0.22)) 0%,
+        light-dark(#ffffff, rgba(10, 18, 28, 0.94)) 85%
       );
     }
 
-    .bento-card.live-charge {
-      border-color: color-mix(in srgb, var(--kia-accent-emerald) 44%, transparent);
+    .bento-card.live-emerald {
+      border-color: light-dark(rgba(22, 163, 74, 0.36), rgba(34, 197, 94, 0.52));
       background: linear-gradient(
         155deg,
-        color-mix(in srgb, var(--kia-accent-emerald) 15%, var(--kia-card-top)) 0%,
-        var(--kia-card-bot) 85%
+        light-dark(#f0fdf4, rgba(34, 197, 94, 0.22)) 0%,
+        light-dark(#ffffff, rgba(10, 20, 18, 0.94)) 85%
       );
     }
 
     .bento-top-btn {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
       width: 100%;
-      text-align: left;
+      padding: 0 2px;
       align-items: stretch;
+      text-align: left;
     }
 
     .bento-hdr {
@@ -369,10 +432,10 @@ export const cockpitStyles = css`
     }
 
     .bento-icon-box {
-      width: 34px;
-      height: 34px;
-      border-radius: 11px;
-      background: var(--kia-inset);
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: light-dark(#f3f4f6, rgba(255, 255, 255, 0.07));
       display: flex;
       align-items: center;
       justify-content: center;
@@ -380,7 +443,7 @@ export const cockpitStyles = css`
     }
 
     .bento-title {
-      font-size: 14.5px;
+      font-size: 15px;
       font-weight: 800;
       line-height: 1.15;
       color: var(--kia-text-primary);
@@ -397,56 +460,90 @@ export const cockpitStyles = css`
       font-variant-numeric: tabular-nums;
     }
 
-    .bento-stat-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 12px;
-      background: var(--kia-inset);
+    .bento-pill-track {
+      height: 38px;
+      border-radius: 999px;
+      background: var(--kia-surface-pill-track);
+      border: 1px solid light-dark(rgba(17, 24, 39, 0.08), rgba(255, 255, 255, 0.08));
+      padding: 3px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 34px 1fr 34px;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bento-split-pill {
+      height: 38px;
+      border-radius: 999px;
+      background: var(--kia-surface-pill-track);
+      border: 1px solid light-dark(rgba(17, 24, 39, 0.08), rgba(255, 255, 255, 0.08));
+      display: grid;
+      grid-template-columns: 1.14fr 1px 0.86fr;
+      align-items: center;
+      padding: 0 10px;
+      width: 100%;
       font-variant-numeric: tabular-nums;
     }
 
-    /* ── Vitals Strip ── */
-    .vitals-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 7px;
+    .bento-dep-pill {
+      height: 38px;
+      border-radius: 999px;
+      background: var(--kia-surface-pill-track);
+      border: 1px solid light-dark(rgba(17, 24, 39, 0.08), rgba(255, 255, 255, 0.08));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
     }
 
-    .vital-pill {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      padding: 9px 6px;
-      border-radius: 15px;
-      background: var(--kia-surface-card);
+    /* ── Tablet / Desktop 5-Tile Vitals Card (1:1 v3.1 vitals.yaml — hidden on phone!) ── */
+    .vitals-card {
+      display: none;
+      background: var(--kia-surface-glass);
       border: 1px solid var(--kia-border);
       box-shadow: var(--kia-shadow-card);
+      border-radius: 22px;
+      padding: 14px 15px;
+    }
+
+    .vitals-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .v5-tile {
+      background: light-dark(#f9fafb, rgba(7, 12, 20, 0.54));
+      border: 1px solid light-dark(rgba(17, 24, 39, 0.08), rgba(255, 255, 255, 0.06));
+      border-radius: 11px;
+      padding: 7px 8px;
+      text-align: left;
       min-width: 0;
+      font-variant-numeric: tabular-nums;
     }
 
-    .vital-cap {
-      font-size: 8.5px;
+    .v5-cap {
+      font-size: 7.5px;
       font-weight: 800;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--kia-text-muted);
-      text-transform: uppercase;
+      line-height: 1;
     }
 
-    .vital-val {
+    .v5-val {
       font-size: 13px;
       font-weight: 900;
-      color: var(--kia-text-primary);
-      font-variant-numeric: tabular-nums;
+      margin-top: 3px;
+      line-height: 1.1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 100%;
     }
+
+    /* ── 3rd Column Wide Desktop Rail ── */
     .wide-rail {
       display: none;
       flex-direction: column;
@@ -459,23 +556,123 @@ export const cockpitStyles = css`
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
+
+    @keyframes kia-spin {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes kia-air {
+      0% {
+        stroke-dashoffset: 58;
+        opacity: 0;
+      }
+      35% {
+        opacity: 0.8;
+      }
+      100% {
+        stroke-dashoffset: 0;
+        opacity: 0;
+      }
+    }
+
+    @keyframes kia-comet {
+      from {
+        stroke-dashoffset: 260;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes kia-ripple {
+      0% {
+        transform: scale(0.28);
+        opacity: 0.92;
+      }
+      100% {
+        transform: scale(1.12);
+        opacity: 0;
+      }
+    }
+
+    .kia-spin {
+      animation: kia-spin 1s linear infinite;
+    }
+
+    .kia-air1,
+    .kia-air2,
+    .kia-air3 {
+      stroke-dasharray: 18 40;
+      animation: kia-air 2.1s ease-in-out infinite;
+    }
+    .kia-air2 {
+      animation-delay: -0.7s;
+    }
+    .kia-air3 {
+      animation-delay: -1.4s;
+    }
+
+    .kia-cm1 {
+      stroke-dasharray: 46 214;
+      animation: kia-comet 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .kia-cm2 {
+      stroke-dasharray: 22 238;
+      animation: kia-comet 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      animation-delay: -0.9s;
+    }
+    .kia-dc .kia-cm1 {
+      stroke-dasharray: 64 196;
+      animation-duration: 0.95s;
+      animation-timing-function: linear;
+    }
+    .kia-dc .kia-cm2 {
+      stroke-dasharray: 34 226;
+      animation-duration: 0.95s;
+      animation-timing-function: linear;
+      animation-delay: -0.47s;
+    }
+
+    .kia-rp1,
+    .kia-rp2 {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: kia-ripple 2.2s ease-out infinite;
+    }
+    .kia-rp2 {
+      animation-delay: -1.1s;
+    }
   }
 
   @layer responsive {
-    @container (min-width: 720px) {
+    @container (min-width: 840px) {
       .cockpit-grid:not([data-layout="compact"]) {
         grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
         align-items: start;
         gap: 12px;
       }
-      .bento-card {
-        min-height: 148px;
+      .cockpit-grid:not([data-layout="compact"]) .vitals-card {
+        display: block;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .bento-card,
+      .cockpit-grid:not([data-layout="compact"]) .bento-card.bottom-row {
+        height: 148px;
+        padding: 12px 13px;
+        gap: 8px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .bento-top-btn {
+        gap: 7px;
       }
     }
 
-    @container (min-width: 1060px) {
+    @container (min-width: 1200px) {
       .cockpit-grid:not([data-layout="compact"]) {
-        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) minmax(0, 0.86fr);
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) minmax(0, 0.85fr);
         align-items: start;
         gap: 12px;
       }
@@ -484,98 +681,234 @@ export const cockpitStyles = css`
       }
     }
 
+    .cockpit-grid[data-layout="wide"] .vitals-card {
+      display: block;
+    }
     .cockpit-grid[data-layout="wide"] .wide-rail {
       display: flex;
     }
   }
 `;
 
-function renderChargeSvg(
-  style: string,
-  px: number,
-  py: number,
-  portSide: string,
-  active: boolean,
-): TemplateResult {
-  const stroke = active ? "#22c55e" : "#38bdf8";
-  const edgeX = portSide === "Right" ? 96 : 4;
-  const ctrlX = portSide === "Right" ? Math.min(92, px + 18) : Math.max(8, px - 18);
-
-  if (style === "Beacon") {
-    return svg`
-      <svg class="hero-overlay" viewBox="0 0 100 56" preserveAspectRatio="none">
-        <circle cx="${px}" cy="${py * 0.56}" r="3.4" fill="${stroke}" opacity="0.92"></circle>
-        <circle
-          cx="${px}"
-          cy="${py * 0.56}"
-          r="6.2"
-          fill="none"
-          stroke="${stroke}"
-          stroke-width="1.2"
-          style="transform-origin:${px}px ${py * 0.56}px;animation:kia-pulse-ring 1.8s ease-out infinite;"
-        ></circle>
-      </svg>
-    `;
-  }
-
-  const startY = style === "Wallbox" ? 12 : 48;
-  const portY = py * 0.56;
-  return svg`
-    <svg class="hero-overlay" viewBox="0 0 100 56" preserveAspectRatio="none">
-      ${
-        style === "Wallbox"
-          ? svg`<rect x="${portSide === "Right" ? 91 : 2}" y="6" width="7" height="12" rx="2" fill="rgba(15,23,42,0.75)" stroke="${stroke}" stroke-width="0.9"></rect>`
-          : nothing
-      }
-      <path
-        d="M ${edgeX} ${startY} Q ${ctrlX} ${(startY + portY) / 2 + 8} ${px} ${portY}"
-        fill="none"
-        stroke="${stroke}"
-        stroke-width="1.6"
-        stroke-opacity="0.35"
-        stroke-linecap="round"
-      ></path>
-      ${
-        active
-          ? svg`
-              <path
-                d="M ${edgeX} ${startY} Q ${ctrlX} ${(startY + portY) / 2 + 8} ${px} ${portY}"
-                fill="none"
-                stroke="${stroke}"
-                stroke-width="1.8"
-                stroke-dasharray="4 6"
-                stroke-linecap="round"
-                style="animation:kia-dash-flow 1.1s linear infinite;"
-              ></path>
-            `
-          : nothing
-      }
-      <circle cx="${px}" cy="${portY}" r="2.6" fill="${stroke}"></circle>
+function renderSyncIcon(color: string, spin = false): TemplateResult {
+  return html`
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke-width="2.3"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class=${spin ? "kia-spin" : ""}
+      style="stroke:${color};display:block;flex-shrink:0;"
+    >
+      <path d="M21 12a9 9 0 0 1-15.5 6.36L3 16"></path>
+      <path d="M3 21v-5h5"></path>
+      <path d="M3 12a9 9 0 0 1 15.5-6.36L21 8"></path>
+      <path d="M21 3v5h-5"></path>
     </svg>
   `;
 }
 
-function renderThermalSvg(warming: boolean): TemplateResult {
-  const c = warming ? "#fb923c" : "#38bdf8";
-  return svg`
-    <svg class="hero-overlay" viewBox="0 0 100 56" preserveAspectRatio="none">
-      <path d="M 34 22 Q 44 16 54 22 T 72 22" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 5" stroke-opacity="0.7" style="animation:kia-dash-flow 1.5s linear infinite;"></path>
-      <path d="M 30 29 Q 42 23 54 29 T 74 29" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 5" stroke-opacity="0.55" style="animation:kia-dash-flow 1.9s linear infinite;"></path>
+function renderChevron(size = 14): TemplateResult {
+  return html`
+    <svg
+      width=${size}
+      height=${size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      style="stroke:var(--kia-text-muted);display:block;flex-shrink:0;"
+    >
+      <path d="M9 6l6 6-6 6"></path>
     </svg>
   `;
+}
+
+function renderHeroChargeSvg(
+  animSt: string,
+  pxN: number,
+  pyN: number,
+  isR: boolean,
+  chg: boolean,
+  plug: boolean,
+  isDc: boolean,
+  cal: boolean,
+): TemplateResult {
+  const W = 731;
+  const H = 324;
+  const px = (pxN / 100) * W;
+  const py = (pyN / 100) * H;
+  const bDx = isR ? 12 : -12;
+  const cabCol = chg ? (isDc ? "#38bdf8" : "#22c55e") : "#38bdf8";
+  const cabSoft = isDc ? "#7dd3fc" : chg ? "#86efac" : "#7dd3fc";
+
+  const wbX = isR ? W - 74 : 74;
+  const wbOut = isR ? wbX - 12 : wbX + 12;
+  const wbD = isR
+    ? `M ${wbOut} 196 C ${wbOut - 18} 256, ${Math.min(W - 110, px + 52)} ${Math.max(py + 76, 232)}, ${px + 20} ${py + 32} C ${px + 12} ${py + 16}, ${px + 6} ${py + 6}, ${px} ${py}`
+    : `M ${wbOut} 196 C ${wbOut + 18} 256, ${Math.max(110, px - 52)} ${Math.max(py + 76, 232)}, ${px - 20} ${py + 32} C ${px - 12} ${py + 16}, ${px - 6} ${py + 6}, ${px} ${py}`;
+  const teD = isR
+    ? `M ${W + 8} 242 C ${W - 64} 256, ${Math.min(W - 90, px + 72)} 240, ${px + 30} ${py + 34} C ${px + 18} ${py + 18}, ${px + 9} ${py + 6}, ${px} ${py}`
+    : `M -8 242 C 64 256, ${Math.max(90, px - 72)} 240, ${px - 30} ${py + 34} C ${px - 18} ${py + 18}, ${px - 9} ${py + 6}, ${px} ${py}`;
+
+  const renderComet = (d: string) => svg`
+    <path d="${d}" fill="none" stroke-width="7.2" stroke-linecap="round" stroke="#1e293b"></path>
+    <path d="${d}" fill="none" stroke-width="5" stroke-linecap="round" stroke="#0b1220"></path>
+    <path d="${d}" fill="none" stroke-width="1.9" stroke-opacity="${chg ? 0.42 : 0.28}" stroke-linecap="round" stroke="${cabCol}"></path>
+    ${
+      chg
+        ? svg`
+            <path d="${d}" fill="none" stroke-width="3.6" stroke-linecap="round" filter="url(#kiaCG)" class="kia-cm1" stroke="${cabCol}"></path>
+            <path d="${d}" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.90" stroke-linecap="round" class="kia-cm1"></path>
+            <path d="${d}" fill="none" stroke-width="2.5" stroke-linecap="round" filter="url(#kiaCG)" class="kia-cm2" stroke="${cabSoft}"></path>
+          `
+        : nothing
+    }
+  `;
+
+  return svg`
+    <svg viewBox="0 0 731 324" class="hero-svg-overlay ${isDc ? "kia-dc" : ""}">
+      <defs>
+        <filter id="kiaCG" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3.2" result="b"></feGaussianBlur>
+          <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+        </filter>
+        <radialGradient id="kiaPH" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-opacity="${chg ? 0.75 : 0.35}" stop-color="${cabCol}"></stop>
+          <stop offset="55%" stop-opacity="${chg ? 0.24 : 0.1}" stop-color="${cabCol}"></stop>
+          <stop offset="100%" stop-opacity="0" stop-color="${cabCol}"></stop>
+        </radialGradient>
+      </defs>
+      ${
+        chg || plug
+          ? svg`
+              ${
+                animSt === "Wallbox"
+                  ? svg`
+                      <rect x="${wbX - 28}" y="274" width="56" height="5.5" rx="2.75" fill="#475569"></rect>
+                      <rect x="${wbX - 7}" y="196" width="14" height="79" rx="3" fill="#1e293b" stroke="rgba(255,255,255,0.12)" stroke-width="1"></rect>
+                      <rect x="${wbX - 25}" y="114" width="50" height="86" rx="14" fill="#111a28" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"></rect>
+                      <rect x="${wbX - 19}" y="121" width="38" height="44" rx="10" fill="#070c14" stroke="rgba(255,255,255,0.08)" stroke-width="1"></rect>
+                      <circle cx="${wbX}" cy="143" r="11" fill="none" stroke-width="2.6" opacity="${chg ? 0.95 : 0.6}" filter="url(#kiaCG)" stroke="${cabCol}"></circle>
+                      <circle cx="${wbX}" cy="143" r="4" fill="${cabSoft}"></circle>
+                      ${renderComet(wbD)}
+                      <path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke-width="7.5" stroke-linecap="round" stroke="#334155"></path>
+                    `
+                  : animSt === "Tether"
+                    ? svg`
+                        ${renderComet(teD)}
+                        <path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke-width="8" stroke-linecap="round" stroke="#334155"></path>
+                      `
+                    : svg`<ellipse cx="365" cy="274" rx="220" ry="16" opacity="${chg ? 0.19 : 0.08}" fill="${cabCol}"></ellipse>`
+              }
+              <circle cx="${px}" cy="${py}" r="22" fill="url(#kiaPH)"></circle>
+              ${
+                chg
+                  ? svg`
+                      <circle cx="${px}" cy="${py}" r="24" fill="none" stroke-width="1.6" class="kia-rp1" stroke="${cabCol}"></circle>
+                      <circle cx="${px}" cy="${py}" r="24" fill="none" stroke-width="1.4" class="kia-rp2" stroke="${cabSoft}"></circle>
+                    `
+                  : nothing
+              }
+              <circle cx="${px}" cy="${py}" r="6.5" stroke-width="2" filter="url(#kiaCG)" fill="#09111d" stroke="${cabCol}"></circle>
+              <circle cx="${px}" cy="${py}" r="2.8" fill="${cabSoft}"></circle>
+            `
+          : nothing
+      }
+      ${
+        cal
+          ? svg`
+              <g>
+                <line x1="${px}" y1="0" x2="${px}" y2="${H}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.88"></line>
+                <line x1="0" y1="${py}" x2="${W}" y2="${py}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.88"></line>
+                <circle cx="${px}" cy="${py}" r="18" fill="none" stroke="#fbbf24" stroke-width="2"></circle>
+                <rect x="${Math.min(W - 118, Math.max(8, px + 22))}" y="${Math.max(10, py - 24)}" width="110" height="22" rx="11" fill="rgba(10,15,24,0.92)" stroke="#fbbf24" stroke-width="1.2"></rect>
+                <text x="${Math.min(W - 63, Math.max(63, px + 77))}" y="${Math.max(25, py - 9)}" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace" fill="#fde047">${pxN.toFixed(1)}%, ${pyN.toFixed(1)}%</text>
+              </g>
+            `
+          : nothing
+      }
+    </svg>
+  `;
+}
+
+function formatAgeShort(iso?: string): { text: string; stale: boolean } {
+  if (!iso) return { text: "—", stale: true };
+  const ms = new Date(iso).getTime();
+  if (!Number.isFinite(ms)) return { text: "—", stale: true };
+  const mins = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  const text =
+    mins < 1
+      ? "now"
+      : mins < 60
+        ? `${mins}m`
+        : mins < 1440
+          ? `${Math.floor(mins / 60)}h`
+          : `${Math.floor(mins / 1440)}d`;
+  return { text, stale: mins >= 30 };
+}
+
+function formatLocaleTime(raw: string): string {
+  if (!raw || !raw.includes(":")) return "7:30 AM";
+  const [hh, mm] = raw.split(":").map(Number);
+  const d = new Date();
+  d.setHours(hh || 0, mm || 0, 0, 0);
+  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResult {
   const p = h.prefix;
   const soc = h.num(`sensor.${p}_ev_battery_level`);
-  const socOk = Number.isFinite(soc);
+  const socOk = Number.isFinite(soc) && soc >= 0;
   const socPct = socOk ? Math.max(0, Math.min(100, Math.round(soc))) : 0;
   const rng = h.num(`sensor.${p}_ev_range`);
-  const rngTxt = Number.isFinite(rng) ? String(Math.round(rng)) : "—";
-  const loc = h.str(`device_tracker.${p}_location`, "Offline");
-  const lastSync = formatTimeAgo(h.str(`sensor.${p}_last_updated_at`));
+  const rngOk = Number.isFinite(rng) && rng >= 0;
+  const rngTxt = rngOk ? String(Math.round(rng)) : "—";
 
-  const charging = h.charging;
+  // Capitalized Zone Pill (1:1 v3.1 hero.yaml)
+  const le = h.raw(`device_tracker.${p}_location`);
+  const rawLoc = (le?.state || "").trim();
+  const lowLoc = rawLoc.toLowerCase();
+  const locOff = !le || ["unavailable", "unknown", ""].includes(lowLoc);
+  let locLbl = locOff ? "Offline" : "Away";
+  let locStyle = "color:var(--kia-text-secondary);background:var(--kia-inset);border:1px solid var(--kia-border);";
+  let locDot = "var(--kia-text-secondary)";
+  if (locOff) {
+    locStyle =
+      "color:var(--kia-accent-danger);background:color-mix(in srgb,var(--kia-accent-danger) 14%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-danger) 38%,transparent);";
+    locDot = "var(--kia-accent-danger)";
+  } else if (!["not_home", "away", "none"].includes(lowLoc)) {
+    locLbl = rawLoc.replace(/\b\w/g, (c) => c.toUpperCase());
+    if (lowLoc === "home") {
+      locLbl = "Home";
+      locStyle =
+        "color:var(--kia-accent-sky);background:color-mix(in srgb,var(--kia-accent-sky) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-sky) 34%,transparent);";
+      locDot = "var(--kia-accent-sky)";
+    } else if (["work", "office"].includes(lowLoc)) {
+      locStyle =
+        "color:var(--kia-accent-purple);background:color-mix(in srgb,var(--kia-accent-purple) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-purple) 36%,transparent);";
+      locDot = "var(--kia-accent-purple)";
+    } else {
+      locStyle =
+        "color:var(--kia-accent-amber);background:color-mix(in srgb,var(--kia-accent-amber) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-amber) 36%,transparent);";
+      locDot = "var(--kia-accent-amber)";
+    }
+  } else {
+    const attrs = (le?.attributes || {}) as Record<string, string | undefined>;
+    const city = (attrs.city || attrs.locality || attrs.town || attrs.suburb || "").trim();
+    const st = (attrs.state || attrs.region || attrs.state_code || "").trim();
+    if (city && st) locLbl = `${city}, ${st}`;
+    else if (city) locLbl = city;
+  }
+
+  const syncIso = h.str(`sensor.${p}_last_updated_at`) || h.str(`sensor.${p}_data_last_updated_at`);
+  const syncAge = formatAgeShort(syncIso);
+
+  const charging = h.charging || h.isOn(`switch.${p}_ev_charging`);
   const plugged = h.pluggedIn;
   const hvacOn = h.hvacOn;
   const locked = h.locked;
@@ -596,29 +929,44 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   const liveKw = charging ? Math.max(vehKw, evseKw) : evseKw > 0.5 ? evseKw : 0;
   const isDc = charging && vehKw > 25;
 
-  const acLim = h.num(`number.${p}_ac_charging_limit`, 80);
-  const dcLim = h.num(`number.${p}_dc_charging_limit`, 80);
+  const acLim = Math.max(50, Math.min(100, Math.round(h.num(`number.${p}_ac_charging_limit`, 80))));
+  const dcLim = Math.max(50, Math.min(100, Math.round(h.num(`number.${p}_dc_charging_limit`, 100))));
+  const activeLim = isDc ? dcLim : acLim;
   const activeLimEnt = isDc ? `number.${p}_dc_charging_limit` : `number.${p}_ac_charging_limit`;
-  const activeLim = Math.round(isDc ? dcLim : acLim);
+
+  const eToLim = h.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${p}_energy_to_limit`);
+  const cToLim = h.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${p}_cost_to_limit`);
+
+  // Remaining time ETA
+  const rawRem = h.num(
+    `sensor.${p}_ev_battery_charge_remaining_time`,
+    h.num(`sensor.${p}_charging_time_left`, h.num(`sensor.${p}_ev_time_to_full_charge`, NaN)),
+  );
+  let etaShort = "";
+  let etaHero = "";
+  if (charging && Number.isFinite(rawRem) && rawRem > 0) {
+    const mins = Math.round(rawRem);
+    const hrs = Math.floor(mins / 60);
+    const remM = mins % 60;
+    etaShort = (hrs > 0 ? `${hrs}h ${remM}m` : `${remM}m`) + " left";
+    const rt = new Date(Date.now() + mins * 60000).toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    etaHero = ` · ${hrs > 0 ? `${hrs}h ${remM}m` : `${remM}m`} to ${activeLim}% (${rt})`;
+  }
 
   // Session & ledger telemetry
   const sessKwh = h.cockpitNum("sensor", "session_energy", 0, `sensor.${p}_session_kwh`);
   const sessCost = h.cockpitNum("sensor", "session_cost", 0, `sensor.${p}_session_cost`);
   const sessRng = h.cockpitNum("sensor", "session_range_added", 0, `sensor.${p}_session_range_added`);
-  const sessEid = h.cockpitEntity("sensor", "session_energy", `sensor.${p}_session_kwh`);
-  const sessSrc = String(
-    (sessEid ? h.raw(sessEid)?.attributes?.source : undefined) ||
-      h.str(`input_text.${p}_last_session_source`, "Vehicle"),
-  );
-  const monthKwh = h.cockpitNum("sensor", "monthly_energy", 0, `sensor.${p}_monthly_kwh`);
-  const monthCost = h.cockpitNum("sensor", "monthly_cost", 0, `sensor.${p}_monthly_cost`);
+  const eff = h.cockpitNum("sensor", "driving_efficiency", NaN, `sensor.${p}_efficiency`);
 
   // Departure telemetry
   const depOn = h.cockpitOn("switch", "departure_planner", `input_boolean.${p}_departure_enabled`);
   const depWeekdays = h.cockpitOn("switch", "departure_weekdays_only", `input_boolean.${p}_departure_weekdays`);
-  const depReady = formatHHMM(
-    h.cockpitStr("time", "departure_ready_by", "07:30:00", `input_datetime.${p}_ready_by`),
-  );
+  const depReadyRaw = h.cockpitStr("time", "departure_ready_by", "07:30:00", `input_datetime.${p}_ready_by`);
+  const depReady12 = formatLocaleTime(depReadyRaw);
   const depTemp = Math.round(
     h.cockpitNum("number", "departure_target_temp", 70, `input_number.${p}_departure_temp`),
   );
@@ -630,20 +978,22 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   const portX = h.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${p}_port_x`);
   const portY = h.cockpitNum("number", "charge_port_y_offset", 46.0, `input_number.${p}_port_y`);
   const portSide = h.cockpitStr("select", "charge_port_side", "Left", `input_select.${p}_port_side`);
+  const isRightPort = portSide.toLowerCase() === "right";
   const calibrate = h.cockpitOn("switch", "calibrate_charge_port_crosshair", `input_boolean.${p}_calibrate_port`);
 
-  // Closures
-  const closures: Array<{ lbl: string; open: boolean; x: number; y: number }> = [
-    { lbl: "FL", open: h.isOn(`binary_sensor.${p}_front_left_door`), x: 42, y: 40 },
-    { lbl: "FR", open: h.isOn(`binary_sensor.${p}_front_right_door`), x: 58, y: 40 },
-    { lbl: "RL", open: h.isOn(`binary_sensor.${p}_back_left_door`), x: 36, y: 58 },
-    { lbl: "RR", open: h.isOn(`binary_sensor.${p}_back_right_door`), x: 64, y: 58 },
-    { lbl: "HOOD", open: h.isOn(`binary_sensor.${p}_hood`), x: 74, y: 34 },
-    { lbl: "TRUNK", open: h.isOn(`binary_sensor.${p}_trunk`), x: 22, y: 42 },
-    { lbl: "ROOF", open: h.isOn(`binary_sensor.${p}_sunroof`), x: 50, y: 26 },
-  ].filter((c) => c.open);
+  // Exact v3.1 Silhouette Pins
+  const pins: Array<{ ax: number; ay: number; px: number; py: number; dir: "up" | "down"; label: string; col: string }> = [];
+  if (h.isOn(`binary_sensor.${p}_sunroof`)) pins.push({ ax: 46, ay: 25, px: 40, py: 11, dir: "up", label: "SUNROOF", col: "var(--kia-accent-amber)" });
+  if (h.isOn(`binary_sensor.${p}_back_left_door`)) pins.push({ ax: 53, ay: 25, px: 58, py: 11, dir: "up", label: "RL DOOR", col: "var(--kia-accent-danger)" });
+  if (h.isOn(`binary_sensor.${p}_front_left_door`)) pins.push({ ax: 61, ay: 29, px: 75, py: 18, dir: "up", label: "FL DOOR", col: "var(--kia-accent-danger)" });
+  if (h.isOn(`binary_sensor.${p}_hood`)) pins.push({ ax: 77, ay: 45, px: 90, py: 38, dir: "up", label: "FRUNK", col: "var(--kia-accent-danger)" });
+  if (h.isOn(`binary_sensor.${p}_front_right_door`)) pins.push({ ax: 42, ay: 74, px: 44, py: 89, dir: "down", label: "FR DOOR", col: "var(--kia-accent-danger)" });
+  if (h.isOn(`binary_sensor.${p}_back_right_door`)) pins.push({ ax: 35, ay: 72, px: 24, py: 86, dir: "down", label: "RR DOOR", col: "var(--kia-accent-danger)" });
+  if (h.isOn(`binary_sensor.${p}_trunk`)) pins.push({ ax: 28.5, ay: 42, px: 15, py: 31, dir: "up", label: "TRUNK", col: "var(--kia-accent-danger)" });
+  const showPins = pins.length > 0 && closureStyle !== "Universal Pill";
+  const carMargin = `${showPins && pins.some((pt) => pt.dir === "up") ? "8px" : "-6px"} 0 ${showPins && pins.some((pt) => pt.dir === "down") ? "8px" : "-2px"} 0`;
 
-  // Armed hybrid presets count
+  // Armed hybrid presets
   const seatOn = (eid: string) => {
     const v = h.str(eid, "Off");
     return v !== "Off" && v !== "";
@@ -660,68 +1010,160 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
       (h.isOn(`switch.${p}_rear_defrost_with_climate`) ? 1 : 0)
     : 0;
 
-  // Vitals
+  // Vitals (for Tablet/Desktop 5-tile Vitals card)
   const aux12v = h.num(`sensor.${p}_car_battery_level`);
   const odo = h.num(`sensor.${p}_odometer`);
-  const eff = h.cockpitNum("sensor", "driving_efficiency", NaN, `sensor.${p}_efficiency`);
+  const dtc = h.num(`sensor.${p}_dtc_count`);
+  const svc = h.str(`sensor.${p}_next_service`, "—");
+  const vitalsWarn = pins.length > 0 || (Number.isFinite(dtc) && dtc > 0) || (Number.isFinite(aux12v) && aux12v < 65);
 
-  // Halo color
-  const haloBg = charging
-    ? "radial-gradient(circle, rgba(34,197,94,0.85), transparent 72%)"
-    : hvacOn
-      ? warming
-        ? "radial-gradient(circle, rgba(251,146,60,0.85), transparent 72%)"
-        : "radial-gradient(circle, rgba(56,189,248,0.85), transparent 72%)"
-      : "radial-gradient(circle, rgba(56,189,248,0.45), transparent 72%)";
-
-  const socColor =
-    charging || socPct >= 50
-      ? "var(--kia-accent-emerald)"
-      : socPct >= 25
+  // SoC color matches v3.1 hero.yaml exactly
+  const socCol = !socOk
+    ? "var(--kia-text-secondary)"
+    : socPct <= 20
+      ? "var(--kia-accent-danger)"
+      : socPct <= 40
         ? "var(--kia-accent-amber)"
-        : "var(--kia-accent-danger)";
+        : socPct <= 70
+          ? "var(--kia-accent-sky)"
+          : "var(--kia-accent-emerald)";
 
-  // Dock press bindings
+  const auraBg = pins.length
+    ? "radial-gradient(ellipse at 50% 60%, rgba(244,63,94,0.36) 0%, transparent 72%)"
+    : charging
+      ? isDc
+        ? "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.44) 0%, transparent 72%)"
+        : "radial-gradient(ellipse at 50% 60%, rgba(34,197,94,0.42) 0%, transparent 72%)"
+      : hvacOn
+        ? warming
+          ? "radial-gradient(ellipse at 50% 60%, rgba(255,123,41,0.40) 0%, transparent 72%)"
+          : "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.40) 0%, transparent 72%)"
+        : "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.28) 0%, transparent 72%)";
+
+  const floorLineCol = pins.length
+    ? "var(--kia-accent-danger)"
+    : charging
+      ? isDc
+        ? "var(--kia-accent-sky)"
+        : "var(--kia-accent-emerald)"
+      : hvacOn
+        ? warming
+          ? "var(--kia-accent-orange)"
+          : "var(--kia-accent-sky)"
+        : "var(--kia-accent-sky)";
+
+  // Hero contextual footer (1:1 v3.1 priority order)
+  let footL = `To ${acLim}% AC cap · Tap for caps`;
+  let footR = "";
+  let footC = "var(--kia-text-secondary)";
+  if (!socOk) {
+    footL = "Telemetry offline · Tap Sync above";
+    footC = "var(--kia-accent-danger)";
+  } else if (pins.length > 0) {
+    footL = `Perimeter alert · ${pins.map((pt) => pt.label).join(", ")} open`;
+    footC = "var(--kia-accent-danger)";
+  } else if (charging) {
+    footL = `${isDc ? "DC Fast" : "Charging"}${liveKw > 0 ? ` · ${liveKw.toFixed(1)} kW` : ""}${etaHero}`;
+    footC = isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)";
+  } else if (hvacOn) {
+    footL = `${warming ? "Warming cabin" : "Cooling cabin"} to ${targetT}${h.tempUnit}`;
+    footC = warming ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)";
+  } else if (!locked && h.has(`lock.${p}_door_lock`)) {
+    footL = "Doors unlocked · Tap Lock or Car";
+    footC = "var(--kia-accent-amber)";
+  } else if (eToLim > 0) {
+    footL = `${plugged ? "Plugged in · " : ""}To ${acLim}% AC cap`;
+    footR = `+${eToLim.toFixed(1)} kWh · ${h.currency}${cToLim.toFixed(2)}`;
+  }
+
+  // Gesture bindings (1:1 v3.1 tap + hold behavior!)
+  const carPress = bindPress(
+    host,
+    () => navigateSubview("diagnostics"),
+    () => void h.callCockpit("refresh_vehicle"),
+  );
+
+  const lockBusy = pending.startsWith("Lock") || pending.startsWith("Unlock");
+  const flashBusy = pending.startsWith("Flash");
+  const hornBusy = pending.startsWith("Horn");
+  const defrostBusy = pending.startsWith("Defrost");
+
   const lockPress = bindPress(
     host,
     () => {
-      if (locked) {
-        if (!window.confirm(`Unlock ${h.vehicleName} doors?`)) return;
-        void h.callCockpit("safe_action", {
-          target_action: "lock.unlock",
-          target_entity: `lock.${p}_door_lock`,
-        });
-      } else {
-        void h.callCockpit("safe_action", {
-          target_action: "lock.lock",
-          target_entity: `lock.${p}_door_lock`,
-        });
-      }
+      const msg = locked ? `Unlock ${h.vehicleName} doors?` : `Lock ${h.vehicleName} doors?`;
+      if (!window.confirm(msg)) return;
+      void h.callCockpit("safe_action", {
+        target_action: locked ? "lock.unlock" : "lock.lock",
+        target_entity: `lock.${p}_door_lock`,
+      });
     },
     () => navigateSubview("diagnostics"),
     "medium",
   );
 
-  const climatePress = bindPress(
-    host,
-    () => void h.callCockpit(hvacOn ? "hybrid_climate_stop" : "hybrid_climate_start"),
-    () => navigateSubview("climate"),
-  );
-
-  const chargePress = bindPress(
+  const flashPress = bindPress(
     host,
     () =>
       void h.callCockpit("safe_action", {
-        target_action: charging ? "switch.turn_off" : "switch.turn_on",
-        target_entity: `switch.${p}_ev_charging`,
+        target_action: "button.press",
+        target_entity: `button.${p}_start_hazard_lights`,
       }),
-    () => navigateSubview("charging"),
+    () => navigateSubview("location"),
+  );
+
+  const hornPress = bindPress(
+    host,
+    () => {
+      if (!window.confirm(`Sound ${h.vehicleName} horn and flash lights?`)) return;
+      void h.callCockpit("safe_action", {
+        target_action: "button.press",
+        target_entity: `button.${p}_start_horn_and_lights`,
+      });
+    },
+    () => navigateSubview("location"),
+    "medium",
   );
 
   const defrostPress = bindPress(
     host,
     () => void h.callCockpit("toggle_defrost"),
     () => navigateSubview("climate"),
+    "medium",
+  );
+
+  const chargingTopPress = bindPress(
+    host,
+    () => {
+      const msg = charging
+        ? `Stop active ${h.vehicleName} charging session?`
+        : `Start ${h.vehicleName} charging?`;
+      if (!window.confirm(msg)) return;
+      void h.callCockpit("safe_action", {
+        target_action: charging ? "switch.turn_off" : "switch.turn_on",
+        target_entity: `switch.${p}_ev_charging`,
+      });
+    },
+    () => navigateSubview("charging"),
+    "medium",
+  );
+
+  const climateTopPress = bindPress(
+    host,
+    () => void h.callCockpit(hvacOn ? "hybrid_climate_stop" : "hybrid_climate_start"),
+    () => navigateSubview("climate"),
+  );
+
+  const departurePress = bindPress(
+    host,
+    () => navigateSubview("departure"),
+    () =>
+      void h.setEntityValue(
+        "switch",
+        "departure_planner",
+        !depOn,
+        `input_boolean.${p}_departure_enabled`,
+      ),
   );
 
   const stepLimit = (delta: number) => {
@@ -734,9 +1176,21 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
     });
   };
 
+  const chargeSub = charging
+    ? liveKw > 0
+      ? `${liveKw.toFixed(1)} kW${etaShort ? ` · ${etaShort}` : " active"}`
+      : etaShort || "Charging active"
+    : plugged
+      ? eToLim > 0
+        ? `Ready · +${eToLim.toFixed(1)} kWh`
+        : "Ready · Tap to charge"
+      : eToLim > 0
+        ? `Unplugged · +${eToLim.toFixed(1)} kWh`
+        : "Unplugged";
+
   const climateSub = !hvacOn
     ? armedCount > 0
-      ? `${armedCount} preset${armedCount === 1 ? "" : "s"} armed`
+      ? `${armedCount} comfort preset${armedCount === 1 ? "" : "s"} armed`
       : "Tap to precondition"
     : Number.isFinite(curCabin)
       ? `${Math.round(curCabin)}${h.tempUnit} → ${targetT}${h.tempUnit}`
@@ -744,108 +1198,181 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         ? "Warming cabin"
         : "Cooling cabin";
 
+  const tCol = warming ? "#ff7b29" : "#38bdf8";
+
   return html`
     <div class="kia-shell">
       <div class="cockpit-grid" data-layout=${h.config.layout || "auto"}>
-        <!-- Left Column: Hero Showcase + Calm Dock -->
+        <!-- Column 1: Hero Showcase + 4 Quick Controls (+ 5-Tile Vitals on Tablet) -->
         <div class="cockpit-col">
           <section class="hero-card" part="hero">
-            <div class="hero-top">
-              <div class="hero-title-wrap">
-                <span class="hero-title">${h.vehicleName}</span>
-                ${locked
-                  ? html`<span class="kia-badge emerald"><ha-icon icon="mdi:lock" style="--mdc-icon-size:11px"></ha-icon>Secured</span>`
-                  : html`<span class="kia-badge amber"><ha-icon icon="mdi:lock-open-variant" style="--mdc-icon-size:11px"></ha-icon>Unlocked</span>`}
-              </div>
-              <div class="hero-chips">
+            <!-- Hero Top Bar: EV9 + Zone | Sync/Pending | Gear -->
+            <div class="hero-hdr">
+              <button
+                class="kia-btn hero-hdr-left"
+                @click=${() => {
+                  fireHaptic(host, "light");
+                  navigateSubview("location");
+                }}
+              >
+                <span class="hero-vname">${h.vehicleName}</span>
+                <span class="hero-zone-pill" style=${locStyle}>
+                  <span class="hero-zone-dot" style="background:${locDot};"></span>
+                  <span>${locLbl}</span>
+                </span>
+                ${closureStyle === "Universal Pill" && pins.length > 0
+                  ? html`
+                      <span class="kia-badge danger">
+                        ${pins.length === 1 ? `${pins[0].label} OPEN` : `${pins.length} OPEN`}
+                      </span>
+                    `
+                  : nothing}
+              </button>
+
+              <div style="display:inline-flex;align-items:center;gap:6px;justify-self:end;">
+                ${!pending && Number.isFinite(aux12v) && aux12v > 0 && aux12v < 65
+                  ? html`<span class="kia-badge amber kia-num">12V ${Math.round(aux12v)}%</span>`
+                  : nothing}
                 <button
-                  class="kia-btn kia-badge sky"
-                  @click=${() => {
-                    fireHaptic(host, "light");
-                    navigateSubview("location");
-                  }}
-                >
-                  <ha-icon icon="mdi:map-marker-outline" style="--mdc-icon-size:12px"></ha-icon>
-                  ${loc}
-                </button>
-                <button
-                  class="kia-btn kia-badge"
+                  class="kia-btn hero-sync-btn ${pending ? "busy" : syncAge.stale ? "stale" : ""}"
                   title="Force refresh telemetry"
                   @click=${() => {
                     fireHaptic(host, "medium");
                     void h.callCockpit("refresh_vehicle");
                   }}
                 >
-                  <ha-icon icon="mdi:refresh" style="--mdc-icon-size:12px"></ha-icon>
-                  ${lastSync}
+                  ${pending
+                    ? html`${renderSyncIcon("var(--kia-accent-sky)", true)}<span>${pending}</span>`
+                    : html`${renderSyncIcon(syncAge.stale ? "var(--kia-accent-amber)" : "var(--kia-accent-purple)")}<span>${syncAge.text}</span>`}
                 </button>
               </div>
+
+              <button
+                class="kia-btn hero-cfg-btn"
+                aria-label="Dashboard Configuration"
+                @click=${() => {
+                  fireHaptic(host, "light");
+                  navigateSubview("config");
+                }}
+              >
+                <ha-icon icon="mdi:cog-outline" style="--mdc-icon-size:15px"></ha-icon>
+              </button>
             </div>
 
-            <div class="hero-stage">
-              <div class="hero-halo" style="background:${haloBg}"></div>
-              ${pending
-                ? html`
-                    <div class="pending-banner">
-                      <ha-icon icon="mdi:cloud-sync-outline" style="--mdc-icon-size:13px"></ha-icon>
-                      ${pending}
-                    </div>
-                  `
-                : nothing}
-              <img class="hero-img" src=${heroImg} alt=${h.vehicleName} />
-              ${hvacOn ? renderThermalSvg(warming) : nothing}
-              ${plugged || charging ? renderChargeSvg(animStyle, portX, portY, portSide, charging) : nothing}
-              ${calibrate
-                ? html`<div class="crosshair-dot" style="left:${portX}%;top:${portY}%;"></div>`
-                : nothing}
-              ${closures.length > 0 && closureStyle === "Silhouette Pins"
-                ? closures.map(
-                    (c) =>
-                      html`<span class="closure-pin" style="left:${c.x}%;top:${c.y}%;">${c.lbl}</span>`,
-                  )
-                : nothing}
-              ${closures.length > 0 && closureStyle !== "Silhouette Pins"
-                ? html`
-                    <div class="closure-pill-bar">
-                      <ha-icon icon="mdi:car-door-lock-open" style="--mdc-icon-size:13px"></ha-icon>
-                      Open: ${closures.map((c) => c.lbl).join(", ")}
-                    </div>
-                  `
-                : nothing}
-            </div>
-
-            <div class="hero-metrics">
-              <div>
-                <span class="hero-range">${rngTxt}</span>
-                <span class="hero-range-unit">${h.distUnit}</span>
-              </div>
-              <span class="hero-soc" style="color:${socColor}">${socOk ? `${socPct}%` : "—"}</span>
-            </div>
-
-            <div class="soc-bar-wrap">
+            <!-- Hero Car Stage (Tap -> Diagnostics, Hold -> Force Refresh) -->
+            <button
+              class="kia-btn hero-car-btn"
+              @pointerdown=${carPress.onPointerDown}
+              @pointermove=${carPress.onPointerMove}
+              @pointerup=${carPress.onPointerUp}
+              @pointercancel=${carPress.onPointerCancel}
+              @contextmenu=${carPress.onContextMenu}
+            >
+              <div class="hero-floor-aura" style="background:${auraBg}"></div>
               <div
-                class="soc-bar-fill"
-                style="width:${socPct}%;background:linear-gradient(90deg, ${socColor}, color-mix(in srgb, ${socColor} 78%, #ffffff));"
+                class="hero-floor-line"
+                style="background:linear-gradient(90deg,transparent,color-mix(in srgb,${floorLineCol} 52%,transparent),transparent);"
               ></div>
-              <div class="soc-cap-tick" style="left:${activeLim}%;" title="Charge limit ${activeLim}%"></div>
-            </div>
+              <div class="hero-car-wrap" style="margin:${carMargin};">
+                <img
+                  class="hero-img"
+                  src=${heroImg}
+                  alt=${h.vehicleName}
+                  style="filter:drop-shadow(0 16px 20px light-dark(rgba(17,24,39,0.32),rgba(0,0,0,0.92)))${hvacOn ? ` drop-shadow(0 0 12px ${warming ? "rgba(255,123,41,0.36)" : "rgba(56,189,248,0.36)"})` : ""};"
+                />
+                ${hvacOn
+                  ? svg`
+                      <svg viewBox="0 0 731 324" class="hero-svg-overlay">
+                        <path d="M 330 84 Q 345 64 330 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air1" stroke="${tCol}"></path>
+                        <path d="M 372 78 Q 388 58 372 38" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air2" stroke="${tCol}"></path>
+                        <path d="M 414 84 Q 429 64 414 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air3" stroke="${tCol}"></path>
+                      </svg>
+                    `
+                  : nothing}
+                ${charging || plugged || calibrate
+                  ? renderHeroChargeSvg(animStyle, portX, portY, isRightPort, charging, plugged, isDc, calibrate)
+                  : nothing}
+                ${showPins
+                  ? html`
+                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="hero-svg-overlay">
+                        ${pins.map(
+                          (pt) => svg`
+                            <line x1="${pt.ax}" y1="${pt.ay}" x2="${pt.px}" y2="${pt.py}" stroke="${pt.col}" stroke-width="0.6" opacity="0.9"></line>
+                            <circle cx="${pt.ax}" cy="${pt.ay}" r="1.2" fill="${pt.col}"></circle>
+                          `,
+                        )}
+                      </svg>
+                      ${pins.map(
+                        (pt) => html`
+                          <div
+                            class="hero-pin-lbl"
+                            style="left:${pt.px}%;top:${pt.py}%;transform:${pt.dir === "down" ? "translate(-50%,0%)" : "translate(-50%,-100%)"};"
+                          >
+                            <div class="hero-pin-chip" style="border:1px solid ${pt.col};">${pt.label}</div>
+                          </div>
+                        `,
+                      )}
+                    `
+                  : nothing}
+              </div>
+            </button>
 
-            <div class="hero-foot">
-              <span>
-                ${charging
-                  ? html`<strong style="color:var(--kia-accent-emerald)">Charging · ${liveKw.toFixed(1)} kW</strong>`
-                  : plugged
-                    ? "Plugged In · Standby"
-                    : "Ready to Drive"}
-              </span>
-              <span>${isDc ? "DC" : "AC"} Cap ${activeLim}%</span>
-            </div>
+            <!-- Hero Bottom Metrics & Dual AC/DC Track (Tap -> Charging Studio) -->
+            <button
+              class="kia-btn hero-bar-btn"
+              @click=${() => {
+                fireHaptic(host, "light");
+                navigateSubview("charging");
+              }}
+            >
+              <div class="hero-bar-top">
+                <div class="hero-range-group">
+                  <div style="display:inline-flex;align-items:baseline;gap:4px;">
+                    <span class="hero-range-val">${rngTxt}</span>
+                    <span class="hero-range-unit">${h.distUnit}</span>
+                  </div>
+                  <span class="hero-vdiv"></span>
+                  <div style="display:inline-flex;align-items:baseline;gap:1px;">
+                    <span class="hero-soc-val" style="color:${socCol}">${socOk ? socPct : "—"}</span>
+                    <span style="font-size:12px;font-weight:800;color:${socCol};">%</span>
+                  </div>
+                </div>
+
+                <div class="hero-cap-pills">
+                  <span class="kia-badge emerald">AC ${acLim}%</span>
+                  <span class="kia-badge sky">DC ${dcLim}%</span>
+                  ${renderChevron(14)}
+                </div>
+              </div>
+
+              <div class="soc-track">
+                <div class="soc-band-dc" style="width:${dcLim}%;"></div>
+                <div class="soc-band-ac" style="width:${acLim}%;"></div>
+                <div
+                  class="soc-fill"
+                  style="width:${socPct}%;background:linear-gradient(90deg,color-mix(in srgb,${socCol} 80%,transparent),${socCol});"
+                ></div>
+                ${acLim === dcLim
+                  ? html`<div class="soc-mark" style="left:${acLim}%;width:4px;background:linear-gradient(180deg,var(--kia-accent-emerald) 50%,var(--kia-accent-sky) 50%);"></div>`
+                  : html`
+                      <div class="soc-mark" style="left:${acLim}%;background:var(--kia-accent-emerald);"></div>
+                      <div class="soc-mark" style="left:${dcLim}%;background:var(--kia-accent-sky);"></div>
+                    `}
+              </div>
+
+              <div class="hero-foot-row">
+                <span style="color:${footC};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${footL}</span>
+                ${footR
+                  ? html`<span style="color:var(--kia-text-secondary);white-space:nowrap;flex-shrink:0;">${footR}</span>`
+                  : nothing}
+              </div>
+            </button>
           </section>
 
-          <!-- Calm Dock Quick Controls -->
-          <div class="dock-grid" part="dock">
+          <!-- 4 Quick Controls: Locked | Flash | Horn | Defrost (1:1 v3.1 quick_controls.yaml) -->
+          <div class="qc-grid" part="dock">
             <button
-              class="kia-btn dock-btn ${locked ? "on-emerald" : "on-amber"}"
+              class="kia-btn qc-btn ${lockBusy ? "busy" : locked ? "" : "unlocked"}"
               @pointerdown=${lockPress.onPointerDown}
               @pointermove=${lockPress.onPointerMove}
               @pointerup=${lockPress.onPointerUp}
@@ -853,44 +1380,53 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               @contextmenu=${lockPress.onContextMenu}
             >
               <ha-icon
-                icon=${locked ? "mdi:lock" : "mdi:lock-open-variant"}
-                style="--mdc-icon-size:21px;color:${locked ? "var(--kia-accent-emerald)" : "var(--kia-accent-amber)"}"
+                icon=${lockBusy ? "mdi:cloud-sync-outline" : locked ? "mdi:lock" : "mdi:lock-open-variant"}
+                style="--mdc-icon-size:21px;color:${lockBusy ? "var(--kia-accent-sky)" : locked ? "var(--kia-accent-emerald)" : "var(--kia-accent-amber)"}"
               ></ha-icon>
-              <span class="dock-lbl">${locked ? "Locked" : "Unlocked"}</span>
+              <span
+                class="qc-lbl"
+                style="color:${lockBusy ? "var(--kia-accent-sky)" : locked ? "var(--kia-text-secondary)" : "var(--kia-accent-amber)"}"
+              >
+                ${lockBusy ? pending : locked ? "Locked" : "Open"}
+              </span>
             </button>
 
             <button
-              class="kia-btn dock-btn ${hvacOn ? (warming ? "on-orange" : "on-sky") : ""}"
-              @pointerdown=${climatePress.onPointerDown}
-              @pointermove=${climatePress.onPointerMove}
-              @pointerup=${climatePress.onPointerUp}
-              @pointercancel=${climatePress.onPointerCancel}
-              @contextmenu=${climatePress.onContextMenu}
+              class="kia-btn qc-btn ${flashBusy ? "busy" : ""}"
+              @pointerdown=${flashPress.onPointerDown}
+              @pointermove=${flashPress.onPointerMove}
+              @pointerup=${flashPress.onPointerUp}
+              @pointercancel=${flashPress.onPointerCancel}
+              @contextmenu=${flashPress.onContextMenu}
             >
               <ha-icon
-                icon=${hvacOn ? (warming ? "mdi:fire" : "mdi:snowflake") : "mdi:fan"}
-                style="--mdc-icon-size:21px;color:${hvacOn ? (warming ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : "var(--kia-text-secondary)"}"
+                icon="mdi:alarm-light-outline"
+                style="--mdc-icon-size:21px;color:${flashBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
               ></ha-icon>
-              <span class="dock-lbl">${hvacOn ? (warming ? "Heating" : "Cooling") : "Climate"}</span>
+              <span class="qc-lbl" style="color:${flashBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                ${flashBusy ? "Flashing…" : "Flash"}
+              </span>
             </button>
 
             <button
-              class="kia-btn dock-btn ${charging ? "on-emerald" : plugged ? "on-sky" : ""}"
-              @pointerdown=${chargePress.onPointerDown}
-              @pointermove=${chargePress.onPointerMove}
-              @pointerup=${chargePress.onPointerUp}
-              @pointercancel=${chargePress.onPointerCancel}
-              @contextmenu=${chargePress.onContextMenu}
+              class="kia-btn qc-btn ${hornBusy ? "busy" : ""}"
+              @pointerdown=${hornPress.onPointerDown}
+              @pointermove=${hornPress.onPointerMove}
+              @pointerup=${hornPress.onPointerUp}
+              @pointercancel=${hornPress.onPointerCancel}
+              @contextmenu=${hornPress.onContextMenu}
             >
               <ha-icon
-                icon=${charging ? "mdi:lightning-bolt" : plugged ? "mdi:ev-plug-type1" : "mdi:battery-charging"}
-                style="--mdc-icon-size:21px;color:${charging ? "var(--kia-accent-emerald)" : plugged ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                icon="mdi:bullhorn-outline"
+                style="--mdc-icon-size:21px;color:${hornBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
               ></ha-icon>
-              <span class="dock-lbl">${charging ? "Charging" : plugged ? "Plugged" : "Charge"}</span>
+              <span class="qc-lbl" style="color:${hornBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                ${hornBusy ? "Sending…" : "Horn"}
+              </span>
             </button>
 
             <button
-              class="kia-btn dock-btn ${defrostOn ? "on-orange" : ""}"
+              class="kia-btn qc-btn ${defrostBusy ? "busy" : defrostOn ? "active-sky" : ""}"
               @pointerdown=${defrostPress.onPointerDown}
               @pointermove=${defrostPress.onPointerMove}
               @pointerup=${defrostPress.onPointerUp}
@@ -899,30 +1435,104 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             >
               <ha-icon
                 icon="mdi:car-defrost-front"
-                style="--mdc-icon-size:21px;color:${defrostOn ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}"
+                style="--mdc-icon-size:21px;color:${defrostOn || defrostBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
               ></ha-icon>
-              <span class="dock-lbl">${defrostOn ? "Defrosting" : "Defrost"}</span>
+              <span
+                class="qc-lbl"
+                style="color:${defrostOn || defrostBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+              >
+                ${defrostBusy ? pending : "Defrost"}
+              </span>
             </button>
           </div>
         </div>
 
-        <!-- Right Column: 2x2 Bento Grid + Vitals Strip -->
+        <!-- Column 2: 2x2 Atelier Bento (EXACT v3.1 order: Charging | Climate / Last Charge | Departure) -->
         <div class="cockpit-col">
           <div class="bento-grid">
-            <!-- 1. Climate Bento (static icon + staged target temp stepper) -->
-            <div class="bento-card ${hvacOn ? (warming ? "warm" : "cool") : ""}">
+            <!-- 1. Charging Bento (Top-Left) -->
+            <div class="bento-card ${charging ? (isDc ? "cool" : "live-emerald") : ""}">
               <button
                 class="kia-btn bento-top-btn"
-                @pointerdown=${climatePress.onPointerDown}
-                @pointermove=${climatePress.onPointerMove}
-                @pointerup=${climatePress.onPointerUp}
-                @pointercancel=${climatePress.onPointerCancel}
-                @contextmenu=${climatePress.onContextMenu}
+                @pointerdown=${chargingTopPress.onPointerDown}
+                @pointermove=${chargingTopPress.onPointerMove}
+                @pointerup=${chargingTopPress.onPointerUp}
+                @pointercancel=${chargingTopPress.onPointerCancel}
+                @contextmenu=${chargingTopPress.onContextMenu}
               >
                 <div class="bento-hdr">
                   <div
                     class="bento-icon-box"
-                    style="background:${hvacOn ? (warming ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : "var(--kia-inset)"}"
+                    style="background:${charging ? (isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)") : ""}"
+                  >
+                    <ha-icon
+                      icon="mdi:ev-station"
+                      style="--mdc-icon-size:19px;color:${charging ? "#ffffff" : "var(--kia-text-secondary)"}"
+                    ></ha-icon>
+                  </div>
+                  <span class="kia-badge ${charging ? (isDc ? "sky" : "emerald") : plugged ? "sky" : ""}">
+                    ${charging ? (isDc ? "DC FAST" : "AC L2") : plugged ? "PLUGGED" : "IDLE"}
+                  </span>
+                </div>
+                <div>
+                  <div class="bento-title">Charging</div>
+                  <div class="bento-sub" style="color:${charging ? (isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)") : ""}">
+                    ${chargeSub}
+                  </div>
+                </div>
+              </button>
+
+              <div
+                class="bento-pill-track"
+                style="border-color:${isDc ? "color-mix(in srgb,var(--kia-accent-sky) 30%,transparent)" : "color-mix(in srgb,var(--kia-accent-emerald) 24%,transparent)"}"
+              >
+                <button
+                  class="kia-btn kia-step-btn"
+                  aria-label="Decrease charge limit"
+                  @click=${() => stepLimit(-10)}
+                >
+                  <ha-icon
+                    icon="mdi:minus"
+                    style="--mdc-icon-size:17px;color:${isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
+                  ></ha-icon>
+                </button>
+                <button
+                  class="kia-btn kia-step-val"
+                  style="font-size:12px;color:${isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
+                  @click=${() => {
+                    fireHaptic(host, "light");
+                    navigateSubview("charging");
+                  }}
+                >
+                  ${isDc ? "DC" : "AC"} ${activeLim}%
+                </button>
+                <button
+                  class="kia-btn kia-step-btn"
+                  aria-label="Increase charge limit"
+                  @click=${() => stepLimit(10)}
+                >
+                  <ha-icon
+                    icon="mdi:plus"
+                    style="--mdc-icon-size:17px;color:${isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
+                  ></ha-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Climate Bento (Top-Right — static icon + staged target temp stepper) -->
+            <div class="bento-card ${hvacOn ? (warming ? "warm" : "cool") : ""}">
+              <button
+                class="kia-btn bento-top-btn"
+                @pointerdown=${climateTopPress.onPointerDown}
+                @pointermove=${climateTopPress.onPointerMove}
+                @pointerup=${climateTopPress.onPointerUp}
+                @pointercancel=${climateTopPress.onPointerCancel}
+                @contextmenu=${climateTopPress.onContextMenu}
+              >
+                <div class="bento-hdr">
+                  <div
+                    class="bento-icon-box"
+                    style="background:${hvacOn ? (warming ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : ""}"
                   >
                     <ha-icon
                       icon=${hvacOn ? (warming ? "mdi:fire" : "mdi:snowflake") : "mdi:fan"}
@@ -935,11 +1545,16 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 </div>
                 <div>
                   <div class="bento-title">Climate</div>
-                  <div class="bento-sub">${climateSub}</div>
+                  <div
+                    class="bento-sub"
+                    style="color:${hvacOn ? (warming ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : armedCount > 0 ? "var(--kia-accent-orange)" : ""}"
+                  >
+                    ${climateSub}
+                  </div>
                 </div>
               </button>
 
-              <div class="kia-stepper">
+              <div class="bento-pill-track">
                 <button
                   class="kia-btn kia-step-btn"
                   aria-label="Decrease target temperature"
@@ -948,7 +1563,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     void h.callCockpit("step_target_temp", { delta: -1 });
                   }}
                 >
-                  <ha-icon icon="mdi:minus" style="--mdc-icon-size:16px"></ha-icon>
+                  <ha-icon icon="mdi:minus" style="--mdc-icon-size:17px"></ha-icon>
                 </button>
                 <button
                   class="kia-btn kia-step-val"
@@ -967,71 +1582,15 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     void h.callCockpit("step_target_temp", { delta: 1 });
                   }}
                 >
-                  <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px"></ha-icon>
+                  <ha-icon icon="mdi:plus" style="--mdc-icon-size:17px"></ha-icon>
                 </button>
               </div>
             </div>
 
-            <!-- 2. Charging Bento -->
-            <div class="bento-card ${charging ? "live-charge" : ""}">
-              <button
-                class="kia-btn bento-top-btn"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  navigateSubview("charging");
-                }}
-              >
-                <div class="bento-hdr">
-                  <div
-                    class="bento-icon-box"
-                    style="background:${charging ? "var(--kia-accent-emerald)" : "var(--kia-inset)"}"
-                  >
-                    <ha-icon
-                      icon="mdi:ev-station"
-                      style="--mdc-icon-size:19px;color:${charging ? "#ffffff" : "var(--kia-text-secondary)"}"
-                    ></ha-icon>
-                  </div>
-                  <span class="kia-badge ${charging ? "emerald" : plugged ? "sky" : ""}">
-                    ${charging ? `${liveKw.toFixed(1)} kW` : plugged ? "PLUGGED" : "IDLE"}
-                  </span>
-                </div>
-                <div>
-                  <div class="bento-title">Charging</div>
-                  <div class="bento-sub">${isDc ? "DC Fast Cap" : "AC Home Cap"} · Tap for TOU</div>
-                </div>
-              </button>
-
-              <div class="kia-stepper">
-                <button
-                  class="kia-btn kia-step-btn"
-                  aria-label="Decrease charge limit"
-                  @click=${() => stepLimit(-10)}
-                >
-                  <ha-icon icon="mdi:minus" style="--mdc-icon-size:16px"></ha-icon>
-                </button>
-                <button
-                  class="kia-btn kia-step-val"
-                  @click=${() => {
-                    fireHaptic(host, "light");
-                    navigateSubview("charging");
-                  }}
-                >
-                  ${activeLim}%
-                </button>
-                <button
-                  class="kia-btn kia-step-btn"
-                  aria-label="Increase charge limit"
-                  @click=${() => stepLimit(10)}
-                >
-                  <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px"></ha-icon>
-                </button>
-              </div>
-            </div>
-
-            <!-- 3. Session & Ledger Bento -->
+            <!-- 3. Last Charge / Session Bento (Bottom-Left) -->
             <button
-              class="kia-btn bento-card"
-              style="text-align:left;align-items:stretch;"
+              class="kia-btn bento-card bottom-row ${charging ? "live-emerald" : ""}"
+              style="align-items:stretch;"
               @click=${() => {
                 fireHaptic(host, "light");
                 navigateSubview("analytics");
@@ -1039,118 +1598,128 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             >
               <div class="bento-top-btn">
                 <div class="bento-hdr">
-                  <div class="bento-icon-box">
-                    <ha-icon icon="mdi:chart-areaspline" style="--mdc-icon-size:19px;color:var(--kia-accent-sky)"></ha-icon>
+                  <div
+                    class="bento-icon-box"
+                    style="background:${charging ? "var(--kia-accent-emerald)" : "color-mix(in srgb,var(--kia-accent-sky) 14%,transparent)"};border:1px solid ${charging ? "color-mix(in srgb,var(--kia-accent-emerald) 60%,transparent)" : "color-mix(in srgb,var(--kia-accent-sky) 30%,transparent)"};"
+                  >
+                    <ha-icon
+                      icon="mdi:chart-timeline-variant"
+                      style="--mdc-icon-size:19px;color:${charging ? "#ffffff" : "var(--kia-accent-sky)"}"
+                    ></ha-icon>
                   </div>
-                  <span class="kia-badge sky">${sessSrc.toUpperCase()}</span>
+                  <span class="kia-badge ${charging ? "emerald" : ""}">${charging ? "LIVE" : "DONE"}</span>
                 </div>
                 <div>
-                  <div class="bento-title">${sessKwh.toFixed(1)} kWh</div>
+                  <div class="bento-title">${charging ? "Live Session" : "Last Charge"}</div>
                   <div class="bento-sub">
-                    ${h.currency}${sessCost.toFixed(2)} · +${Math.round(sessRng)} ${h.distUnit}
+                    <span style="color:var(--kia-accent-emerald);font-weight:700;">${sessKwh.toFixed(1)} kWh</span>
+                    ·
+                    <span style="color:var(--kia-accent-purple);font-weight:700;">+${Math.round(sessRng)} ${h.distUnit}</span>
                   </div>
                 </div>
               </div>
-              <div class="bento-stat-row">
-                <span style="font-size:10px;font-weight:700;color:var(--kia-text-muted)">Month</span>
-                <span style="font-size:11px;font-weight:900;color:var(--kia-text-primary)">
-                  ${monthKwh.toFixed(0)} kWh · ${h.currency}${monthCost.toFixed(2)}
-                </span>
+
+              <div class="bento-split-pill">
+                <div style="display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:0;">
+                  <span style="font-size:11.5px;font-weight:800;color:var(--kia-accent-sky);">
+                    ${Number.isFinite(eff) && eff > 0 ? eff.toFixed(1) : "—"}
+                  </span>
+                  ${Number.isFinite(eff) && eff > 0
+                    ? html`<span style="font-size:8.5px;font-weight:700;color:var(--kia-text-secondary);">${h.distUnit}/kWh</span>`
+                    : nothing}
+                </div>
+                <div style="width:1px;height:16px;background:var(--kia-border);"></div>
+                <div style="text-align:center;font-size:11.5px;font-weight:800;color:var(--kia-accent-amber);">
+                  ${h.currency}${sessCost.toFixed(2)}
+                </div>
               </div>
             </button>
 
-            <!-- 4. Departure Planner Bento -->
+            <!-- 4. Departure Bento (Bottom-Right — Tap -> Departure, Hold -> Toggle ON/OFF) -->
             <button
-              class="kia-btn bento-card"
-              style="text-align:left;align-items:stretch;"
-              @click=${() => {
-                fireHaptic(host, "light");
-                navigateSubview("departure");
-              }}
+              class="kia-btn bento-card bottom-row ${depOn ? "live-emerald" : ""}"
+              style="align-items:stretch;"
+              @pointerdown=${departurePress.onPointerDown}
+              @pointermove=${departurePress.onPointerMove}
+              @pointerup=${departurePress.onPointerUp}
+              @pointercancel=${departurePress.onPointerCancel}
+              @contextmenu=${departurePress.onContextMenu}
             >
               <div class="bento-top-btn">
                 <div class="bento-hdr">
                   <div
                     class="bento-icon-box"
-                    style="background:${depOn ? "color-mix(in srgb, var(--kia-accent-sky) 16%, transparent)" : "var(--kia-inset)"}"
+                    style="background:${depOn ? "var(--kia-accent-emerald)" : "color-mix(in srgb,var(--kia-accent-purple) 14%,transparent)"};border:1px solid ${depOn ? "color-mix(in srgb,var(--kia-accent-emerald) 60%,transparent)" : "color-mix(in srgb,var(--kia-accent-purple) 30%,transparent)"};"
                   >
                     <ha-icon
-                      icon="mdi:clock-outline"
-                      style="--mdc-icon-size:19px;color:${depOn ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                      icon="mdi:clock-check-outline"
+                      style="--mdc-icon-size:19px;color:${depOn ? "#ffffff" : "var(--kia-accent-purple)"}"
                     ></ha-icon>
                   </div>
-                  <span class="kia-badge ${depOn ? "emerald" : ""}">${depOn ? "ARMED" : "OFF"}</span>
+                  <span class="kia-badge ${depOn ? "emerald" : ""}">${depOn ? "ON" : "OFF"}</span>
                 </div>
                 <div>
                   <div class="bento-title">Departure</div>
-                  <div class="bento-sub">
+                  <div class="bento-sub" style="color:${depOn ? "var(--kia-accent-emerald)" : ""}">
                     ${depOn ? `${depWeekdays ? "Weekdays" : "Daily"} · ${depTemp}${h.tempUnit}` : "Tap to schedule"}
                   </div>
                 </div>
               </div>
-              <div class="bento-stat-row">
-                <span style="font-size:10px;font-weight:700;color:var(--kia-text-muted)">Ready By</span>
-                <span style="font-size:12px;font-weight:900;color:var(--kia-text-primary)">${depReady}</span>
+
+              <div class="bento-dep-pill">
+                ${depOn
+                  ? html`
+                      <span style="display:inline-flex;align-items:center;gap:6px;color:var(--kia-accent-emerald);font-size:11.5px;font-weight:800;">
+                        <span style="width:6px;height:6px;border-radius:999px;background:var(--kia-accent-emerald);"></span>
+                        ${depReady12}
+                      </span>
+                    `
+                  : html`<span style="color:var(--kia-text-secondary);font-size:11.5px;font-weight:700;">Not Set</span>`}
+                ${renderChevron(13)}
               </div>
             </button>
           </div>
 
-          <!-- Vitals & Quick Subview Navigation Strip -->
-          <div class="vitals-grid">
-            <button
-              class="kia-btn vital-pill"
-              @click=${() => {
-                fireHaptic(host, "light");
-                navigateSubview("diagnostics");
-              }}
-            >
-              <span class="vital-cap">12V Aux</span>
-              <span
-                class="vital-val"
-                style="color:${Number.isFinite(aux12v) && aux12v < 65 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}"
-              >
-                ${Number.isFinite(aux12v) ? `${Math.round(aux12v)}%` : "—"}
+          <!-- Tablet / Desktop 5-Tile Vehicle Vitals & Perimeter Card (1:1 v3.1 vitals.yaml) -->
+          <section class="vitals-card">
+            <div class="kia-card-hdr" style="margin-bottom:9px;">
+              <span class="kia-eyebrow">VEHICLE VITALS &amp; PERIMETER</span>
+              <span class="kia-badge ${vitalsWarn ? "amber" : "emerald"}">
+                ${pins.length > 0 ? `${pins.length} PERIMETER` : vitalsWarn ? "CHECK" : "ALL CLEAR"}
               </span>
-            </button>
-
-            <button
-              class="kia-btn vital-pill"
-              @click=${() => {
-                fireHaptic(host, "light");
-                navigateSubview("diagnostics");
-              }}
-            >
-              <span class="vital-cap">Odometer</span>
-              <span class="vital-val">${Number.isFinite(odo) ? Math.round(odo).toLocaleString() : "—"}</span>
-            </button>
-
-            <button
-              class="kia-btn vital-pill"
-              @click=${() => {
-                fireHaptic(host, "light");
-                navigateSubview("analytics");
-              }}
-            >
-              <span class="vital-cap">Efficiency</span>
-              <span class="vital-val">
-                ${Number.isFinite(eff) && eff > 0 ? `${eff.toFixed(1)}` : "—"}
-              </span>
-            </button>
-
-            <button
-              class="kia-btn vital-pill"
-              @click=${() => {
-                fireHaptic(host, "light");
-                navigateSubview("config");
-              }}
-            >
-              <ha-icon icon="mdi:tune-variant" style="--mdc-icon-size:16px;color:var(--kia-accent-sky)"></ha-icon>
-              <span class="vital-cap">Studio</span>
-            </button>
-          </div>
+            </div>
+            <div class="vitals-5">
+              <div class="v5-tile">
+                <div class="v5-cap">ODOMETER</div>
+                <div class="v5-val">${Number.isFinite(odo) ? `${Math.round(odo).toLocaleString()} ${h.distUnit}` : "—"}</div>
+              </div>
+              <div class="v5-tile">
+                <div class="v5-cap">12V AUX</div>
+                <div class="v5-val" style="color:${Number.isFinite(aux12v) && aux12v < 65 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}">
+                  ${Number.isFinite(aux12v) ? `${Math.round(aux12v)}%` : "—"}
+                </div>
+              </div>
+              <div class="v5-tile">
+                <div class="v5-cap">PORT</div>
+                <div class="v5-val" style="color:${plugged ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                  ${plugged ? "Plugged" : "Idle"}
+                </div>
+              </div>
+              <div class="v5-tile">
+                <div class="v5-cap">SERVICE</div>
+                <div class="v5-val">${svc}</div>
+              </div>
+              <div class="v5-tile">
+                <div class="v5-cap">DTC</div>
+                <div class="v5-val" style="color:${Number.isFinite(dtc) && dtc > 0 ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)"}">
+                  ${Number.isFinite(dtc) ? String(dtc) : "—"}
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
 
-        <!-- 3rd Column (Wide Desktop >=1060px or layout="wide"): Range Projections, Perimeter & Studio Rail -->
+        <!-- Column 3 (Wide Desktop >=1200px or layout="wide"): Range Projections, Perimeter & Studio Rail -->
         <aside class="wide-rail">
           <section class="kia-card">
             <div class="kia-card-hdr">
@@ -1161,7 +1730,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               <div class="kia-tile">
                 <div class="kia-tile-cap">AT ${activeLim}% CAP</div>
                 <div class="kia-tile-val" style="color:var(--kia-accent-emerald)">
-                  ${socOk && Number.isFinite(rng) && soc > 0
+                  ${socOk && rngOk && soc > 0
                     ? Math.round(Math.max(rng, rng * (100 / soc)) * (activeLim / 100))
                     : "—"}
                   <span style="font-size:10px;color:var(--kia-text-muted)">${h.distUnit}</span>
@@ -1170,7 +1739,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               <div class="kia-tile">
                 <div class="kia-tile-cap">FULL 100%</div>
                 <div class="kia-tile-val">
-                  ${socOk && Number.isFinite(rng) && soc > 0
+                  ${socOk && rngOk && soc > 0
                     ? Math.round(Math.max(rng, rng * (100 / soc)))
                     : "—"}
                   <span style="font-size:10px;color:var(--kia-text-muted)">${h.distUnit}</span>
@@ -1182,13 +1751,13 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
           <section class="kia-card">
             <div class="kia-card-hdr">
               <span class="kia-eyebrow">SECURITY &amp; PERIMETER</span>
-              <span class="kia-badge ${closures.length > 0 ? "danger" : "emerald"}">
-                ${closures.length > 0 ? `${closures.length} OPEN` : "ALL SECURED"}
+              <span class="kia-badge ${pins.length > 0 ? "danger" : "emerald"}">
+                ${pins.length > 0 ? `${pins.length} OPEN` : "ALL SECURED"}
               </span>
             </div>
             <div style="font-size:11px;font-weight:700;color:var(--kia-text-secondary);">
-              ${closures.length > 0
-                ? `Open closures: ${closures.map((c) => c.lbl).join(", ")}`
+              ${pins.length > 0
+                ? `Open closures: ${pins.map((pt) => pt.label).join(", ")}`
                 : "Doors, hood, trunk, and roof closed."}
             </div>
           </section>

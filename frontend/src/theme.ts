@@ -117,6 +117,8 @@ export const atelierTokens = css`
       }
 
       --kia-surface-card: linear-gradient(160deg, var(--kia-card-top) 0%, var(--kia-card-bot) 100%);
+      --kia-surface-glass: light-dark(#ffffff, rgba(15, 24, 38, 0.82));
+      --kia-surface-pill-track: light-dark(#f3f4f6, rgba(7, 12, 20, 0.62));
       --kia-surface-hero: radial-gradient(
         ellipse at 50% 0%,
         light-dark(#d8dde6, #1e4066) 0%,
@@ -172,8 +174,9 @@ export const atelierTokens = css`
       flex-direction: column;
       gap: 10px;
       width: 100%;
-      max-width: 1180px;
+      max-width: 1360px;
       margin: 0 auto;
+      padding: 8px 10px 14px;
       color: var(--kia-text-primary);
     }
 
@@ -184,6 +187,7 @@ export const atelierTokens = css`
       width: 100%;
       max-width: 560px;
       margin: 0 auto;
+      padding: 8px 10px 14px;
       color: var(--kia-text-primary);
     }
 

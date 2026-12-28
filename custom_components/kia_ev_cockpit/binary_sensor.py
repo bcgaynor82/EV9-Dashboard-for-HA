@@ -47,6 +47,8 @@ class KiaHybridComfortAvailableSensor(KiaCockpitEntity, BinarySensorEntity):
             "hero_image": str(self._manager.data.get("hero_image", "/local/ev9/hero.png")),
             "evse_enabled": bool(self._manager._cfg.get("evse_enabled", False)),
             "evse_name": str(self._manager._cfg.get("evse_name", "Home Charger")),
+            "preset_winter": dict(self._manager.data.get("preset_winter", {})),
+            "preset_summer": dict(self._manager.data.get("preset_summer", {})),
         }
 
 

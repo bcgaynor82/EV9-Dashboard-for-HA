@@ -184,6 +184,50 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
     () => void h.callCockpit("save_comfort_preset", { preset: "summer" }),
   );
 
+  // Match current seats/temp/wheel/defrosts against saved Winter / Summer presets (1:1 v3.1)
+  const hybEid = h.cockpitEntity(
+    "binary_sensor",
+    "hybrid_comfort_available",
+    `binary_sensor.${p}_hybrid_comfort_available`,
+  );
+  const hybAttrs = (hybEid ? h.raw(hybEid)?.attributes : undefined) || {};
+  const matchesPreset = (
+    raw: unknown,
+    fallback: { t: number; d: string; p: string; lr: string; rr: string; w: string; fd: number; rd: number },
+  ): boolean => {
+    const cfg = { ...fallback, ...(raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}) };
+    return (
+      targetT === Number(cfg.t) &&
+      h.str(seatEntities[0].sel, "Off") === String(cfg.d) &&
+      h.str(seatEntities[1].sel, "Off") === String(cfg.p) &&
+      h.str(seatEntities[2].sel, "Off") === String(cfg.lr) &&
+      h.str(seatEntities[3].sel, "Off") === String(cfg.rr) &&
+      wheelVal === String(cfg.w) &&
+      (fdOn ? 1 : 0) === Number(cfg.fd) &&
+      (rdOn ? 1 : 0) === Number(cfg.rd)
+    );
+  };
+  const winterMatch = matchesPreset(hybAttrs.preset_winter, {
+    t: h.isFahrenheit ? 74 : 23,
+    d: "High Heat",
+    p: "Off",
+    lr: "Off",
+    rr: "Off",
+    w: "High",
+    fd: 1,
+    rd: 1,
+  });
+  const summerMatch = matchesPreset(hybAttrs.preset_summer, {
+    t: h.isFahrenheit ? 68 : 20,
+    d: "High Cool",
+    p: "High Cool",
+    lr: "Off",
+    rr: "Off",
+    w: "Off",
+    fd: 0,
+    rd: 0,
+  });
+
   const subTemp = hvacOn
     ? Number.isFinite(curCabin)
       ? `HVAC Active · Cabin ${Math.round(curCabin)}${h.tempUnit}`
@@ -255,7 +299,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
               <!-- 4 Equal Preset Pills (Winter / Summer / Save / Clear) -->
               <div class="kia-grid-4">
                 <button
-                  class="kia-btn kia-pill-btn ${saveMode ? "active-orange" : ""}"
+                  class="kia-btn kia-pill-btn ${saveMode || winterMatch ? "active-orange" : ""}"
                   style="height:34px;font-size:10px;"
                   @pointerdown=${winterPress.onPointerDown}
                   @pointermove=${winterPress.onPointerMove}
@@ -271,7 +315,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                 </button>
 
                 <button
-                  class="kia-btn kia-pill-btn ${saveMode ? "active-sky" : ""}"
+                  class="kia-btn kia-pill-btn ${saveMode || summerMatch ? "active-sky" : ""}"
                   style="height:34px;font-size:10px;"
                   @pointerdown=${summerPress.onPointerDown}
                   @pointermove=${summerPress.onPointerMove}
