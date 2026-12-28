@@ -74,17 +74,30 @@ cards:
         const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
         const loc = states['device_tracker.ev9_location'];
         const raw = (loc?.state || '').trim();
+        const low = raw.toLowerCase();
         const attr = loc?.attributes || {};
-        const off = !loc || ['unavailable','unknown',''].includes(raw.toLowerCase());
-        const zone = off ? 'Location Offline' : (raw.toLowerCase() === 'home' ? 'Parked at Home' : raw.toLowerCase() === 'not_home' ? 'Away' : raw.replace(/\b\w/g, c => c.toUpperCase()));
-        const addr = attr.address ? String(attr.address) : (attr.city && attr.state ? `${attr.city}, ${attr.state}` : (isFinite(Number(attr.latitude)) ? `${Number(attr.latitude).toFixed(4)}, ${Number(attr.longitude).toFixed(4)}` : 'GPS telemetry active'));
+        const geo = states['sensor.ev9_geocoded_location'];
+        const ga = geo?.attributes?.address || {};
+        const city = (ga.city || ga.town || ga.village || ga.hamlet || ga.municipality || ga.suburb || attr.city || '').trim();
+        const iso = String(ga['ISO3166-2-lvl4'] || '').split('-')[1] || '';
+        const st = (iso || ga.state || attr.state || '').trim();
+        const citySt = city && st ? `${city}, ${st}` : (city || st);
+        const venue = (ga.amenity || ga.shop || ga.building || ga.leisure || '').trim();
+        const road = (ga.road || '').trim();
+        const off = !loc || ['unavailable','unknown',''].includes(low);
+        const zone = off ? 'Location Offline' : (low === 'home' ? 'Parked at Home' : low === 'not_home' ? (venue || citySt || 'Away') : raw.replace(/\b\w/g, c => c.toUpperCase()));
+        const subParts = [];
+        if (road) subParts.push(road);
+        if (citySt && zone !== citySt) subParts.push(citySt);
+        const addr = subParts.length ? subParts.join(' · ') : (geo && !['unavailable','unknown',''].includes(String(geo.state).toLowerCase()) ? String(geo.state).split(',').slice(0, 3).join(', ').trim() : 'GPS telemetry active');
         const lk = states['lock.ev9_door_lock']?.state === 'locked';
         const em = C('#15803d', '#22c55e'), am = C('#b45309', '#fbbf24');
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;"><div style="min-width:0;"><div style="font-size:13.5px;font-weight:800;color:${C('#111827', '#fff')};">${zone}</div><div style="font-size:11px;font-weight:600;color:${C('#4b5563', '#94a3b8')};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${addr}</div></div><span style="font-size:9.5px;font-weight:800;color:${lk ? em : am};background:${lk ? (C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')) : (C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)'))};border:1px solid ${lk ? (C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.38)')) : (C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)'))};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${lk ? 'SECURED' : 'UNLOCKED'}</span></div>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;"><div style="min-width:0;text-align:left;"><div style="font-size:13.5px;font-weight:800;color:${C('#111827', '#fff')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${zone}</div><div style="font-size:11px;font-weight:600;color:${C('#4b5563', '#94a3b8')};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${addr}</div></div><span style="font-size:9.5px;font-weight:800;color:${lk ? em : am};background:${lk ? (C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')) : (C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)'))};border:1px solid ${lk ? (C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.38)')) : (C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)'))};padding:4px 10px;border-radius:999px;line-height:1;flex-shrink:0;">${lk ? 'SECURED' : 'UNLOCKED'}</span></div>`;
       ]]]
   triggers_update:
   - input_select.ev9_theme_mode
   - device_tracker.ev9_location
+  - sensor.ev9_geocoded_location
   - lock.ev9_door_lock
 - type: grid
   columns: 2

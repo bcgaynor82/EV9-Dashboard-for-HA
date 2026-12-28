@@ -106,6 +106,7 @@ custom_fields:
       triggers_update:
       - input_select.ev9_theme_mode
       - device_tracker.ev9_location
+      - sensor.ev9_geocoded_location
       - input_text.ev9_vehicle_name
       - input_select.ev9_closure_style
       - binary_sensor.ev9_front_left_door
@@ -159,17 +160,18 @@ custom_fields:
               else if (['work','office'].includes(low)) { colD = '#c084fc'; col = C('#6d28d9', '#c084fc'); bg = C('rgba(109,40,217,0.10)', 'rgba(192,132,252,0.14)'); bdr = C('rgba(109,40,217,0.32)', 'rgba(192,132,252,0.38)'); }
               else { colD = '#fbbf24'; col = C('#b45309', '#fbbf24'); bg = C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.14)'); bdr = C('rgba(217,119,6,0.34)', 'rgba(251,191,36,0.38)'); }
             } else if (!off) {
-              const city = (attr.city || attr.locality || attr.town || attr.suburb || '').trim();
-              const st = (attr.state || attr.region || attr.state_code || '').trim();
+              const ga = states['sensor.ev9_geocoded_location']?.attributes?.address || {};
+              const city = (ga.city || ga.town || ga.village || ga.hamlet || ga.municipality || ga.suburb || attr.city || attr.locality || '').trim();
+              const iso = String(ga['ISO3166-2-lvl4'] || '').split('-')[1] || '';
+              const st = (iso || ga.state || attr.state || attr.region || '').trim();
               if (city && st) lbl = `${city}, ${st}`;
               else if (city) lbl = city;
-              else if (attr.address) lbl = String(attr.address).split(',')[0].trim();
             }
             const on = e => states[e]?.state === 'on';
             const univ = states['input_select.ev9_closure_style']?.state === 'Universal Pill';
             const openList = [['binary_sensor.ev9_sunroof','SUNROOF'],['binary_sensor.ev9_front_left_door','FL DOOR'],['binary_sensor.ev9_front_right_door','FR DOOR'],['binary_sensor.ev9_back_left_door','RL DOOR'],['binary_sensor.ev9_back_right_door','RR DOOR'],['binary_sensor.ev9_hood','FRUNK'],['binary_sensor.ev9_trunk','TRUNK']].filter(([e]) => on(e)).map(([,l]) => l);
             const openBadge = (univ && openList.length) ? `<div style="display:inline-flex;align-items:center;gap:4px;background:${C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.18)')};border:1px solid ${C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.52)')};color:${C('#b91c1c', '#fda4af')};font-size:9.5px;font-weight:900;padding:3.5px 8px;border-radius:999px;line-height:1;white-space:nowrap;"><span style="width:5px;height:5px;border-radius:999px;background:${C('#dc2626', '#f43f5e')};"></span>${openList.length === 1 ? openList[0] + ' OPEN' : openList.length + ' OPEN'}</div>` : '';
-            return `<div style="display:inline-flex;align-items:center;gap:7px;max-width:100%;"><span style="font-size:16px;font-weight:900;letter-spacing:0.06em;color:${C('#111827', '#fff')};line-height:1;white-space:nowrap;">${vName}</span><div style="display:inline-flex;align-items:center;gap:5px;background:${bg};border:1px solid ${bdr};color:${col};font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:999px;background:${col};flex-shrink:0;box-shadow:0 0 6px ${C('transparent', colD + 'aa')};"></span><span style="overflow:hidden;text-overflow:ellipsis;">${lbl}</span></div>${openBadge}</div>`;
+            return `<div style="display:inline-flex;align-items:center;gap:7px;max-width:100%;"><span style="font-size:16px;font-weight:900;letter-spacing:0.06em;color:${C('#111827', '#fff')};line-height:1;white-space:nowrap;">${vName}</span><div style="display:inline-flex;align-items:center;gap:5px;background:${bg};border:1px solid ${bdr};color:${col};font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;max-width:145px;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:999px;background:${col};flex-shrink:0;box-shadow:0 0 6px ${C('transparent', colD + 'aa')};"></span><span style="overflow:hidden;text-overflow:ellipsis;">${lbl}</span></div>${openBadge}</div>`;
           ]]]
   hdr_r:
     do_not_eval: true
@@ -311,6 +313,8 @@ custom_fields:
       - switch.ev9_climate
       - binary_sensor.ev9_hvac
       - climate.ev9_climate_control
+      - input_number.ev9_target_temp
+      - sensor.ev9_last_updated_at
       - binary_sensor.ev9_front_left_door
       - binary_sensor.ev9_front_right_door
       - binary_sensor.ev9_back_left_door
@@ -356,9 +360,15 @@ custom_fields:
             const S = e => states[e]?.state, num = e => Number(S(e)), on = e => S(e) === 'on';
             const ok = v => v && !['unknown','unavailable',''].includes(String(v).toLowerCase());
             const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
-            const climOn = on('switch.ev9_climate') || on('binary_sensor.ev9_hvac'), cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = cA.current_temperature != null && cA.current_temperature !== '' ? Number(cA.current_temperature) : NaN;
-            const isF = (hass.config.unit_system.temperature || '°F') === '°F';
-            const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
+            const uvoTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0);
+            const hybTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0;
+            const climOn = on('switch.ev9_climate') || (on('binary_sensor.ev9_hvac') && !(states['switch.ev9_climate']?.state === 'off' && uvoTs > hybTs + 120000));
+            const cA = states['climate.ev9_climate_control']?.attributes || {}, isF = (hass.config.unit_system.temperature || '°F') === '°F';
+            const hT = num('input_number.ev9_target_temp'), cT = (isFinite(hT) && (isF ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : Number(cA.temperature);
+            const cC = cA.current_temperature != null && cA.current_temperature !== '' ? Number(cA.current_temperature) : NaN;
+            const wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature)));
+            const amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN;
+            const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(amb) && isFinite(cT) ? (cT >= amb + (isF ? 2 : 1) ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling')));
             const isDc = chg && (on('input_boolean.ev9_session_was_dc') || (isFinite(kw) && kw > 25));
             const chgCol = isDc ? C('#2563eb', '#38bdf8') : C('#16a34a', '#22c55e');
             const tCol = thermal === 'warming' ? C('#ea580c', '#ff7b29') : C('#2563eb', '#38bdf8');
@@ -438,6 +448,8 @@ custom_fields:
       - switch.ev9_climate
       - binary_sensor.ev9_hvac
       - climate.ev9_climate_control
+      - input_number.ev9_target_temp
+      - sensor.ev9_last_updated_at
       show_name: false
       show_icon: false
       tap_action:
@@ -476,10 +488,17 @@ custom_fields:
             const okS = isFinite(socR) && socR >= 0, okR = isFinite(rngR) && rngR >= 0;
             const soc = okS ? Math.min(100, Math.max(0, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
             const chg = on('binary_sensor.ev9_ev_battery_charge'), plug = on('binary_sensor.ev9_ev_battery_plug'), kw = num('sensor.ev9_ev_charging_power');
-            const locked = S('lock.ev9_door_lock') === 'locked', climOn = on('switch.ev9_climate') || on('binary_sensor.ev9_hvac');
-            const cA = states['climate.ev9_climate_control']?.attributes || {}, cT = Number(cA.temperature), cC = cA.current_temperature != null && cA.current_temperature !== '' ? Number(cA.current_temperature) : NaN;
+            const locked = S('lock.ev9_door_lock') === 'locked';
+            const uvoTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0);
+            const hybTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0;
+            const climOn = on('switch.ev9_climate') || (on('binary_sensor.ev9_hvac') && !(states['switch.ev9_climate']?.state === 'off' && uvoTs > hybTs + 120000));
             const unit = hass.config.unit_system.temperature || '°F', isF = unit === '°F';
-            const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling'));
+            const cA = states['climate.ev9_climate_control']?.attributes || {}, hT = num('input_number.ev9_target_temp');
+            const cT = (isFinite(hT) && (isF ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : Number(cA.temperature);
+            const cC = cA.current_temperature != null && cA.current_temperature !== '' ? Number(cA.current_temperature) : NaN;
+            const wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature)));
+            const amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN;
+            const thermal = !climOn ? 'none' : (isFinite(cC) && isFinite(cT) ? (cT >= cC + 0.5 ? 'warming' : 'cooling') : (isFinite(amb) && isFinite(cT) ? (cT >= amb + (isF ? 2 : 1) ? 'warming' : 'cooling') : (isFinite(cT) && cT >= (isF ? 72 : 22) ? 'warming' : 'cooling')));
             const isDc = chg && (on('input_boolean.ev9_session_was_dc') || (isFinite(kw) && kw > 25));
             const em = C('#16a34a', '#22c55e'), emT = C('#15803d', '#86efac');
             const sk = C('#2563eb', '#38bdf8'), skT = C('#1d4ed8', '#7dd3fc');

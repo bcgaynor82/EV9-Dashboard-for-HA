@@ -1735,18 +1735,20 @@ automation:
     mode: single
     triggers:
       - trigger: state
-        entity_id: climate.ev9_climate_control
+        entity_id:
+          - climate.ev9_climate_control
+          - climate.ev9_climate
         attribute: temperature
     conditions:
       - condition: template
         value_template: "{{ is_state('switch.ev9_climate', 'on') or is_state('binary_sensor.ev9_hvac', 'on') }}"
       - condition: template
         value_template: >
-          {% set is_c = state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' %}
-          {% set t = state_attr('climate.ev9_climate_control', 'temperature') | float(0) | round(0) | int %}
+          {% set is_c = state_attr(trigger.entity_id, 'temperature_unit') == '°C' %}
+          {% set t = state_attr(trigger.entity_id, 'temperature') | float(0) | round(0) | int %}
           {% set cur = states('input_number.ev9_target_temp') | float(0) | round(0) | int %}
           {{ t != cur and ((is_c and 17 <= t <= 27) or (not is_c and 62 <= t <= 82)) }}
     actions:
       - action: input_number.set_value
         target: {entity_id: input_number.ev9_target_temp}
-        data: {value: "{{ state_attr('climate.ev9_climate_control', 'temperature') | float(72) | round(0) | int }}"}
+        data: {value: "{{ state_attr(trigger.entity_id, 'temperature') | float(72) | round(0) | int }}"}
