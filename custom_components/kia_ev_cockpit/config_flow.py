@@ -21,6 +21,7 @@ from .const import (
     CONF_EVSE_PRESET,
     CONF_HERO_IMAGE,
     CONF_KIA_PREFIX,
+    CONF_NOTIFY_SERVICE,
     CONF_THEME_MODE,
     CONF_VEHICLE_NAME,
     DEFAULT_BATTERY_KWH,
@@ -118,6 +119,7 @@ class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
                     CONF_ELECTRICITY_RATE, default=cur.get(CONF_ELECTRICITY_RATE, DEFAULT_ELECTRICITY_RATE)
                 ): vol.Coerce(float),
                 vol.Required(CONF_DC_RATE, default=cur.get(CONF_DC_RATE, DEFAULT_DC_RATE)): vol.Coerce(float),
+                vol.Optional(CONF_NOTIFY_SERVICE, default=cur.get(CONF_NOTIFY_SERVICE, "")): str,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

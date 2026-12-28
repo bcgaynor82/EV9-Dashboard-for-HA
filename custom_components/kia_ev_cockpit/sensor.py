@@ -1,24 +1,18 @@
-"""Native derived telemetry sensors for Kia EV Cockpit (replaces YAML package templates)."""
+"""Native derived telemetry & ledger sensors for Kia EV Cockpit."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfEnergy
+from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import (
-    CONF_BATTERY_KWH,
-    CONF_ELECTRICITY_RATE,
-    CONF_KIA_PREFIX,
-    CONF_VEHICLE_NAME,
-    DEFAULT_BATTERY_KWH,
-    DEFAULT_ELECTRICITY_RATE,
-    DEFAULT_KIA_PREFIX,
-    DEFAULT_VEHICLE_NAME,
-    DOMAIN,
-)
+from .const import DOMAIN
+from .coordinator import KiaCockpitManager
+from .entity import KiaCockpitEntity
 
 
 async def async_setup_entry(
@@ -26,70 +20,210 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Kia EV Cockpit derived sensors."""
-    cfg = {**entry.data, **entry.options}
+    """Set up Kia EV Cockpit native sensor entities."""
+    manager: KiaCockpitManager = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
-            KiaEnergyToLimitSensor(entry, cfg),
-            KiaCostToLimitSensor(entry, cfg),
+            KiaSessionEnergySensor(manager),
+            KiaSessionCostSensor(manager),
+            KiaSessionRangeSensor(manager),
+            KiaEfficiencySensor(manager),
+            KiaEnergyToLimitSensor(manager),
+            KiaCostToLimitSensor(manager),
+            KiaMonthlyEnergySensor(manager),
+            KiaMonthlyCostSensor(manager),
+            KiaPendingActionSensor(manager),
+            KiaEvsePowerSensor(manager),
+            KiaEvseStatusSensor(manager),
         ]
     )
 
 
-class _BaseKiaCockpitSensor(SensorEntity):
-    """Base class for Kia EV Cockpit derived sensors."""
-
-    _attr_has_entity_name = True
-
-    def __init__(self, entry: ConfigEntry, cfg: dict) -> None:
-        self._entry = entry
-        self._prefix = str(cfg.get(CONF_KIA_PREFIX, DEFAULT_KIA_PREFIX))
-        self._vname = str(cfg.get(CONF_VEHICLE_NAME, DEFAULT_VEHICLE_NAME))
-        self._battery_kwh = float(cfg.get(CONF_BATTERY_KWH, DEFAULT_BATTERY_KWH))
-        self._rate = float(cfg.get(CONF_ELECTRICITY_RATE, DEFAULT_ELECTRICITY_RATE))
-
-    def _float_state(self, entity_id: str, default: float = 0.0) -> float:
-        st = self.hass.states.get(entity_id) if self.hass else None
-        if st is None:
-            return default
-        try:
-            return float(st.state)
-        except (TypeError, ValueError):
-            return default
-
-
-class KiaEnergyToLimitSensor(_BaseKiaCockpitSensor):
-    """Estimated kWh needed to reach active AC charging cap."""
+class KiaSessionEnergySensor(KiaCockpitEntity, SensorEntity):
+    """Live or last completed charging session energy (kWh)."""
 
     _attr_device_class = SensorDeviceClass.ENERGY
     _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, entry: ConfigEntry, cfg: dict) -> None:
-        super().__init__(entry, cfg)
-        self._attr_unique_id = f"{DOMAIN}_{self._prefix}_energy_to_limit"
-        self._attr_name = f"{self._vname} Energy to Limit"
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "session_kwh", "Session Energy", "mdi:lightning-bolt")
 
     @property
     def native_value(self) -> float:
-        soc = self._float_state(f"sensor.{self._prefix}_ev_battery_level", 0.0)
-        limit = self._float_state(f"number.{self._prefix}_ac_charging_limit", 80.0)
-        return round(max((limit - soc) / 100.0 * self._battery_kwh, 0.0), 1)
+        return float(self._manager.compute_live_session()["kwh"])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        sess = self._manager.compute_live_session()
+        return {
+            "source": sess["source"],
+            "active": sess["active"],
+            "dc_fast": sess["dc"],
+        }
 
 
-class KiaCostToLimitSensor(_BaseKiaCockpitSensor):
-    """Estimated electricity cost to reach active AC charging cap."""
+class KiaSessionCostSensor(KiaCockpitEntity, SensorEntity):
+    """Live or last completed charging session cost."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, entry: ConfigEntry, cfg: dict) -> None:
-        super().__init__(entry, cfg)
-        self._attr_unique_id = f"{DOMAIN}_{self._prefix}_cost_to_limit"
-        self._attr_name = f"{self._vname} Cost to Limit"
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "session_cost", "Session Cost", "mdi:cash")
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return str(self._manager.data.get("currency", "$"))
 
     @property
     def native_value(self) -> float:
-        soc = self._float_state(f"sensor.{self._prefix}_ev_battery_level", 0.0)
-        limit = self._float_state(f"number.{self._prefix}_ac_charging_limit", 80.0)
-        kwh = max((limit - soc) / 100.0 * self._battery_kwh, 0.0)
-        return round((kwh / 0.90) * self._rate, 2)
+        return float(self._manager.compute_live_session()["cost"])
+
+
+class KiaSessionRangeSensor(KiaCockpitEntity, SensorEntity):
+    """Estimated range added in live or last completed session."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "session_range_added", "Session Range Added", "mdi:map-marker-distance")
+
+    @property
+    def native_value(self) -> float:
+        return float(self._manager.compute_live_session()["range"])
+
+
+class KiaEfficiencySensor(KiaCockpitEntity, SensorEntity):
+    """Smoothed real-world driving efficiency (mi/kWh or km/kWh)."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "efficiency", "Driving Efficiency", "mdi:speedometer")
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._manager.data.get("efficiency", 0.0)), 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "charge_efficiency": self._manager.data.get("charge_efficiency", 0.90),
+            "electricity_rate": self._manager.data.get("electricity_rate", 0.15),
+        }
+
+
+class KiaEnergyToLimitSensor(KiaCockpitEntity, SensorEntity):
+    """Estimated kWh needed to reach active AC or DC charging cap."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "energy_to_limit", "Energy to Limit", "mdi:battery-charging-high")
+
+    @property
+    def native_value(self) -> float:
+        return self._manager.compute_energy_to_limit()
+
+
+class KiaCostToLimitSensor(KiaCockpitEntity, SensorEntity):
+    """Estimated electricity cost to reach active AC or DC charging cap."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "cost_to_limit", "Cost to Limit", "mdi:currency-usd")
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return str(self._manager.data.get("currency", "$"))
+
+    @property
+    def native_value(self) -> float:
+        return self._manager.compute_cost_to_limit()
+
+
+class KiaMonthlyEnergySensor(KiaCockpitEntity, SensorEntity):
+    """Monthly charging energy ledger with Weekly & YTD attributes."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "monthly_kwh", "Monthly Energy", "mdi:calendar-month-outline")
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._manager.data.get("month_kwh", 0.0)), 1)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "week_kwh": round(float(self._manager.data.get("week_kwh", 0.0)), 1),
+            "year_kwh": round(float(self._manager.data.get("year_kwh", 0.0)), 1),
+            "month_sessions": int(self._manager.data.get("month_sessions", 0)),
+        }
+
+
+class KiaMonthlyCostSensor(KiaCockpitEntity, SensorEntity):
+    """Monthly charging cost ledger with Weekly & YTD attributes."""
+
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "monthly_cost", "Monthly Cost", "mdi:cash-multiple")
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return str(self._manager.data.get("currency", "$"))
+
+    @property
+    def native_value(self) -> float:
+        return round(float(self._manager.data.get("month_cost", 0.0)), 2)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "week_cost": round(float(self._manager.data.get("week_cost", 0.0)), 2),
+            "year_cost": round(float(self._manager.data.get("year_cost", 0.0)), 2),
+        }
+
+
+class KiaPendingActionSensor(KiaCockpitEntity, SensorEntity):
+    """Current command-in-flight status text (empty string when idle)."""
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "pending_action", "Pending Action", "mdi:cloud-sync-outline")
+
+    @property
+    def native_value(self) -> str:
+        return self._manager.pending_action
+
+
+class KiaEvsePowerSensor(KiaCockpitEntity, SensorEntity):
+    """Normalized Home EVSE power output in kW."""
+
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.KILO_WATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "evse_power", "EVSE Power", "mdi:ev-station")
+
+    @property
+    def native_value(self) -> float:
+        return self._manager.read_evse_power_kw()
+
+
+class KiaEvseStatusSensor(KiaCockpitEntity, SensorEntity):
+    """Normalized Home EVSE status across supported charger brands."""
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "evse_status", "EVSE Status", "mdi:ev-plug-type1")
+
+    @property
+    def native_value(self) -> str:
+        return self._manager.read_evse_status()
