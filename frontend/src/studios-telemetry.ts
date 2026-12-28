@@ -4,7 +4,6 @@ import {
   fireHaptic,
   formatTime12h,
   formatTimeAgo,
-  formatZoneLabel,
   shiftTimeLocal,
 } from "./types";
 
@@ -90,7 +89,8 @@ export const studioTelemetryStyles = css`
       text-transform: uppercase;
     }
 
-    .cfg-field input {
+    .cfg-field input,
+    .cfg-field select {
       font: inherit;
       font-size: 12px;
       font-weight: 700;
@@ -104,7 +104,8 @@ export const studioTelemetryStyles = css`
       outline: none;
     }
 
-    .cfg-field input:focus {
+    .cfg-field input:focus,
+    .cfg-field select:focus {
       border-color: var(--kia-accent-sky);
     }
 
@@ -350,17 +351,7 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
     .filter((b) => h.has(b.e))
     .map((b) => ({ l: b.l, open: h.isOn(b.e), ic: b.ic }));
 
-  const has4Tpms =
-    h.has(`binary_sensor.${p}_tire_pressure_front_left`) &&
-    h.has(`binary_sensor.${p}_tire_pressure_front_right`);
-  const tires = has4Tpms
-    ? [
-        { l: "FL", low: h.isOn(`binary_sensor.${p}_tire_pressure_front_left`) },
-        { l: "FR", low: h.isOn(`binary_sensor.${p}_tire_pressure_front_right`) },
-        { l: "RL", low: h.isOn(`binary_sensor.${p}_tire_pressure_rear_left`) },
-        { l: "RR", low: h.isOn(`binary_sensor.${p}_tire_pressure_rear_right`) },
-      ]
-    : [{ l: "ALL 4 TIRES", low: h.isOn(`binary_sensor.${p}_tire_pressure_all`) }];
+  const tires = h.tpmsTires;
 
   const alertCnt =
     doors.filter((d) => d.open).length +
@@ -578,14 +569,14 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
         <div style="display:grid;grid-template-columns:repeat(${tires.length},minmax(0,1fr));gap:6px;margin-top:6px;">
           ${tires.map(
             (t) => html`
-              <div class="tpms-cell ${t.low ? "alert" : ""}">
+              <div class="tpms-cell kia-num ${t.low ? "alert" : ""}">
                 <ha-icon
                   icon="mdi:tire"
                   style="--mdc-icon-size:13px;color:${t.low ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}"
                 ></ha-icon>
-                <span>${t.l}</span>
+                <span>${t.label}</span>
                 <span style="color:${t.low ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}">
-                  ${t.low ? "LOW" : "OK"}
+                  ${t.pressure !== null ? `${t.pressure} PSI` : t.low ? "LOW" : "OK"}
                 </span>
               </div>
             `,
@@ -1052,22 +1043,15 @@ export function renderDepartureStudio(host: EventTarget, h: CockpitHelper): Temp
   `;
 }
 
-/** Studio 6: Vehicle Location & Quick Find (1:1 v3.1 location.yaml + real native HA Map) */
+/** Studio 6: Vehicle Location & Quick Find (1:1 v3.1 location.yaml + real native HA Map + Geocoded City/State) */
 export function renderLocationStudio(host: EventTarget, h: CockpitHelper): TemplateResult {
   const p = h.prefix;
   const tracker = h.raw(`device_tracker.${p}_location`);
   const attrs = (tracker?.attributes || {}) as Record<string, unknown>;
-  const zoneTitle = formatZoneLabel(tracker?.state);
+  const geo = h.geocodedLocation;
   const lat = Number(attrs.latitude);
   const lon = Number(attrs.longitude);
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
-  const addr = attrs.address
-    ? String(attrs.address)
-    : attrs.city && attrs.state
-      ? `${attrs.city}, ${attrs.state}`
-      : hasCoords
-        ? `${lat.toFixed(4)}, ${lon.toFixed(4)}`
-        : "GPS telemetry active";
   const mapsUrl = hasCoords ? `https://maps.google.com/?q=${lat},${lon}` : "";
   const mapTheme = h.themeMode === "Dark" ? "dark" : h.themeMode === "Light" ? "light" : "auto";
   const mapConfig = {
@@ -1088,15 +1072,17 @@ export function renderLocationStudio(host: EventTarget, h: CockpitHelper): Templ
         fallbackText="Interactive Home Assistant map unavailable."
       ></kia-ha-card-embed>
 
-      <!-- Parked Status + Address + SECURED/UNLOCKED Badge (exact v3.1) -->
+      <!-- Parked Status + Human-Readable Geocoded Address + SECURED/UNLOCKED Badge -->
       <section class="kia-card" style="padding:13px 15px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;">
-          <div style="min-width:0;">
-            <div style="font-size:13.5px;font-weight:800;color:var(--kia-text-primary);">${zoneTitle}</div>
+          <div style="min-width:0;text-align:left;">
+            <div style="font-size:13.5px;font-weight:800;color:var(--kia-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${geo.primaryTitle}
+            </div>
             <div
               style="font-size:11px;font-weight:600;color:var(--kia-text-secondary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
             >
-              ${addr}
+              ${geo.subtitle}
             </div>
           </div>
           <span class="kia-badge ${h.locked ? "emerald" : "amber"}">${h.locked ? "SECURED" : "UNLOCKED"}</span>
@@ -1573,58 +1559,177 @@ export function renderConfigStudio(host: EventTarget, h: CockpitHelper): Templat
           </div>
         </div>
 
-        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;">
-            <span>Home Charger Power</span>
-            <span class="kia-num">${homeKw.toFixed(1)} kW</span>
+        <!-- Home Charger Power: 1-Tap Level 2 Breaker Presets + Fine Stepper (no fiddly slider) -->
+        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span style="font-size:11px;font-weight:800;">Home Charger Power</span>
+            <div style="width:130px;">
+              <div class="kia-stepper">
+                <button
+                  class="kia-btn kia-step-btn"
+                  aria-label="Decrease home charger power"
+                  @click=${() => {
+                    fireHaptic(host, "light");
+                    const nxt = Math.max(1.4, Number((homeKw - 0.2).toFixed(1)));
+                    void h.setEntityValue("number", "home_charge_rate", nxt, `input_number.${p}_home_charge_kw`);
+                  }}
+                >
+                  <ha-icon icon="mdi:minus" style="--mdc-icon-size:14px"></ha-icon>
+                </button>
+                <span class="kia-step-val kia-num" style="font-size:11.5px;">${homeKw.toFixed(1)} kW</span>
+                <button
+                  class="kia-btn kia-step-btn"
+                  aria-label="Increase home charger power"
+                  @click=${() => {
+                    fireHaptic(host, "light");
+                    const nxt = Math.min(19.2, Number((homeKw + 0.2).toFixed(1)));
+                    void h.setEntityValue("number", "home_charge_rate", nxt, `input_number.${p}_home_charge_kw`);
+                  }}
+                >
+                  <ha-icon icon="mdi:plus" style="--mdc-icon-size:14px"></ha-icon>
+                </button>
+              </div>
+            </div>
           </div>
-          <input
-            type="range"
-            min="1.4"
-            max="19.2"
-            step="0.2"
-            .value=${String(homeKw)}
-            @change=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              void h.setEntityValue("number", "home_charge_rate", v, `input_number.${p}_home_charge_kw`);
-            }}
-          />
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-top:4px;">
-            <span>Low 12V Warning Threshold</span>
-            <span class="kia-num">${low12v}%</span>
+          <div class="kia-grid-4" style="gap:5px;">
+            ${([7.2, 9.6, 11.5, 19.2] as const).map(
+              (kw) => html`
+                <button
+                  class="kia-btn kia-pill-btn kia-num ${Math.abs(homeKw - kw) < 0.09 ? "active-sky" : ""}"
+                  style="height:28px;font-size:10px;padding:0 2px;"
+                  @click=${() => {
+                    fireHaptic(host, "light");
+                    void h.setEntityValue("number", "home_charge_rate", kw, `input_number.${p}_home_charge_kw`);
+                  }}
+                >
+                  ${kw} kW
+                </button>
+              `,
+            )}
           </div>
-          <input
-            type="range"
-            min="35"
-            max="85"
-            step="5"
-            .value=${String(low12v)}
-            @change=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              void h.setEntityValue("number", "low_12v_warning_threshold", v, `input_number.${p}_low_12v`);
-            }}
-          />
+        </div>
+
+        <!-- Low 12V Warning Threshold: 1-Tap 5% Preset Pills (no fiddly slider) -->
+        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:800;">Low 12V Warning Threshold</span>
+            <span class="kia-badge amber kia-num">${low12v}%</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
+            ${([50, 55, 60, 65, 70] as const).map(
+              (pct) => html`
+                <button
+                  class="kia-btn kia-pill-btn kia-num ${low12v === pct ? "active-amber" : ""}"
+                  style="height:30px;font-size:10.5px;padding:0;"
+                  @click=${() => {
+                    fireHaptic(host, "light");
+                    void h.setEntityValue("number", "low_12v_warning_threshold", pct, `input_number.${p}_low_12v`);
+                  }}
+                >
+                  ${pct}%
+                </button>
+              `,
+            )}
+          </div>
         </div>
       </section>
 
-      <!-- 7. Smart Home Charger (EVSE) Status & Integration Options -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
+      <!-- 7. Smart Home Charger (EVSE) Auto-Detect & Live Controls -->
+      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
         <div class="kia-card-hdr" style="margin-bottom:0;">
           <span class="kia-eyebrow">VEHICLE &amp; HOME CHARGER</span>
           <span class="kia-badge ${h.evseEnabled ? "emerald" : ""}">
             ${h.evseEnabled ? "EVSE LINKED" : "VEHICLE ONLY"}
           </span>
         </div>
-        <div class="cfg-row">
-          <div style="min-width:0;">
-            <div style="font-size:11.5px;font-weight:800;">
-              ${h.evseEnabled ? `${h.evseName} (${h.evsePreset})` : `Kia Prefix: ${p}`}
-            </div>
-            <div style="font-size:10px;color:var(--kia-text-muted);margin-top:2px;">
-              Change charger brand, vehicle prefix, or notify service anytime in HA Settings → Devices &amp; Services → Kia EV Cockpit → Configure.
-            </div>
-          </div>
+
+        <div class="kia-grid-2" style="gap:7px;">
+          <button
+            class="kia-btn kia-pill-btn active-sky"
+            style="height:36px;border-radius:12px;"
+            @click=${() => {
+              fireHaptic(host, "medium");
+              void h.callCockpit("auto_detect_evse");
+            }}
+          >
+            <ha-icon icon="mdi:radar" style="--mdc-icon-size:15px"></ha-icon>
+            Auto-Detect
+          </button>
+
+          <button
+            class="kia-btn kia-pill-btn ${h.evseEnabled ? "active-emerald" : ""}"
+            style="height:36px;border-radius:12px;"
+            @click=${() => {
+              fireHaptic(host, "light");
+              void h.callCockpit("update_config", { evse_enabled: !h.evseEnabled });
+            }}
+          >
+            <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:15px"></ha-icon>
+            ${h.evseEnabled ? "EVSE Enabled" : "Enable EVSE"}
+          </button>
         </div>
+
+        ${h.evseEnabled
+          ? html`
+              <div class="cfg-input-grid">
+                <div class="cfg-field">
+                  <label for="kia-cfg-evse-brand">Charger Brand</label>
+                  <select
+                    id="kia-cfg-evse-brand"
+                    .value=${h.evsePreset}
+                    @change=${(e: Event) => {
+                      const val = (e.target as HTMLSelectElement).value;
+                      void h.callCockpit("update_config", { evse_preset: val });
+                    }}
+                  >
+                    ${(
+                      [
+                        { id: "chargepoint", lbl: "ChargePoint" },
+                        { id: "wallbox", lbl: "Wallbox" },
+                        { id: "tesla", lbl: "Tesla Wall Connector" },
+                        { id: "ocpp", lbl: "OCPP" },
+                        { id: "openevse", lbl: "OpenEVSE" },
+                        { id: "emporia", lbl: "Emporia" },
+                        { id: "easee", lbl: "Easee" },
+                        { id: "zaptec", lbl: "Zaptec" },
+                        { id: "custom", lbl: "Custom" },
+                      ] as const
+                    ).map(
+                      (b) => html`<option value=${b.id} ?selected=${h.evsePreset === b.id}>${b.lbl}</option>`,
+                    )}
+                  </select>
+                </div>
+
+                <div class="cfg-field">
+                  <label for="kia-cfg-evse-prefix">Entity Prefix</label>
+                  <input
+                    id="kia-cfg-evse-prefix"
+                    type="text"
+                    .value=${h.evsePrefix}
+                    placeholder="e.g. home_charger"
+                    @change=${(e: Event) => {
+                      const val = (e.target as HTMLInputElement).value.trim().toLowerCase();
+                      void h.callCockpit("update_config", { evse_prefix: val });
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div class="cfg-field">
+                <label for="kia-cfg-evse-name">Display Name</label>
+                <input
+                  id="kia-cfg-evse-name"
+                  type="text"
+                  .value=${h.evseName}
+                  placeholder="Home Charger"
+                  @change=${(e: Event) => {
+                    const val = (e.target as HTMLInputElement).value.trim();
+                    if (val) void h.callCockpit("update_config", { evse_name: val });
+                  }}
+                />
+              </div>
+            `
+          : nothing}
       </section>
     </div>
   `;

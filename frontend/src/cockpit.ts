@@ -904,11 +904,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
       locDot = "var(--kia-accent-amber)";
     }
   } else {
-    const attrs = (le?.attributes || {}) as Record<string, string | undefined>;
-    const city = (attrs.city || attrs.locality || attrs.town || attrs.suburb || "").trim();
-    const st = (attrs.state || attrs.region || attrs.state_code || "").trim();
-    if (city && st) locLbl = `${city}, ${st}`;
-    else if (city) locLbl = city;
+    locLbl = h.geocodedLocation.shortLabel;
   }
 
   const syncIso = h.str(`sensor.${p}_last_updated_at`) || h.str(`sensor.${p}_data_last_updated_at`);
@@ -924,11 +920,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
 
   const targetT = h.targetTemp;
   const curCabin = h.currentCabinTemp;
-  const warming = hvacOn
-    ? Number.isFinite(curCabin)
-      ? targetT >= curCabin + 0.5
-      : targetT >= (h.isFahrenheit ? 72 : 22)
-    : false;
+  const warming = h.isWarming;
 
   const vehKw = h.num(`sensor.${p}_ev_charging_power`, 0);
   const evseKw = h.cockpitNum("sensor", "evse_power", 0, `sensor.${p}_evse_power`);

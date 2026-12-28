@@ -35,6 +35,7 @@ from .const import (
     DOMAIN,
     SUPPORTED_EVSE_PRESETS,
 )
+from .coordinator import detect_evse_hardware
 
 KIA_SOC_RE = re.compile(r"^sensor\.([a-z0-9_]+)_ev_battery_level$")
 
@@ -56,8 +57,9 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Step 1: Vehicle identity, prefix auto-detection, and rates."""
+        """Step 1: Vehicle identity, prefix + EVSE auto-detection, and rates."""
         detected_prefix = _detect_kia_prefix(self.hass)
+        detected_evse = detect_evse_hardware(self.hass) or {}
 
         if user_input is not None:
             prefix = str(user_input[CONF_KIA_PREFIX]).strip().lower()
@@ -77,10 +79,14 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_DC_RATE, default=DEFAULT_DC_RATE): vol.Coerce(float),
                 vol.Required(CONF_CURRENCY, default=DEFAULT_CURRENCY): vol.In(["$", "€", "£", "C$", "A$"]),
                 vol.Optional(CONF_HERO_IMAGE, default=DEFAULT_HERO_IMAGE): str,
-                vol.Optional(CONF_EVSE_ENABLED, default=False): bool,
-                vol.Optional(CONF_EVSE_PRESET, default="chargepoint"): vol.In(SUPPORTED_EVSE_PRESETS),
-                vol.Optional(CONF_EVSE_PREFIX, default=""): str,
-                vol.Optional(CONF_EVSE_NAME, default="Home Charger"): str,
+                vol.Optional(CONF_EVSE_ENABLED, default=bool(detected_evse.get("evse_enabled", False))): bool,
+                vol.Optional(
+                    CONF_EVSE_PRESET, default=str(detected_evse.get("evse_preset", "chargepoint"))
+                ): vol.In(SUPPORTED_EVSE_PRESETS),
+                vol.Optional(CONF_EVSE_PREFIX, default=str(detected_evse.get("evse_prefix", ""))): str,
+                vol.Optional(
+                    CONF_EVSE_NAME, default=str(detected_evse.get("evse_name", "Home Charger"))
+                ): str,
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema)
@@ -109,6 +115,7 @@ class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
             return self.async_create_entry(title="", data=merged)
 
         cur = {**self._entry.data, **self._entry.options}
+        detected_evse = detect_evse_hardware(self.hass) or {}
         schema = vol.Schema(
             {
                 vol.Required(CONF_THEME_MODE, default=cur.get(CONF_THEME_MODE, DEFAULT_THEME_MODE)): vol.In(
@@ -119,6 +126,21 @@ class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
                     CONF_ELECTRICITY_RATE, default=cur.get(CONF_ELECTRICITY_RATE, DEFAULT_ELECTRICITY_RATE)
                 ): vol.Coerce(float),
                 vol.Required(CONF_DC_RATE, default=cur.get(CONF_DC_RATE, DEFAULT_DC_RATE)): vol.Coerce(float),
+                vol.Optional(
+                    CONF_EVSE_ENABLED, default=bool(cur.get(CONF_EVSE_ENABLED, detected_evse.get("evse_enabled", False)))
+                ): bool,
+                vol.Optional(
+                    CONF_EVSE_PRESET,
+                    default=str(cur.get(CONF_EVSE_PRESET, detected_evse.get("evse_preset", "chargepoint"))),
+                ): vol.In(SUPPORTED_EVSE_PRESETS),
+                vol.Optional(
+                    CONF_EVSE_PREFIX,
+                    default=str(cur.get(CONF_EVSE_PREFIX, detected_evse.get("evse_prefix", ""))),
+                ): str,
+                vol.Optional(
+                    CONF_EVSE_NAME,
+                    default=str(cur.get(CONF_EVSE_NAME, detected_evse.get("evse_name", "Home Charger"))),
+                ): str,
                 vol.Optional(CONF_NOTIFY_SERVICE, default=cur.get(CONF_NOTIFY_SERVICE, "")): str,
             }
         )

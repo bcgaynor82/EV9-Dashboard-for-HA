@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, time, timedelta
 import logging
+import re
 from typing import Any, Callable
 
 from homeassistant.config_entries import ConfigEntry
@@ -53,6 +54,7 @@ from .const import (
     NOTIF_ACTION_START_CHARGE,
     NOTIF_ACTION_STOP_CLIMATE,
     STORAGE_VERSION,
+    SUPPORTED_EVSE_PRESETS,
     VALID_SEAT_MODES,
     VALID_WHEEL_MODES,
     VEHICLE_MODEL_PRESETS,
@@ -151,7 +153,56 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "port_y": 46.0,
         "port_side": "Left",
         "calibrate_port": False,
+        # Smart Home Charger (EVSE) settings (live-editable + auto-detectable)
+        "evse_enabled": bool(cfg.get(CONF_EVSE_ENABLED, False)),
+        "evse_preset": str(cfg.get(CONF_EVSE_PRESET, "chargepoint")).strip().lower(),
+        "evse_prefix": str(cfg.get(CONF_EVSE_PREFIX, "")).strip().lower(),
+        "evse_name": str(cfg.get(CONF_EVSE_NAME, "Home Charger")).strip() or "Home Charger",
     }
+
+
+_EVSE_DETECTOR_RULES: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
+    ("chargepoint", "ChargePoint Home Flex", r"^sensor\.([a-z0-9_]+)_power_output$", ("charging_status", "energy_output")),
+    ("wallbox", "Wallbox Pulsar", r"^sensor\.([a-z0-9_]+)_charging_power$", ("status_description", "added_energy")),
+    ("ocpp", "OCPP Charger", r"^sensor\.([a-z0-9_]+)_power_active_import$", ("status_connector", "energy_session")),
+    ("openevse", "OpenEVSE", r"^sensor\.([a-z0-9_]+)_current_power_usage$", ("status", "usage_this_session")),
+    ("zaptec", "Zaptec Charger", r"^sensor\.([a-z0-9_]+)_charger_mode$", ("charge_power", "energy_meter")),
+    ("tesla", "Tesla Wall Connector", r"^sensor\.([a-z0-9_]*(?:wall_connector|twc)[a-z0-9_]*)_status$", ("power", "session_energy")),
+    ("emporia", "Emporia EV Charger", r"^sensor\.([a-z0-9_]*emporia[a-z0-9_]*)_power$", ("status", "session_energy")),
+    ("easee", "Easee Charger", r"^sensor\.([a-z0-9_]*easee[a-z0-9_]*)_status$", ("power", "session_energy")),
+)
+
+
+def detect_evse_hardware(hass: HomeAssistant | None) -> dict[str, Any] | None:
+    """Scan live Home Assistant sensor states to auto-detect supported smart home EVSE chargers."""
+    if hass is None or not hasattr(hass, "states"):
+        return None
+    if hasattr(hass.states, "async_all"):
+        sensor_ids = {s.entity_id for s in hass.states.async_all("sensor")}
+    elif hasattr(hass.states, "_store"):
+        sensor_ids = {eid for eid in hass.states._store if eid.startswith("sensor.")}
+    else:
+        return None
+
+    for preset, display_name, pattern, siblings in _EVSE_DETECTOR_RULES:
+        rx = re.compile(pattern)
+        for eid in sorted(sensor_ids):
+            m = rx.match(eid)
+            if not m:
+                continue
+            prefix = m.group(1)
+            # Never match Kia's own vehicle charging power sensor (sensor.<car>_ev_charging_power)
+            if prefix.endswith("_ev") or "cockpit" in prefix:
+                continue
+            if siblings and not any(f"sensor.{prefix}_{sib}" in sensor_ids for sib in siblings):
+                continue
+            return {
+                "evse_enabled": True,
+                "evse_preset": preset,
+                "evse_prefix": prefix,
+                "evse_name": display_name,
+            }
+    return None
 
 
 class KiaCockpitManager:
@@ -317,16 +368,89 @@ class KiaCockpitManager:
     # ------------------------------------------------------------ EVSE Resolver
     def resolve_evse_entity(self, metric: str) -> str | None:
         """Resolve an EVSE entity_id for metric in (status, power, energy, cost, range)."""
-        if not self._cfg.get(CONF_EVSE_ENABLED, False):
+        enabled = bool(self.data.get("evse_enabled", self._cfg.get(CONF_EVSE_ENABLED, False)))
+        if not enabled:
             return None
-        evse_prefix = str(self._cfg.get(CONF_EVSE_PREFIX, "")).strip().lower()
-        preset = str(self._cfg.get(CONF_EVSE_PRESET, "chargepoint")).strip().lower()
+        evse_prefix = str(self.data.get("evse_prefix", self._cfg.get(CONF_EVSE_PREFIX, ""))).strip().lower()
+        preset = str(self.data.get("evse_preset", self._cfg.get(CONF_EVSE_PRESET, "chargepoint"))).strip().lower()
         if not evse_prefix:
             return None
         tpl = EVSE_BRAND_SUFFIXES.get(preset, {}).get(metric, "")
         if not tpl:
             return None
         return tpl.format(p=evse_prefix)
+
+    # ---------------------------------------------- Raw Kia Telemetry Readers
+    def read_vehicle_raw_status(self) -> dict[str, Any]:
+        """Extract vehicleStatus dict from kia_uvo sensor.<prefix>_data if available."""
+        if self.hass is None:
+            return {}
+        st = self.hass.states.get(f"sensor.{self.prefix}_data")
+        if st is None or not isinstance(st.attributes, dict):
+            return {}
+        vd = st.attributes.get("vehicle_data")
+        if not isinstance(vd, dict):
+            return {}
+        for path in (
+            ("lastVehicleInfo", "vehicleStatusRpt", "vehicleStatus"),
+            ("vehicleStatusRpt", "vehicleStatus"),
+            ("vehicleStatus",),
+        ):
+            cur: Any = vd
+            for key in path:
+                cur = cur.get(key) if isinstance(cur, dict) else None
+            if isinstance(cur, dict):
+                return cur
+        return {}
+
+    def read_tpms_detail(self) -> dict[str, dict[str, Any]]:
+        """Read per-tire TPMS pressures (PSI) and low-pressure flags from Kia raw payload + binary sensors."""
+        vs = self.read_vehicle_raw_status()
+        detail = vs.get("tirePressureDetail") if isinstance(vs.get("tirePressureDetail"), dict) else {}
+        summary = vs.get("tirePressure") if isinstance(vs.get("tirePressure"), dict) else {}
+        mapping = (
+            ("fl", ("row1", "Left"), "frontLeft", f"binary_sensor.{self.prefix}_tire_pressure_front_left"),
+            ("fr", ("row1", "Right"), "frontRight", f"binary_sensor.{self.prefix}_tire_pressure_front_right"),
+            ("rl", ("row2", "Left"), "rearLeft", f"binary_sensor.{self.prefix}_tire_pressure_rear_left"),
+            ("rr", ("row2", "Right"), "rearRight", f"binary_sensor.{self.prefix}_tire_pressure_rear_right"),
+        )
+        out: dict[str, dict[str, Any]] = {}
+        for code, (row_k, side_k), sum_k, bs_eid in mapping:
+            node = (detail.get(row_k) or {}).get(side_k) if isinstance(detail.get(row_k), dict) else None
+            tire = node.get("tire") if isinstance(node, dict) and isinstance(node.get("tire"), dict) else {}
+            raw_p = tire.get("pressure")
+            pressure: int | None = None
+            if raw_p is not None:
+                try:
+                    pf = float(raw_p)
+                    if pf > 0:
+                        pressure = int(round(pf))
+                except (TypeError, ValueError):
+                    pass
+            low = bool(tire.get("pressureLow")) or bool(summary.get(sum_k)) or self._is_on(bs_eid)
+            out[code] = {"pressure": pressure, "low": low}
+        return out
+
+    def read_charge_port_open(self) -> bool | None:
+        """Read motorized charge port door state from evStatus.chargingDoorState (0=closed, 1/2=open)."""
+        vs = self.read_vehicle_raw_status()
+        ev = vs.get("evStatus") if isinstance(vs.get("evStatus"), dict) else {}
+        raw = ev.get("chargingDoorState")
+        if raw is None:
+            return None
+        try:
+            return int(raw) != 0
+        except (TypeError, ValueError):
+            return str(raw).lower() in ("open", "opened", "true", "on")
+
+    def read_vehicle_charging_current(self) -> str | None:
+        """Read vehicle AC charging current throttle from evStatus.chargingCurrent (1=100%, 2=90%, 3=60%)."""
+        vs = self.read_vehicle_raw_status()
+        ev = vs.get("evStatus") if isinstance(vs.get("evStatus"), dict) else {}
+        raw = ev.get("chargingCurrent")
+        if raw is None:
+            return None
+        return {"1": "100%", "2": "90%", "3": "60%"}.get(str(raw).strip())
 
     def read_evse_status(self) -> str:
         eid = self.resolve_evse_entity("status")
@@ -1124,7 +1248,29 @@ class KiaCockpitManager:
 
     def is_hvac_on(self) -> bool:
         p = self.prefix
-        return self._is_on(f"switch.{p}_climate") or self._is_on(f"binary_sensor.{p}_hvac")
+        if self._is_on(f"switch.{p}_climate"):
+            return True
+        if not self._is_on(f"binary_sensor.{p}_hvac"):
+            return False
+        # Reconcile stale ha_kia_hyundai state against a newer kia_uvo sync
+        uvo_sw = self.hass.states.get(f"switch.{p}_climate") if self.hass else None
+        hyb_bs = self.hass.states.get(f"binary_sensor.{p}_hvac") if self.hass else None
+        if uvo_sw is not None and uvo_sw.state == "off" and hyb_bs is not None:
+            uvo_ts = 0.0
+            raw_sync = self._state(f"sensor.{p}_last_updated_at")
+            if raw_sync:
+                try:
+                    uvo_ts = max(uvo_ts, datetime.fromisoformat(raw_sync.replace("Z", "+00:00")).timestamp())
+                except ValueError:
+                    pass
+            sw_lu = getattr(uvo_sw, "last_updated", None)
+            if isinstance(sw_lu, datetime):
+                uvo_ts = max(uvo_ts, sw_lu.timestamp())
+            hyb_lu = getattr(hyb_bs, "last_updated", None)
+            hyb_ts = hyb_lu.timestamp() if isinstance(hyb_lu, datetime) else 0.0
+            if uvo_ts > 0 and hyb_ts > 0 and uvo_ts > hyb_ts + 120.0:
+                return False
+        return True
 
     async def async_step_target_temp(self, delta: int) -> int:
         """Step staged target cabin temperature immediately (works even when HVAC is off)."""
@@ -1425,6 +1571,22 @@ class KiaCockpitManager:
                     changed = True
                 except (TypeError, ValueError):
                     pass
+        if "evse_enabled" in updates and updates["evse_enabled"] is not None:
+            self.data["evse_enabled"] = bool(updates["evse_enabled"])
+            changed = True
+        if "evse_preset" in updates and updates["evse_preset"] is not None:
+            preset = str(updates["evse_preset"]).strip().lower()
+            if preset in SUPPORTED_EVSE_PRESETS:
+                self.data["evse_preset"] = preset
+                changed = True
+        if "evse_prefix" in updates and updates["evse_prefix"] is not None:
+            self.data["evse_prefix"] = str(updates["evse_prefix"]).strip().lower()[:64]
+            changed = True
+        if "evse_name" in updates and updates["evse_name"] is not None:
+            nm = str(updates["evse_name"]).strip()
+            if nm:
+                self.data["evse_name"] = nm[:48]
+                changed = True
         if changed:
             self._schedule_save()
             self.async_notify_listeners()
@@ -1434,4 +1596,15 @@ class KiaCockpitManager:
             "battery_kwh": self.data.get("battery_kwh"),
             "electricity_rate": self.data.get("electricity_rate"),
             "dc_rate": self.data.get("dc_rate"),
+            "evse_enabled": self.data.get("evse_enabled"),
+            "evse_preset": self.data.get("evse_preset"),
+            "evse_prefix": self.data.get("evse_prefix"),
+            "evse_name": self.data.get("evse_name"),
         }
+
+    def auto_detect_evse(self) -> dict[str, Any] | None:
+        """Scan HA sensors for a supported smart EVSE and apply detected settings live."""
+        found = detect_evse_hardware(self.hass)
+        if found:
+            self.update_config(found)
+        return found

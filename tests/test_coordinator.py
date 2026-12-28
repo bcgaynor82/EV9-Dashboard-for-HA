@@ -637,3 +637,64 @@ def test_all_six_platforms_register_36_entities() -> None:
     assert updated["hero_image"] == "/local/ev9/custom.png"
     assert updated["electricity_rate"] == 0.145
     assert updated["dc_rate"] == 0.52
+
+
+def test_evse_auto_detect_tpms_psi_port_door_and_hvac_reconciliation() -> None:
+    hass, mgr = _make_manager(evse_enabled=False, evse_prefix="")
+    assert mgr.resolve_evse_entity("power") is None
+
+    # Auto-detect ChargePoint Home Flex from HA sensor states
+    hass.states.set("sensor.garage_cph50_power_output", "9.6")
+    hass.states.set("sensor.garage_cph50_charging_status", "charging")
+    detected = mgr.auto_detect_evse()
+    assert detected is not None
+    assert detected["evse_preset"] == "chargepoint"
+    assert detected["evse_prefix"] == "garage_cph50"
+    assert mgr.resolve_evse_entity("power") == "sensor.garage_cph50_power_output"
+
+    # Parse per-tire TPMS PSI + charge port door + charging current from sensor.ev9_data
+    hass.states.set(
+        "sensor.ev9_data",
+        "ok",
+        {
+            "vehicle_data": {
+                "lastVehicleInfo": {
+                    "vehicleStatusRpt": {
+                        "vehicleStatus": {
+                            "tirePressure": {"frontLeft": 0, "frontRight": 0, "rearLeft": 0, "rearRight": 0},
+                            "tirePressureDetail": {
+                                "row1": {
+                                    "Left": {"tire": {"pressureLow": 0, "pressure": 36}},
+                                    "Right": {"tire": {"pressureLow": 1, "pressure": 29}},
+                                },
+                                "row2": {
+                                    "Left": {"tire": {"pressureLow": 0, "pressure": 36}},
+                                    "Right": {"tire": {"pressureLow": 0, "pressure": 35}},
+                                },
+                            },
+                            "evStatus": {"chargingDoorState": 1, "chargingCurrent": 2},
+                        }
+                    }
+                }
+            }
+        },
+    )
+    tpms = mgr.read_tpms_detail()
+    assert tpms["fl"] == {"pressure": 36, "low": False}
+    assert tpms["fr"] == {"pressure": 29, "low": True}
+    assert tpms["rl"] == {"pressure": 36, "low": False}
+    assert tpms["rr"] == {"pressure": 35, "low": False}
+    assert mgr.read_charge_port_open() is True
+    assert mgr.read_vehicle_charging_current() == "90%"
+
+    # Reconcile stale ha_kia_hyundai HVAC=on against fresher kia_uvo sync saying off
+    from datetime import datetime, timezone
+
+    hass.states.set("switch.ev9_climate", "off")
+    hass.states.set("binary_sensor.ev9_hvac", "on")
+    hass.states.set("sensor.ev9_last_updated_at", "2026-12-28T23:10:00+00:00")
+    hass.states.get("binary_sensor.ev9_hvac").last_updated = datetime(2026, 12, 28, 22, 50, 0, tzinfo=timezone.utc)
+    assert mgr.is_hvac_on() is False
+    # When ha_kia_hyundai is fresher than kia_uvo, HVAC=on is honored
+    hass.states.get("binary_sensor.ev9_hvac").last_updated = datetime(2026, 12, 28, 23, 12, 0, tzinfo=timezone.utc)
+    assert mgr.is_hvac_on() is True

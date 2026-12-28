@@ -337,3 +337,39 @@ update_config:
           min: 0
           max: 3
           step: 0.01
+    evse_enabled:
+      name: Smart Home Charger Enabled
+      selector:
+        boolean:
+    evse_preset:
+      name: Charger Brand Preset
+      selector:
+        select:
+          options:
+            - chargepoint
+            - wallbox
+            - tesla
+            - ocpp
+            - openevse
+            - emporia
+            - easee
+            - zaptec
+            - custom
+    evse_prefix:
+      name: Charger Entity Prefix
+      selector:
+        text:
+    evse_name:
+      name: Charger Display Name
+      selector:
+        text:
+
+auto_detect_evse:
+  name: Auto-Detect Smart Home Charger
+  description: Scans Home Assistant sensors for supported smart EVSE chargers (ChargePoint, Wallbox, Tesla, OCPP, OpenEVSE, Emporia, Easee, Zaptec) and links the detected charger live.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:

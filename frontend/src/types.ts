@@ -362,7 +362,13 @@ export class CockpitHelper {
 
   public get evsePreset(): string {
     const m = this.cockpitMeta.evse_preset;
-    return typeof m === "string" && m.trim() ? m.trim() : "Smart EVSE";
+    return typeof m === "string" && m.trim() ? m.trim().toLowerCase() : "chargepoint";
+  }
+
+  public get evsePrefix(): string {
+    const m = this.cockpitMeta.evse_prefix;
+    if (typeof m === "string") return m.trim();
+    return this.str(`input_text.${this.prefix}_evse_prefix`, "");
   }
 
   /** Resolved target cabin temperature (staged native number -> fallback vehicle climate). */
@@ -386,8 +392,182 @@ export class CockpitHelper {
     return Number.isFinite(n) ? n : NaN;
   }
 
+  /** Outdoor ambient temperature from HA weather.* entity (used when Kia sends null cabin temp). */
+  public get outdoorTemp(): number {
+    const home = this.raw("weather.home");
+    const homeT = Number(home?.attributes?.temperature);
+    if (Number.isFinite(homeT)) return homeT;
+    for (const [eid, st] of Object.entries(this.hass.states)) {
+      if (eid.startsWith("weather.") && st?.attributes?.temperature !== undefined) {
+        const t = Number(st.attributes.temperature);
+        if (Number.isFinite(t)) return t;
+      }
+    }
+    return NaN;
+  }
+
+  /** Reconciled HVAC active state (ignores stale ha_kia_hyundai when kia_uvo synced newer and says off). */
   public get hvacOn(): boolean {
-    return this.isOn(`switch.${this.prefix}_climate`) || this.isOn(`binary_sensor.${this.prefix}_hvac`);
+    if (this.isOn(`switch.${this.prefix}_climate`)) return true;
+    if (!this.isOn(`binary_sensor.${this.prefix}_hvac`)) return false;
+    const uvoSw = this.raw(`switch.${this.prefix}_climate`);
+    const hybBs = this.raw(`binary_sensor.${this.prefix}_hvac`);
+    if (uvoSw?.state === "off" && hybBs) {
+      const uvoTs = Math.max(
+        Date.parse(this.str(`sensor.${this.prefix}_last_updated_at`, "")) || 0,
+        Date.parse(uvoSw.last_updated || "") || 0,
+      );
+      const hybTs = Date.parse(hybBs.last_updated || "") || 0;
+      if (uvoTs > 0 && hybTs > 0 && uvoTs > hybTs + 120000) return false;
+    }
+    return true;
+  }
+
+  /** Weather-aware Heating vs A/C Cooling classification when cabin current_temperature is null. */
+  public get isWarming(): boolean {
+    if (!this.hvacOn) return false;
+    const t = this.targetTemp;
+    const c = this.currentCabinTemp;
+    if (Number.isFinite(c)) return t >= c + 0.5;
+    const amb = this.outdoorTemp;
+    if (Number.isFinite(amb)) return t >= amb + (this.isFahrenheit ? 2 : 1);
+    return t >= (this.isFahrenheit ? 72 : 22);
+  }
+
+  /** Human-readable geocoded location from sensor.<prefix>_geocoded_location (zero raw lat/lon). */
+  public get geocodedLocation(): {
+    shortLabel: string;
+    primaryTitle: string;
+    subtitle: string;
+    cityState: string;
+    road: string;
+  } {
+    const tracker = this.raw(`device_tracker.${this.prefix}_location`);
+    const rawZone = (tracker?.state || "").trim();
+    const low = rawZone.toLowerCase();
+    const tAttr = (tracker?.attributes || {}) as Record<string, unknown>;
+    const geo = this.raw(`sensor.${this.prefix}_geocoded_location`);
+    const ga = ((geo?.attributes?.address as Record<string, unknown>) || {}) as Record<string, unknown>;
+    const pick = (...vals: unknown[]) => {
+      for (const v of vals) {
+        if (typeof v === "string" && v.trim()) return v.trim();
+      }
+      return "";
+    };
+    const city = pick(ga.city, ga.town, ga.village, ga.hamlet, ga.municipality, ga.suburb, tAttr.city, tAttr.locality);
+    const iso = typeof ga["ISO3166-2-lvl4"] === "string" ? (ga["ISO3166-2-lvl4"].split("-")[1] || "").trim() : "";
+    const st = pick(iso, ga.state, tAttr.state, tAttr.region);
+    const cityState = city && st ? `${city}, ${st}` : city || st;
+    const venue = pick(ga.amenity, ga.shop, ga.building, ga.leisure);
+    const road = pick(ga.road);
+    const off = !tracker || ["unavailable", "unknown", ""].includes(low);
+
+    const shortLabel = off
+      ? "Offline"
+      : low === "home"
+        ? "Home"
+        : low === "not_home" || low === "away"
+          ? cityState || "Away"
+          : rawZone.replace(/\b\w/g, (c) => c.toUpperCase());
+
+    const primaryTitle = off
+      ? "Location Offline"
+      : low === "home"
+        ? "Parked at Home"
+        : low === "not_home" || low === "away"
+          ? venue || cityState || "Away"
+          : rawZone.replace(/\b\w/g, (c) => c.toUpperCase());
+
+    const subParts: string[] = [];
+    if (road) subParts.push(road);
+    if (cityState && primaryTitle !== cityState) subParts.push(cityState);
+    let subtitle = subParts.join(" · ");
+    if (!subtitle && geo && !["unavailable", "unknown", ""].includes(geo.state.toLowerCase())) {
+      subtitle = geo.state.split(",").slice(0, 3).join(", ").trim();
+    }
+    if (!subtitle) subtitle = "GPS telemetry active";
+
+    return { shortLabel, primaryTitle, subtitle, cityState, road };
+  }
+
+  /** Extract raw Kia vehicleStatus payload directly from sensor.<prefix>_data if present. */
+  private get rawVehicleStatus(): Record<string, unknown> {
+    const st = this.raw(`sensor.${this.prefix}_data`);
+    const vd = st?.attributes?.vehicle_data as Record<string, unknown> | undefined;
+    if (!vd || typeof vd !== "object") return {};
+    const lvi = vd.lastVehicleInfo as Record<string, unknown> | undefined;
+    const rpt = (lvi?.vehicleStatusRpt || vd.vehicleStatusRpt) as Record<string, unknown> | undefined;
+    const vs = (rpt?.vehicleStatus || vd.vehicleStatus) as Record<string, unknown> | undefined;
+    return vs && typeof vs === "object" ? vs : {};
+  }
+
+  /** Per-tire TPMS with live PSI from Kia raw payload / backend metadata, with binary sensor fallback. */
+  public get tpmsTires(): Array<{ label: string; pressure: number | null; low: boolean }> {
+    const metaTpms = this.cockpitMeta.tpms as
+      | Record<string, { pressure?: number | null; low?: boolean }>
+      | undefined;
+    const vs = this.rawVehicleStatus;
+    const detail = (vs.tirePressureDetail || {}) as Record<string, Record<string, { tire?: { pressure?: unknown; pressureLow?: unknown } }>>;
+    const summary = (vs.tirePressure || {}) as Record<string, unknown>;
+
+    const corners: Array<{
+      code: string;
+      label: string;
+      row: string;
+      side: string;
+      sumKey: string;
+      bs: string;
+    }> = [
+      { code: "fl", label: "FL", row: "row1", side: "Left", sumKey: "frontLeft", bs: `binary_sensor.${this.prefix}_tire_pressure_front_left` },
+      { code: "fr", label: "FR", row: "row1", side: "Right", sumKey: "frontRight", bs: `binary_sensor.${this.prefix}_tire_pressure_front_right` },
+      { code: "rl", label: "RL", row: "row2", side: "Left", sumKey: "rearLeft", bs: `binary_sensor.${this.prefix}_tire_pressure_rear_left` },
+      { code: "rr", label: "RR", row: "row2", side: "Right", sumKey: "rearRight", bs: `binary_sensor.${this.prefix}_tire_pressure_rear_right` },
+    ];
+
+    const hasDetailed =
+      Boolean(metaTpms?.fl?.pressure || detail.row1?.Left?.tire?.pressure) ||
+      (this.has(corners[0].bs) && this.has(corners[1].bs)) ||
+      summary.frontLeft !== undefined;
+
+    if (!hasDetailed) {
+      return [{ label: "ALL 4 TIRES", pressure: null, low: this.isOn(`binary_sensor.${this.prefix}_tire_pressure_all`) }];
+    }
+
+    return corners.map((c) => {
+      const m = metaTpms?.[c.code];
+      const rawP = m?.pressure ?? detail[c.row]?.[c.side]?.tire?.pressure;
+      const pNum = Number(rawP);
+      const pressure = Number.isFinite(pNum) && pNum > 0 ? Math.round(pNum) : null;
+      const low =
+        Boolean(m?.low) ||
+        Boolean(detail[c.row]?.[c.side]?.tire?.pressureLow) ||
+        Boolean(summary[c.sumKey]) ||
+        this.isOn(c.bs);
+      return { label: c.label, pressure, low };
+    });
+  }
+
+  /** Motorized charge port door state (true=open, false=closed, null=unknown). */
+  public get chargePortOpen(): boolean | null {
+    if (typeof this.cockpitMeta.charge_port_open === "boolean") {
+      return this.cockpitMeta.charge_port_open;
+    }
+    const ev = this.rawVehicleStatus.evStatus as Record<string, unknown> | undefined;
+    const raw = ev?.chargingDoorState;
+    if (raw === undefined || raw === null) return null;
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n !== 0;
+    return ["open", "opened", "true", "on"].includes(String(raw).toLowerCase());
+  }
+
+  /** Live vehicle AC charging current throttle ("100%" | "90%" | "60%"). */
+  public get liveChargingCurrent(): string {
+    const m = this.cockpitMeta.vehicle_charging_current;
+    if (typeof m === "string" && ["100%", "90%", "60%"].includes(m)) return m;
+    const ev = this.rawVehicleStatus.evStatus as Record<string, unknown> | undefined;
+    const mapped = ({ "1": "100%", "2": "90%", "3": "60%" } as Record<string, string>)[String(ev?.chargingCurrent ?? "")];
+    if (mapped) return mapped;
+    return this.cockpitStr("select", "ac_charging_current", "100%", `input_select.${this.prefix}_ac_current_level`);
   }
 
   public get charging(): boolean {

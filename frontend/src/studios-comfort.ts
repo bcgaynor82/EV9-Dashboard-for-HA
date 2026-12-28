@@ -812,7 +812,6 @@ export function renderChargingStudio(host: EventTarget, h: CockpitHelper): Templ
   const plugged = h.pluggedIn;
   const acLim = Math.round(h.num(`number.${p}_ac_charging_limit`, 80));
   const dcLim = Math.round(h.num(`number.${p}_dc_charging_limit`, 80));
-  const acCur = h.cockpitStr("select", "ac_charging_current", "100%", `input_select.${p}_ac_current_level`);
   const touMode = h.cockpitStr("select", "off_peak_charging_mode", "Off", `input_select.${p}_off_peak_mode`);
   const touStartRaw = h.cockpitStr("time", "off_peak_window_start", "00:00:00", `input_datetime.${p}_off_peak_start`);
   const touEndRaw = h.cockpitStr("time", "off_peak_window_end", "06:00:00", `input_datetime.${p}_off_peak_end`);
@@ -913,31 +912,48 @@ export function renderChargingStudio(host: EventTarget, h: CockpitHelper): Templ
         </div>
       </section>
 
-      <!-- CHARGE PORT & AC CURRENT (combined v3.1 card) -->
+      <!-- CHARGE PORT & AC CURRENT (live port door state + in-flight feedback + synced AC current) -->
       <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;padding:9px 11px 10px;">
-        <div class="kia-eyebrow">CHARGE PORT &amp; AC CURRENT</div>
+        <div class="kia-card-hdr" style="margin-bottom:0;">
+          <span class="kia-eyebrow">CHARGE PORT &amp; AC CURRENT</span>
+          ${h.pendingAction.includes("Port")
+            ? html`<span class="kia-badge sky">${h.pendingAction.toUpperCase()}</span>`
+            : h.chargePortOpen !== null
+              ? html`
+                  <span class="kia-badge ${h.chargePortOpen ? "amber" : "emerald"}">
+                    ${h.chargePortOpen ? "PORT OPEN" : "PORT CLOSED"}
+                  </span>
+                `
+              : nothing}
+        </div>
         <div class="kia-grid-2" style="gap:6px;">
           <button
-            class="kia-btn kia-pill-btn"
+            class="kia-btn kia-pill-btn ${h.pendingAction.startsWith("Opening Port") ? "active-sky" : h.chargePortOpen === true ? "active-amber" : ""}"
             style="height:33px;"
             @click=${() => {
               fireHaptic(host, "medium");
               void h.callCockpit("charge_port_action", { action_type: "open" });
             }}
           >
-            <ha-icon icon="mdi:ev-plug-type1" style="--mdc-icon-size:15px;color:var(--kia-accent-sky)"></ha-icon>
-            Open Port
+            <ha-icon
+              icon=${h.pendingAction.startsWith("Opening Port") ? "mdi:cloud-sync-outline" : "mdi:ev-plug-type1"}
+              style="--mdc-icon-size:15px;color:${h.chargePortOpen === true ? "var(--kia-accent-amber)" : "var(--kia-accent-sky)"}"
+            ></ha-icon>
+            ${h.pendingAction.startsWith("Opening Port") ? "Opening…" : "Open Port"}
           </button>
           <button
-            class="kia-btn kia-pill-btn"
+            class="kia-btn kia-pill-btn ${h.pendingAction.startsWith("Closing Port") ? "active-sky" : h.chargePortOpen === false ? "active-emerald" : ""}"
             style="height:33px;"
             @click=${() => {
               fireHaptic(host, "medium");
               void h.callCockpit("charge_port_action", { action_type: "close" });
             }}
           >
-            <ha-icon icon="mdi:door-closed-lock" style="--mdc-icon-size:15px;color:var(--kia-accent-sky)"></ha-icon>
-            Close Port
+            <ha-icon
+              icon=${h.pendingAction.startsWith("Closing Port") ? "mdi:cloud-sync-outline" : "mdi:door-closed-lock"}
+              style="--mdc-icon-size:15px;color:${h.chargePortOpen === false ? "var(--kia-accent-emerald)" : "var(--kia-accent-sky)"}"
+            ></ha-icon>
+            ${h.pendingAction.startsWith("Closing Port") ? "Closing…" : "Close Port"}
           </button>
         </div>
 
@@ -951,7 +967,7 @@ export function renderChargingStudio(host: EventTarget, h: CockpitHelper): Templ
           ).map(
             (opt) => html`
               <button
-                class="kia-btn kia-pill-btn ${acCur === opt.val ? opt.cls : ""}"
+                class="kia-btn kia-pill-btn ${h.liveChargingCurrent === opt.val ? opt.cls : ""}"
                 style="height:32px;font-size:10.5px;padding:0 4px;"
                 @click=${() => {
                   fireHaptic(host, "light");

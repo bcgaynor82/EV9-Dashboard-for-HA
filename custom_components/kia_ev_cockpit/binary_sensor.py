@@ -41,20 +41,25 @@ class KiaHybridComfortAvailableSensor(KiaCockpitEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        d = self._manager.data
+        c = self._manager._cfg
         return {
             "kia_prefix": self._manager.prefix,
             "vehicle_name": self._manager.vehicle_name,
-            "hero_image": str(self._manager.data.get("hero_image", "/local/ev9/hero.png")),
-            "battery_kwh": float(self._manager.data.get("battery_kwh", 99.8)),
-            "electricity_rate": float(self._manager.data.get("electricity_rate", 0.15)),
-            "dc_rate": float(self._manager.data.get("dc_rate", 0.48)),
-            "evse_enabled": bool(self._manager._cfg.get("evse_enabled", False)),
-            "evse_name": str(self._manager._cfg.get("evse_name", "Home Charger")),
-            "evse_preset": str(self._manager._cfg.get("evse_preset", "ChargePoint Home Flex")),
-            "evse_prefix": str(self._manager._cfg.get("evse_prefix", "")),
+            "hero_image": str(d.get("hero_image", "/local/ev9/hero.png")),
+            "battery_kwh": float(d.get("battery_kwh", 99.8)),
+            "electricity_rate": float(d.get("electricity_rate", 0.15)),
+            "dc_rate": float(d.get("dc_rate", 0.48)),
+            "evse_enabled": bool(d.get("evse_enabled", c.get("evse_enabled", False))),
+            "evse_name": str(d.get("evse_name", c.get("evse_name", "Home Charger"))),
+            "evse_preset": str(d.get("evse_preset", c.get("evse_preset", "chargepoint"))),
+            "evse_prefix": str(d.get("evse_prefix", c.get("evse_prefix", ""))),
             "hybrid_installed": self._manager.is_hybrid_comfort_installed(),
-            "preset_winter": dict(self._manager.data.get("preset_winter", {})),
-            "preset_summer": dict(self._manager.data.get("preset_summer", {})),
+            "preset_winter": dict(d.get("preset_winter", {})),
+            "preset_summer": dict(d.get("preset_summer", {})),
+            "tpms": self._manager.read_tpms_detail(),
+            "charge_port_open": self._manager.read_charge_port_open(),
+            "vehicle_charging_current": self._manager.read_vehicle_charging_current(),
         }
 
 

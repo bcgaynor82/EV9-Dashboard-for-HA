@@ -185,6 +185,11 @@ def _register_services(hass: HomeAssistant) -> None:
         if mgr is not None:
             mgr.update_config(dict(call.data))
 
+    async def _handle_auto_detect_evse(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            mgr.auto_detect_evse()
+
     async def _handle_step_target_temp(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
@@ -216,6 +221,7 @@ def _register_services(hass: HomeAssistant) -> None:
         ("apply_off_peak_schedule", _handle_apply_off_peak_schedule),
         ("apply_model_preset", _handle_apply_model_preset),
         ("update_config", _handle_update_config),
+        ("auto_detect_evse", _handle_auto_detect_evse),
         ("notify", _handle_notify),
     ):
         hass.services.async_register(DOMAIN, name, handler)
