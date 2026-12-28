@@ -1,0 +1,21 @@
+hybrid_climate_start:
+  name: Start Hybrid Cabin Climate
+  description: Starts cabin climate using armed ha_kia_hyundai seat/wheel/defrost presets when installed, or falls back to kia_uvo.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:
+
+hybrid_climate_stop:
+  name: Stop Hybrid Cabin Climate
+  description: Stops cabin climate cleanly across ha_kia_hyundai and kia_uvo.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:

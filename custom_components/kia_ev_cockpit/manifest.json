@@ -1,0 +1,14 @@
+{
+  "domain": "kia_ev_cockpit",
+  "name": "Kia EV Cockpit",
+  "version": "4.0.0-alpha.1",
+  "config_flow": true,
+  "documentation": "https://github.com/bcgaynor82/EV9-Dashboard-for-HA/blob/v4-marketplace/V4_MARKETPLACE_ROADMAP.md",
+  "issue_tracker": "https://github.com/bcgaynor82/EV9-Dashboard-for-HA/issues",
+  "codeowners": ["@bcgaynor82"],
+  "dependencies": ["frontend", "http"],
+  "after_dependencies": ["kia_uvo", "ha_kia_hyundai"],
+  "iot_class": "local_push",
+  "integration_type": "helper",
+  "requirements": []
+}
