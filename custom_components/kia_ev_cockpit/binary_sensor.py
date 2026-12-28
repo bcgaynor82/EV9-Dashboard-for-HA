@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -36,6 +38,16 @@ class KiaHybridComfortAvailableSensor(KiaCockpitEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         return self._manager.is_hybrid_comfort_available()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "kia_prefix": self._manager.prefix,
+            "vehicle_name": self._manager.vehicle_name,
+            "hero_image": str(self._manager.data.get("hero_image", "/local/ev9/hero.png")),
+            "evse_enabled": bool(self._manager._cfg.get("evse_enabled", False)),
+            "evse_name": str(self._manager._cfg.get("evse_name", "Home Charger")),
+        }
 
 
 class KiaApiActionInProgressSensor(KiaCockpitEntity, BinarySensorEntity):

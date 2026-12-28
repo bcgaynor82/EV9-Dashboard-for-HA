@@ -601,3 +601,12 @@ def test_all_six_platforms_register_36_entities() -> None:
         "time": 3,
     }
     assert sum(counts.values()) == 36
+
+    # Verify zero-YAML strategy discovery metadata on KiaHybridComfortAvailableSensor
+    bs_entities: list[Any] = []
+    asyncio.run(binary_sensor.async_setup_entry(hass, entry, bs_entities.extend))
+    meta = bs_entities[0].extra_state_attributes
+    assert meta["kia_prefix"] == "ev9"
+    assert meta["vehicle_name"] == "EV9"
+    assert meta["hero_image"] == "/local/ev9/hero.png"
+    assert meta["evse_enabled"] is True

@@ -13,13 +13,65 @@ export type CockpitView =
   | "location"
   | "config";
 
+export type CockpitLayout = "auto" | "compact" | "wide";
+
 export interface CockpitCardConfig {
   type: string;
   vehicle_prefix?: string;
   vehicle_name?: string;
   hero_image?: string;
   theme_mode?: "Auto" | "Light" | "Dark";
+  layout?: CockpitLayout;
   view?: CockpitView;
+}
+
+export interface DiscoveredVehicle {
+  prefix: string;
+  name: string;
+  heroImage: string;
+}
+
+/**
+ * Auto-discover configured Kia EV Cockpit vehicles (preferring native v4 metadata attributes,
+ * falling back to kia_uvo `sensor.<prefix>_ev_battery_level` entities).
+ */
+export function discoverKiaVehicles(hass?: HomeAssistant): DiscoveredVehicle[] {
+  if (!hass?.states) return [];
+  const found = new Map<string, DiscoveredVehicle>();
+
+  // 1. Prefer native Kia EV Cockpit v4 integration discovery attributes
+  for (const [eid, st] of Object.entries(hass.states)) {
+    if (!st) continue;
+    if (eid.startsWith("binary_sensor.kia_") && eid.endsWith("_cockpit_hybrid_comfort_available")) {
+      const attrs = st.attributes || {};
+      const prefix = String(attrs.kia_prefix || "").trim().toLowerCase();
+      if (prefix) {
+        found.set(prefix, {
+          prefix,
+          name: String(attrs.vehicle_name || prefix.toUpperCase()),
+          heroImage: String(attrs.hero_image || `/local/${prefix}/hero.png`),
+        });
+      }
+    }
+  }
+
+  // 2. Fall back to scanning raw kia_uvo battery level sensors
+  const socRe = /^sensor\.([a-z0-9_]+)_ev_battery_level$/;
+  for (const eid of Object.keys(hass.states)) {
+    const m = socRe.exec(eid);
+    if (m) {
+      const prefix = m[1];
+      if (!found.has(prefix)) {
+        found.set(prefix, {
+          prefix,
+          name: prefix.toUpperCase().replace(/_/g, " "),
+          heroImage: `/local/${prefix}/hero.png`,
+        });
+      }
+    }
+  }
+
+  return Array.from(found.values());
 }
 
 export interface HassEntity {

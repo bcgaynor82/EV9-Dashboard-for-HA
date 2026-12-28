@@ -447,11 +447,23 @@ export const cockpitStyles = css`
       text-overflow: ellipsis;
       max-width: 100%;
     }
+    .wide-rail {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .studio-rail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
   }
 
   @layer responsive {
     @container (min-width: 720px) {
-      .cockpit-grid {
+      .cockpit-grid:not([data-layout="compact"]) {
         grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
         align-items: start;
         gap: 12px;
@@ -459,6 +471,21 @@ export const cockpitStyles = css`
       .bento-card {
         min-height: 148px;
       }
+    }
+
+    @container (min-width: 1060px) {
+      .cockpit-grid:not([data-layout="compact"]) {
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) minmax(0, 0.86fr);
+        align-items: start;
+        gap: 12px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .wide-rail {
+        display: flex;
+      }
+    }
+
+    .cockpit-grid[data-layout="wide"] .wide-rail {
+      display: flex;
     }
   }
 `;
@@ -719,7 +746,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
 
   return html`
     <div class="kia-shell">
-      <div class="cockpit-grid">
+      <div class="cockpit-grid" data-layout=${h.config.layout || "auto"}>
         <!-- Left Column: Hero Showcase + Calm Dock -->
         <div class="cockpit-col">
           <section class="hero-card" part="hero">
@@ -1122,6 +1149,83 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             </button>
           </div>
         </div>
+
+        <!-- 3rd Column (Wide Desktop >=1060px or layout="wide"): Range Projections, Perimeter & Studio Rail -->
+        <aside class="wide-rail">
+          <section class="kia-card">
+            <div class="kia-card-hdr">
+              <span class="kia-eyebrow">RANGE PROJECTIONS</span>
+              <span class="kia-badge emerald">CAP ${activeLim}%</span>
+            </div>
+            <div class="kia-grid-2">
+              <div class="kia-tile">
+                <div class="kia-tile-cap">AT ${activeLim}% CAP</div>
+                <div class="kia-tile-val" style="color:var(--kia-accent-emerald)">
+                  ${socOk && Number.isFinite(rng) && soc > 0
+                    ? Math.round(Math.max(rng, rng * (100 / soc)) * (activeLim / 100))
+                    : "—"}
+                  <span style="font-size:10px;color:var(--kia-text-muted)">${h.distUnit}</span>
+                </div>
+              </div>
+              <div class="kia-tile">
+                <div class="kia-tile-cap">FULL 100%</div>
+                <div class="kia-tile-val">
+                  ${socOk && Number.isFinite(rng) && soc > 0
+                    ? Math.round(Math.max(rng, rng * (100 / soc)))
+                    : "—"}
+                  <span style="font-size:10px;color:var(--kia-text-muted)">${h.distUnit}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="kia-card">
+            <div class="kia-card-hdr">
+              <span class="kia-eyebrow">SECURITY &amp; PERIMETER</span>
+              <span class="kia-badge ${closures.length > 0 ? "danger" : "emerald"}">
+                ${closures.length > 0 ? `${closures.length} OPEN` : "ALL SECURED"}
+              </span>
+            </div>
+            <div style="font-size:11px;font-weight:700;color:var(--kia-text-secondary);">
+              ${closures.length > 0
+                ? `Open closures: ${closures.map((c) => c.lbl).join(", ")}`
+                : "Doors, hood, trunk, and roof closed."}
+            </div>
+          </section>
+
+          <section class="kia-card">
+            <div class="kia-card-hdr">
+              <span class="kia-eyebrow">STUDIOS</span>
+              <span class="kia-badge sky">7 VIEWS</span>
+            </div>
+            <div class="studio-rail-grid">
+              ${(
+                [
+                  { v: "climate", l: "Climate", ic: "mdi:fan" },
+                  { v: "charging", l: "Charging", ic: "mdi:ev-station" },
+                  { v: "diagnostics", l: "Diagnostics", ic: "mdi:car-info" },
+                  { v: "analytics", l: "Analytics", ic: "mdi:chart-areaspline" },
+                  { v: "departure", l: "Departure", ic: "mdi:clock-outline" },
+                  { v: "location", l: "Location", ic: "mdi:map-marker-outline" },
+                ] as const
+              ).map(
+                (item) => html`
+                  <button
+                    class="kia-btn kia-pill-btn"
+                    style="height:34px;font-size:10.5px;"
+                    @click=${() => {
+                      fireHaptic(host, "light");
+                      navigateSubview(item.v);
+                    }}
+                  >
+                    <ha-icon icon=${item.ic} style="--mdc-icon-size:14px;color:var(--kia-accent-sky)"></ha-icon>
+                    ${item.l}
+                  </button>
+                `,
+              )}
+            </div>
+          </section>
+        </aside>
       </div>
     </div>
   `;

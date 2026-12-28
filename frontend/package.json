@@ -1,6 +1,6 @@
 {
   "name": "kia-ev-cockpit-frontend",
-  "version": "4.0.0-alpha.3",
+  "version": "4.0.0-beta.1",
   "private": true,
   "type": "module",
   "scripts": {

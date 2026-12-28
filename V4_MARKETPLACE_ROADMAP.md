@@ -52,9 +52,11 @@ In v3.x (`main`), users install the dashboard via `ev9_sync.py`, `packages/ev9.y
 - [x] **Milestone 2 — Lit Atelier Web Component Suite (Complete on `v4-marketplace`, `4.0.0-alpha.3`)**
   - Ported adaptive Container-Query Cockpit (`cockpit.ts`): Hero Showcase (custom hero PNG, dynamic halo, Wallbox/Tether/Beacon charging SVGs, Silhouette Pins & Universal Pill closures, thermal airflow SVG, Charge Port calibration crosshair, command-in-flight pill), Calm Dock Quick Controls (tap + 480ms hold-to-studio shortcuts), 2×2 Bento Cards (static Climate icon + staged target-temp stepper + inline AC/DC cap stepper), and Vitals strip.
   - Ported all 7 zero-scroll, balanced-pill native subview studios (`studios-comfort.ts`, `studios-telemetry.ts`): Climate & Comfort (60px stepper + custom Winter/Summer Save Mode + 4×2 Live Cabin Telemetry), Energy & Charging/TOU, Diagnostics (2×2 Doors + 3-col Body + 4-col TPMS), Session & Ledger Analytics (single kW curve + W/M/YTD ledger), Departure Planner, Location & Quick Find, and Live Configuration Studio (4 equal model pickers, Auto/Light/Dark switcher, no paint finish picker).
-- [ ] **Milestone 3 — Zero-YAML Dashboard Strategy & Visual Editor**
-  - Implement responsive 1-col / 2-col / 3-col strategy layout + `<kia-ev-cockpit-editor>` visual card editor + compiled `custom_components/kia_ev_cockpit/frontend/kia-ev-cockpit.js`.
+- [x] **Milestone 3 — Zero-YAML Dashboard Strategy & Visual Editor (Complete on `v4-marketplace`, `4.0.0-beta.1`)**
+  - Implemented accessible `<kia-ev-cockpit-editor>` (`editor.ts`) wired via `getConfigElement()` + `getStubConfig(hass)` with live Kia vehicle auto-discovery, 4 equal model buttons, custom hero image live preview, Theme/Layout radio controls, and 8-view selector.
+  - Upgraded responsive 1-col (phone) / 2-col (tablet) / 3-col (wide desktop with Range Projections, Security & 7-Studio Rail) adaptive container layout (`cockpit.ts`).
+  - Upgraded `ll-strategy-dashboard-kia-ev-cockpit` + added `ll-strategy-view-kia-ev-cockpit` with zero-config auto-discovery from `KiaHybridComfortAvailableSensor` metadata and multi-vehicle tab support; compiled production bundle committed at `custom_components/kia_ev_cockpit/frontend/kia-ev-cockpit.js`.
 - [ ] **Milestone 4 — Marketplace Catalog Submission (`hacs/default`)**
-  - Merge `v4-marketplace` → `main` once Milestones 1–3 are live-tested on HA.
-  - Publish GitHub Release `v4.0.0` (with compiled bundle committed/attached).
+  - Live-test `v4.0.0-beta.1` on Home Assistant (`Settings → Devices & Services → Kia EV Cockpit`), then merge `v4-marketplace` → `main`.
+  - Publish GitHub Release `v4.0.0` (with compiled bundle committed).
   - Add 1-click My Home Assistant Marketplace badge to `README.md` and open alphabetical PR to `hacs/default` (`integration`).
