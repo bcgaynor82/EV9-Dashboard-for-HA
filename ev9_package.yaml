@@ -113,18 +113,6 @@ input_select:
       - Auto
       - Dark
       - Light
-  ev9_hero_finish:
-    name: EV9 hero paint finish
-    icon: mdi:palette-outline
-    options:
-      - Original
-      - Ocean Blue
-      - Snow White
-      - Panthera Metal
-      - Aurora Black
-      - Ivory Silver
-      - Pebble Gray
-      - Flare Red
   ev9_ac_current_level:
     name: EV9 AC charging current
     icon: mdi:current-ac

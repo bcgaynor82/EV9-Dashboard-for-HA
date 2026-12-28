@@ -151,7 +151,7 @@ Everything below lives in the **`⚙` Dashboard Configuration** popup and update
    - Open **`⚙` Dashboard Configuration** and set **Hero Image Path** to `/local/my_ev6.png` *(Home Assistant automatically maps `/config/www/` to `/local/`)*.
    - Update **Vehicle Name** (e.g., `EV6 GT`, `EV9 Land`, `Niro EV`).
 2. **Align Your Charge Port (Live Calibration)**
-   - Tap a **Kia Model Preset** (`EV9 Preset`, `EV6`, `Niro EV`, `EV3`) to pre-fill battery size and port side.
+   - Tap a **Kia Model Preset** (`EV9`, `EV6`, `Niro EV`, `EV3`) to pre-fill battery size and port side.
    - Toggle **Crosshair** ON, choose **Cable Left** or **Cable Right**, and drag **Port Horizontal (X)** and **Port Vertical (Y)** until the glowing port dot sits dead-center on your car's charge door in the **Live Hero Preview**.
    - Toggle **Crosshair** OFF when finished!
 3. **Pick Your Style & Regional Settings**

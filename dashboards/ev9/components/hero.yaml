@@ -38,7 +38,6 @@ triggers_update:
 - sensor.ev9_next_service
 - sensor.ev9_dtc_count
 - input_select.ev9_charge_anim_style
-- input_select.ev9_hero_finish
 - input_text.ev9_pending_action
 - sensor.ev9_api_action_in_progress
 - input_text.ev9_vehicle_name
@@ -322,7 +321,6 @@ custom_fields:
       triggers_update:
       - input_select.ev9_theme_mode
       - input_select.ev9_charge_anim_style
-      - input_select.ev9_hero_finish
       - input_text.ev9_hero_image
       - input_number.ev9_port_x
       - input_number.ev9_port_y
@@ -403,18 +401,6 @@ custom_fields:
             const aura = pins.length ? C('rgba(220,38,38,0.22)', 'rgba(244,63,94,0.40)') : chg ? (isDc ? C('rgba(37,99,235,0.24)', 'rgba(56,189,248,0.48)') : C('rgba(22,163,74,0.24)', 'rgba(34,197,94,0.45)')) : climOn ? (thermal === 'warming' ? C('rgba(234,88,12,0.24)', 'rgba(255,123,41,0.44)') : C('rgba(37,99,235,0.22)', 'rgba(56,189,248,0.42)')) : C('rgba(17,24,39,0.12)', 'rgba(56,189,248,0.30)');
             const pinsHtml = showPins ? `<div style="position:absolute;inset:0;pointer-events:none;z-index:3;"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">${pins.map(p => `<line x1="${p.ax}" y1="${p.ay}" x2="${p.px}" y2="${p.py}" stroke-width="0.6" opacity="0.9" style="stroke:${p.col};"/><circle cx="${p.ax}" cy="${p.ay}" r="1.2" style="fill:${p.col};"/>`).join('')}</svg>${pins.map(p => `<div class="pin-pulse" style="position:absolute;left:${p.px}%;top:${p.py}%;transform:${p.dir === 'down' ? 'translate(-50%,0%)' : 'translate(-50%,-100%)'};"><div style="background:${C('rgba(255,255,255,0.96)', 'rgba(10,15,24,0.94)')};border:1px solid ${p.col};color:${C('#111827', '#fff')};font-size:9.5px;font-weight:900;padding:2.5px 7px;border-radius:999px;line-height:1;white-space:nowrap;box-shadow:0 2px 8px ${C('rgba(17,24,39,0.12)', 'transparent')};">${p.label}</div></div>`).join('')}</div>` : '';
             const heroImg = ok(S('input_text.ev9_hero_image')) ? S('input_text.ev9_hero_image') : '/local/ev9/hero.png';
-            const fin = S('input_select.ev9_hero_finish') || 'Original';
-            const finMap = {
-              'Original': '',
-              'Ocean Blue': 'sepia(1) hue-rotate(178deg) saturate(3.2) brightness(0.92) contrast(1.06) ',
-              'Snow White': 'saturate(0.05) brightness(1.42) contrast(1.04) ',
-              'Panthera Metal': 'saturate(0.10) brightness(0.76) contrast(1.16) ',
-              'Aurora Black': 'saturate(0.08) brightness(0.56) contrast(1.28) ',
-              'Ivory Silver': 'saturate(0.08) brightness(1.22) contrast(1.02) ',
-              'Pebble Gray': 'sepia(0.35) hue-rotate(165deg) saturate(1.15) brightness(1.06) ',
-              'Flare Red': 'sepia(1) hue-rotate(316deg) saturate(4.2) brightness(0.86) contrast(1.10) '
-            };
-            const finFx = finMap[fin] || '';
             const pxRaw = num('input_number.ev9_port_x'), pyRaw = num('input_number.ev9_port_y');
             const pxN = (isFinite(pxRaw) && pxRaw > 5) ? pxRaw : 27.6;
             const pyN = (isFinite(pyRaw) && pyRaw > 10) ? pyRaw : 46.0;
@@ -448,7 +434,7 @@ custom_fields:
             const airSvg = climOn ? `<svg viewBox="0 0 731 324" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;"><path d="M 330 84 Q 345 64 330 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="ev9-air1" style="stroke:${tCol};"/><path d="M 372 78 Q 388 58 372 38" fill="none" stroke-width="2.4" stroke-linecap="round" class="ev9-air2" style="stroke:${tCol};"/><path d="M 414 84 Q 429 64 414 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="ev9-air3" style="stroke:${tCol};"/></svg>` : '';
             const thFx = climOn ? `<div style="position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:18px;background:radial-gradient(ellipse at 50% 55%,${thermal === 'warming' ? C('rgba(234,88,12,0.18)', 'rgba(255,123,41,0.28)') : C('rgba(37,99,235,0.16)', 'rgba(56,189,248,0.26)')} 0%,transparent 70%);animation:hBr 2.4s ease-in-out infinite alternate;"></div>` : '';
             const carSh = 'drop-shadow(0 16px 20px ' + C('rgba(17,24,39,0.32)', 'rgba(0,0,0,0.92)') + ')';
-            return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,${sCol} 52%,transparent),transparent);z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:370px;margin:${hMargin};"><img src="${heroImg}" style="width:100%;height:auto;display:block;pointer-events:none;filter:${finFx}${carSh}${climOn ? ` drop-shadow(0 0 12px ${tGlow})` : ''};"/>${airSvg}${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-air1,.ev9-air2,.ev9-air3{stroke-dasharray:18 40;animation:airF 2.1s ease-in-out infinite}.ev9-air2{animation-delay:-0.7s}.ev9-air3{animation-delay:-1.4s}@keyframes airF{0%{stroke-dashoffset:58;opacity:0}35%{opacity:.8}100%{stroke-dashoffset:0;opacity:0}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
+            return `<div style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div style="position:absolute;bottom:6px;width:92%;height:54px;background:radial-gradient(ellipse at 50% 60%,${aura} 0%,transparent 72%);filter:blur(24px);z-index:1;"></div><div style="position:absolute;bottom:1px;width:82%;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,${sCol} 52%,transparent),transparent);z-index:1;"></div>${thFx}<div style="position:relative;z-index:2;width:100%;max-width:370px;margin:${hMargin};"><img src="${heroImg}" style="width:100%;height:auto;display:block;pointer-events:none;filter:${carSh}${climOn ? ` drop-shadow(0 0 12px ${tGlow})` : ''};"/>${airSvg}${cable}${pinsHtml}</div></div><style>.pin-pulse{animation:pB 2s ease-in-out infinite alternate}@keyframes pB{from{opacity:.82}to{opacity:1}}@keyframes hBr{from{opacity:.65}to{opacity:1}}.ev9-air1,.ev9-air2,.ev9-air3{stroke-dasharray:18 40;animation:airF 2.1s ease-in-out infinite}.ev9-air2{animation-delay:-0.7s}.ev9-air3{animation-delay:-1.4s}@keyframes airF{0%{stroke-dashoffset:58;opacity:0}35%{opacity:.8}100%{stroke-dashoffset:0;opacity:0}}.ev9-cm1{stroke-dasharray:46 214;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite}.ev9-cm2{stroke-dasharray:22 238;animation:cFl 1.8s cubic-bezier(.4,0,.2,1) infinite;animation-delay:-0.9s}.ev9-dc .ev9-cm1{stroke-dasharray:64 196;animation-duration:0.95s;animation-timing-function:linear}.ev9-dc .ev9-cm2{stroke-dasharray:34 226;animation-duration:0.95s;animation-timing-function:linear;animation-delay:-0.47s}@keyframes cFl{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}.ev9-rp1,.ev9-rp2{transform-box:fill-box;transform-origin:center;animation:pRp 2.2s ease-out infinite}.ev9-rp2{animation-delay:-1.1s}.ev9-dc .ev9-rp1,.ev9-dc .ev9-rp2{animation-duration:1.2s}.ev9-dc .ev9-rp2{animation-delay:-0.6s}@keyframes pRp{0%{transform:scale(.28);opacity:.92}100%{transform:scale(1.12);opacity:0}}.ev9-pc{transform-box:fill-box;transform-origin:center;animation:pCr 2s ease-in-out infinite}@keyframes pCr{0%,100%{opacity:.68;transform:scale(.94)}50%{opacity:1;transform:scale(1.1)}}</style>`;
           ]]]
   bar:
     card:

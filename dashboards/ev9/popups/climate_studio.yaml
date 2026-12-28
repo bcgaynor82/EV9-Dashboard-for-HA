@@ -31,45 +31,23 @@ cards:
     custom_fields:
       lbl:
         - justify-self: start
+        - width: 100%
         - min-width: 0
+        - overflow: visible
       val:
         - justify-self: center
+        - overflow: visible
   custom_fields:
-    lbl:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        entity: climate.ev9_climate_control
-        triggers_update:
-          - input_select.ev9_theme_mode
-          - climate.ev9_climate_control
-          - switch.ev9_climate
-          - binary_sensor.ev9_hvac
-        show_name: false
-        show_icon: false
-        tap_action:
-          action: none
-        styles:
-          card:
-            - background: transparent
-            - border: none
-            - box-shadow: none
-            - padding: '0'
-            - text-align: left
-          grid:
-            - grid-template-areas: '"c"'
-            - grid-template-columns: 1fr
-        custom_fields:
-          c: |
-            [[[
-              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-              const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on';
-              const u = hass.config.unit_system.temperature || '°F';
-              const curRaw = states['climate.ev9_climate_control']?.attributes?.current_temperature;
-              const cur = curRaw != null && curRaw !== '' ? Number(curRaw) : NaN;
-              const sub = on ? (isFinite(cur) ? `HVAC Active · Cabin ${Math.round(cur)}${u}` : 'HVAC Running') : (isFinite(cur) ? `Standby · Cabin ${Math.round(cur)}${u}` : 'Target Setpoint');
-              return `<div style="text-align:left;line-height:1.15;"><div style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">CABIN TEMPERATURE</div><div style="font-size:11px;font-weight:700;color:${on ? C('#15803d', '#4ade80') : C('#374151', '#94a3b8')};margin-top:3px;">${sub}</div></div>`;
-            ]]]
+    lbl: |
+      [[[
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+        const on = states['switch.ev9_climate']?.state === 'on' || states['binary_sensor.ev9_hvac']?.state === 'on';
+        const u = hass.config.unit_system.temperature || '°F';
+        const curRaw = states['climate.ev9_climate_control']?.attributes?.current_temperature;
+        const cur = curRaw != null && curRaw !== '' ? Number(curRaw) : NaN;
+        const sub = on ? (isFinite(cur) ? `HVAC Active · Cabin ${Math.round(cur)}${u}` : 'HVAC Running') : (isFinite(cur) ? `Standby · Cabin ${Math.round(cur)}${u}` : 'Target Setpoint');
+        return `<div style="text-align:left;line-height:1.2;padding:1px 0;"><div style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};white-space:nowrap;">CABIN TEMPERATURE</div><div style="font-size:11px;font-weight:700;color:${on ? C('#15803d', '#4ade80') : C('#374151', '#94a3b8')};margin-top:3px;white-space:nowrap;">${sub}</div></div>`;
+      ]]]
     m:
       do_not_eval: true
       card:
@@ -101,36 +79,14 @@ cards:
             - width: 18px
             - height: 18px
             - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#f8fafc'); ]]]"
-    val:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        entity: climate.ev9_climate_control
-        triggers_update:
-          - input_select.ev9_theme_mode
-          - climate.ev9_climate_control
-        show_name: false
-        show_icon: false
-        tap_action:
-          action: none
-        styles:
-          card:
-            - background: transparent
-            - border: none
-            - box-shadow: none
-            - padding: '0'
-          grid:
-            - grid-template-areas: '"c"'
-            - grid-template-columns: 1fr
-        custom_fields:
-          c: |
-            [[[
-              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-              const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
-              const tR = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
-              const t = isFinite(tR) && tR > 0 ? Math.round(tR) : (f ? 72 : 22);
-              return `<div style="text-align:center;font-size:24px;font-weight:900;color:${C('#111827', '#ffffff')};letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1;">${t}<span style="font-size:13px;font-weight:800;color:${C('#374151', '#94a3b8')};">${u}</span></div>`;
-            ]]]
+    val: |
+      [[[
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+        const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
+        const tR = Number(states['climate.ev9_climate_control']?.attributes?.temperature);
+        const t = isFinite(tR) && tR > 0 ? Math.round(tR) : (f ? 72 : 22);
+        return `<div style="text-align:center;font-size:24px;font-weight:900;color:${C('#111827', '#ffffff')};letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1;">${t}<span style="font-size:13px;font-weight:800;color:${C('#374151', '#94a3b8')};">${u}</span></div>`;
+      ]]]
     p:
       do_not_eval: true
       card:
