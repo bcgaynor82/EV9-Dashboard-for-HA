@@ -20,10 +20,10 @@ cards:
       text: "[[[ return states['lock.ev9_door_lock']?.state === 'locked' ? 'Unlock EV9 doors?' : 'Lock EV9 doors?'; ]]]"
   styles:
     card:
-    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return entity?.state === 'locked' ? (L ? '#ffffff' : 'rgba(15, 24, 38, 0.80)') : (L ? '#fffbeb' : 'rgba(251, 191, 36, 0.20)'); ]]]"
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return entity?.state === 'locked' ? (C('#ffffff', 'rgba(15, 24, 38, 0.80)')) : (C('#fffbeb', 'rgba(251, 191, 36, 0.20)')); ]]]"
     - border-radius: 17px
-    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return entity?.state === 'locked' ? (L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)') : (L ? '1.5px solid rgba(217, 119, 6, 0.55)' : '1.5px solid rgba(251, 191, 36, 0.68)'); ]]]"
-    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 8px rgba(17, 24, 39, 0.04)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.07)'; ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return entity?.state === 'locked' ? ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)')) : ('1.5px solid ' + C('rgba(217, 119, 6, 0.55)', 'rgba(251, 191, 36, 0.68)')); ]]]"
+    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.07)'); ]]]"
     - height: 60px
     - padding: 5px 4px
     - cursor: pointer
@@ -42,10 +42,10 @@ cards:
   custom_fields:
     c: |
       [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false);
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
         const lk = entity?.state === 'locked';
-        const ic = lk ? (L ? '#16a34a' : '#22c55e') : (L ? '#d97706' : '#fbbf24');
-        const tx = lk ? (L ? '#374151' : '#cbd5e1') : (L ? '#b45309' : '#fbbf24');
+        const ic = lk ? (C('#16a34a', '#22c55e')) : (C('#d97706', '#fbbf24'));
+        const tx = lk ? (C('#374151', '#cbd5e1')) : (C('#b45309', '#fbbf24'));
         return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="${lk ? 'mdi:lock' : 'mdi:lock-open-variant'}" style="--mdc-icon-size:21px;width:21px;height:21px;color:${ic};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${tx};line-height:1;">${lk ? 'Locked' : 'Open'}</span></div>`;
       ]]]
 - type: custom:button-card
@@ -63,10 +63,10 @@ cards:
       target_entity: button.ev9_start_hazard_lights
   styles: &ev9_s1
     card:
-    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '#ffffff' : 'rgba(15, 24, 38, 0.80)'; ]]]"
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#ffffff', 'rgba(15, 24, 38, 0.80)'); ]]]"
     - border-radius: 17px
-    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'; ]]]"
-    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 8px rgba(17, 24, 39, 0.04)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.07)'; ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.07)'); ]]]"
     - height: 60px
     - padding: 5px 4px
     - cursor: pointer
@@ -85,8 +85,8 @@ cards:
   custom_fields:
     c: |
       [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false);
-        return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:${L ? '#374151' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${L ? '#4b5563' : '#a3b3c6'};line-height:1;">Flash</span></div>`;
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+        return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:${C('#374151', '#cbd5e1')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${C('#4b5563', '#a3b3c6')};line-height:1;">Flash</span></div>`;
       ]]]
 - type: custom:button-card
   entity: button.ev9_start_horn_and_lights
@@ -107,8 +107,8 @@ cards:
   custom_fields:
     c: |
       [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false);
-        return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:${L ? '#374151' : '#cbd5e1'};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${L ? '#4b5563' : '#a3b3c6'};line-height:1;">Horn</span></div>`;
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+        return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:21px;width:21px;height:21px;color:${C('#374151', '#cbd5e1')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${C('#4b5563', '#a3b3c6')};line-height:1;">Horn</span></div>`;
       ]]]
 - type: custom:button-card
   entity: binary_sensor.ev9_defrost
@@ -126,10 +126,10 @@ cards:
       target_entity: switch.ev9_defrost
   styles:
     card:
-    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return entity?.state === 'on' ? (L ? '#eff6ff' : 'rgba(56, 189, 248, 0.22)') : (L ? '#ffffff' : 'rgba(15, 24, 38, 0.80)'); ]]]"
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return entity?.state === 'on' ? (C('#eff6ff', 'rgba(56, 189, 248, 0.22)')) : (C('#ffffff', 'rgba(15, 24, 38, 0.80)')); ]]]"
     - border-radius: 17px
-    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return entity?.state === 'on' ? (L ? '1.5px solid rgba(37, 99, 235, 0.50)' : '1.5px solid rgba(56, 189, 248, 0.68)') : (L ? '1px solid rgba(17, 24, 39, 0.09)' : '1px solid rgba(255, 255, 255, 0.10)'); ]]]"
-    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false); return L ? '0 2px 8px rgba(17, 24, 39, 0.04)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.07)'; ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return entity?.state === 'on' ? ('1.5px solid ' + C('rgba(37, 99, 235, 0.50)', 'rgba(56, 189, 248, 0.68)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)')); ]]]"
+    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.07)'); ]]]"
     - height: 60px
     - padding: 5px 4px
     - cursor: pointer
@@ -148,9 +148,9 @@ cards:
   custom_fields:
     c: |
       [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', L = tm === 'Light' || (tm === 'Auto' && hass?.themes?.darkMode === false);
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
         const on = entity?.state === 'on';
-        const ic = on ? (L ? '#2563eb' : '#7dd3fc') : (L ? '#374151' : '#cbd5e1');
-        const tx = on ? (L ? '#1d4ed8' : '#7dd3fc') : (L ? '#4b5563' : '#a3b3c6');
+        const ic = on ? (C('#2563eb', '#7dd3fc')) : (C('#374151', '#cbd5e1'));
+        const tx = on ? (C('#1d4ed8', '#7dd3fc')) : (C('#4b5563', '#a3b3c6'));
         return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:21px;width:21px;height:21px;color:${ic};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:700;color:${tx};line-height:1;">Defrost</span></div>`;
       ]]]

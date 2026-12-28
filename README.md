@@ -6,7 +6,7 @@ Built as a **single adaptive dashboard** (`v3.0`), it automatically adjusts betw
 
 - **Current Release**: **`v3.0.0`** (`main` branch)
 - **Supported Screens**: Single adaptive dashboard — Phone (`< 840px`) & Tablet / Desktop (`≥ 840px`)
-- **Adaptive Themes**: **`Auto` | `Dark` | `Light`** — follows each device's HA Companion App / OS theme automatically (`Auto` default), switching smoothly between **Atelier Midnight** (Dark) and **Alabaster Minimal** (Light), including adaptive map tiles
+- **Adaptive Themes**: **`Auto` | `Dark` | `Light`** — follows each device's HA Companion App / OS theme automatically (`Auto` default) via native CSS `light-dark()` for **instant switching with no page refresh**, between **Atelier Midnight** (Dark) and **Alabaster Minimal** (Light), including adaptive map tiles
 - **Global Ready**: Automatically uses your Home Assistant distance units (`mi` or `km`), temperature units (`°F` or `°C`), and selectable currency (`$`, `€`, `£`, `C$`, `A$`)
 
 <p align="center">
@@ -30,11 +30,11 @@ Built as a **single adaptive dashboard** (`v3.0`), it automatically adjusts betw
   - **Phone / Portrait (`< 840px`)**: Open-canvas Studio Hero stage, 4-button Calm Dock, and 2×2 Atelier Bento Grid fit cleanly on a single mobile screen.
   - **Tablet / Landscape (`≥ 840px`)**: Automatically expands into a balanced 2-column cockpit pairing the Hero + Quick Controls + 5-tile **Vehicle Vitals & Perimeter** strip on the left with a live theme-matched **Location Map** and the 2×2 Bento Grid on the right.
 - **Adaptive Dark & Light Modes (`Auto` | `Dark` | `Light`)**
-  - Defaults to **`Auto`**, automatically matching each device's Home Assistant Companion App or OS theme — so your phone can run **Alabaster Minimal** in daylight while a wall tablet runs **Atelier Midnight** at night.
-  - Override anytime with 1 tap in **`⚙` Dashboard Configuration** (`Auto`, `Dark`, or `Light`), updating the Hero stage, bento cards, popups, charts, and map tiles instantly.
+  - Defaults to **`Auto`**, automatically matching each device's Home Assistant Companion App or OS theme via browser-native CSS `light-dark()` — repaints **instantly with zero refresh** when your phone/tablet switches between Day and Night, so your phone can run **Alabaster Minimal** in daylight while a wall tablet runs **Atelier Midnight** at night.
+  - Override anytime with 1 tap in **`⚙` Dashboard Configuration** (`Auto`, `Dark`, or `Light`), updating the Hero stage, bento cards, popups, charts, and map tiles immediately.
 - **Studio Hero Stage & Live Charging Animations**
   - Displays your vehicle over a studio spotlight (midnight-blue in Dark, gallery-silver in Alabaster Light) with paired **Range + Battery %** readout, color-coded **AC (emerald)** and **DC (blue/cyan)** limit markers directly on the charge bar, and live charging power + completion clock ETA.
-  - Choose from **3 live charging animations** right inside the dashboard: **Tether** (minimal glowing cable), **Wallbox** (pedestal + flowing cable), or **Beacon** (pulsing port halo) — mirrored automatically for **Left** or **Right** charge ports.
+  - Choose from **3 live charging animations** right inside the dashboard: **Tether** (minimal glowing cable), **Wallbox** (pedestal + flowing cable), or **Beacon** (port pulse halo) — mirrored automatically for **Left** or **Right** charge ports.
   - Tap the **Vehicle** for Diagnostics & Health, the **Location Pill** for the interactive map + Find My Car, the **Charge Bar** for Energy & Charging Studio, or **`⚙`** for Dashboard Configuration.
 - **In-App Dashboard Configuration (`⚙` Button — No YAML Editing!)**
   - Switch **Appearance & Theme** (`Auto` | `Dark` | `Light`), upload your own vehicle photo, pick a 1-tap Kia preset (**EV9**, **EV6**, **Niro EV**, **EV3**), align your exact charge port with a **live interactive preview + crosshair**, switch charging animation styles, toggle closure alerts (**Silhouette Pins** vs **Universal Pill**), set currency / battery pack size / electricity rates, auto-detect your Kia + smart home charger, and pull future GitHub updates in 1 tap.
@@ -58,7 +58,7 @@ If you are new to Home Assistant, don't worry — every plugin below can be inst
 3. **Three HACS Frontend plugins** *(search & download each under HACS → Frontend, then reload browser)*:
    - **[button-card](https://github.com/custom-cards/button-card)** — powers the Studio Hero, Calm Dock, and Bento cards
    - **[browser_mod](https://github.com/thomasloven/hass-browser_mod)** — powers all interactive popups *(important: after downloading in HACS and restarting HA, also add it under **Settings → Devices & Services → + Add Integration → Browser Mod**!)*
-   - **[card-mod](https://github.com/thomasloven/lovelace-card-mod)** — styles the dark-mode map card and popup sheets
+   - **[card-mod](https://github.com/thomasloven/lovelace-card-mod)** — styles the adaptive map card and popup sheets
 
 ### Optional (Recommended)
 - **Time & Date** (`sensor.time`) — built-in Home Assistant integration (**Settings → Devices & Services → + Add Integration → Time & Date → Time**). Keeps the top-right `4m` sync age pill updating every minute.
@@ -72,24 +72,30 @@ The fastest and easiest way to install (and stay up to date!) is the included **
 
 ### Step 1: Download and Run the Installer (1 Command)
 
-Open a terminal on your Home Assistant server (e.g., the **Advanced SSH & Web Terminal** add-on on Home Assistant OS, or your Docker/NAS shell where `/config` lives) and run:
+Open the **Advanced SSH & Web Terminal** add-on *(Home Assistant OS)* or your **Docker / NAS shell** *(Home Assistant Container)* and run:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/bcgaynor82/EV9-Dashboard-for-HA/main/ev9_sync.py -o /config/ev9_sync.py
-python3 /config/ev9_sync.py --branch main --config-dir /config
+HA_DIR=$( [ -d /homeassistant ] && [ -w /homeassistant ] && echo /homeassistant || echo /config )
+curl -fsSL https://raw.githubusercontent.com/bcgaynor82/EV9-Dashboard-for-HA/main/ev9_sync.py -o "$HA_DIR/ev9_sync.py"
+python3 "$HA_DIR/ev9_sync.py" --branch main --config-dir "$HA_DIR"
 ```
 
+> **Home Assistant OS notes:**
+> - Run this inside the **Advanced SSH & Web Terminal** add-on (not the `ha >` OS host console, where `/` is read-only — on the host console the config path is `/mnt/data/supervisor/homeassistant`).
+> - On HA OS, SSH add-ons mount your config folder at **`/homeassistant`** (which Home Assistant Core internally sees as `/config` — the command above detects this automatically, and in-app 1-tap GitHub updates work seamlessly on both HA OS and Docker).
+> - If you use the official **Terminal & SSH** add-on and see `python3: not found`, install it once with `apk add python3` and re-run the `python3` line above.
+
 You should see a summary confirming all 23 files were placed into:
-- `/config/packages/ev9.yaml` *(helpers, telemetry sensors, alerts & departure automations)*
-- `/config/packages/ev9_scripts.yaml` *(resilient Kia Connect command scripts)*
-- `/config/dashboards/ev9-dashboard.yaml` & `/config/dashboards/ev9/*` *(adaptive dashboard + modular components & popups)*
-- `/config/www/ev9/hero.png` & `/config/www/ev9/ev9-marker.png` *(vehicle studio render & custom map pin)*
+- `<config>/packages/ev9.yaml` *(helpers, telemetry sensors, alerts & departure automations)*
+- `<config>/packages/ev9_scripts.yaml` *(resilient Kia Connect command scripts)*
+- `<config>/dashboards/ev9-dashboard.yaml` & `<config>/dashboards/ev9/*` *(adaptive dashboard + modular components & popups)*
+- `<config>/www/ev9/hero.png` & `<config>/www/ev9/ev9-marker.png` *(vehicle studio render & custom map pin)*
 
 ---
 
 ### Step 2: Register the Dashboard in `configuration.yaml` & Restart
 
-Open **`/config/configuration.yaml`** and add (or merge into existing `homeassistant:` / `lovelace:` blocks):
+Open **`configuration.yaml`** (in `/homeassistant/` on HA OS SSH add-ons or `/config/` on Docker) and add (or merge into existing `homeassistant:` / `lovelace:` blocks):
 
 ```yaml
 homeassistant:
@@ -188,10 +194,19 @@ The Hero stage uses a dark radial studio spotlight designed for transparent `.pn
 </details>
 
 <details>
+<summary><strong><code>curl: (23) client returned ERROR on write</code> during Step 1 on Home Assistant OS</strong></summary>
+
+Error 23 means `curl` could not write to the destination folder. On newer Home Assistant OS installs:
+1. Make sure you are running inside the **Advanced SSH & Web Terminal** add-on (not the `ha >` host OS console, where `/` is read-only and the config folder lives at `/mnt/data/supervisor/homeassistant`).
+2. Inside HA OS SSH add-ons, your config folder is mounted at **`/homeassistant`** instead of `/config`. Use the auto-detecting command in Step 1 above (or explicitly pass `-o /homeassistant/ev9_sync.py` and `--config-dir /homeassistant`).
+3. If `python3` is missing in the official **Terminal & SSH** add-on, install it with `apk add python3` or switch to **Advanced SSH & Web Terminal**.
+</details>
+
+<details>
 <summary><strong>Upgrading from v2.5.1 (two separate Phone & Tablet dashboards)?</strong></summary>
 
 1. Sync to **`main`** (via **Sync Now** or `ev9_sync.py --branch main --config-dir /config`).
-2. In `/config/configuration.yaml`, replace the two old `ev9-phone` and `ev9-tablet` entries under `lovelace: dashboards:` with the single `ev9-dashboard` entry shown in Step 4 above.
+2. In `configuration.yaml`, replace the two old `ev9-phone` and `ev9-tablet` entries under `lovelace: dashboards:` with the single `ev9-dashboard` entry shown in Step 2 above.
 3. Restart Home Assistant.
 </details>
 
@@ -211,7 +226,7 @@ The Hero stage uses a dark radial studio spotlight designed for transparent `.pn
 │       │   ├── card_climate.yaml       # Climate bento + clamped temp stepper
 │       │   ├── card_session.yaml       # Last Charge / Live Session bento
 │       │   ├── card_departure.yaml     # Departure scheduler bento
-│       │   ├── map.yaml                # Tablet inline dark-mode live map
+│       │   ├── map.yaml                # Tablet inline adaptive live map
 │       │   └── vitals.yaml             # Tablet 5-tile Vitals & Perimeter glance strip
 │       └── popups/                     # Interactive browser_mod modal sheets
 │           ├── configuration.yaml      # Dedicated Dashboard Configuration + Live Hero Preview
@@ -244,7 +259,7 @@ The dashboard uses standard `kia_uvo` entity names (`<prefix>` defaults to `ev9`
 | **Climate & Comfort** | `switch.<prefix>_climate`, `climate.<prefix>_climate_control`, `switch.<prefix>_defrost`, `binary_sensor.<prefix>_defrost`, `binary_sensor.<prefix>_air_conditioner`, `binary_sensor.<prefix>_steering_wheel_heater`, `binary_sensor.<prefix>_side_mirror_heater`, `binary_sensor.<prefix>_back_window_heater` |
 | **Perimeter & TPMS** *(auto-hides missing trim sensors)* | `binary_sensor.<prefix>_front_left_door`, `binary_sensor.<prefix>_front_right_door`, `binary_sensor.<prefix>_back_left_door`, `binary_sensor.<prefix>_back_right_door`, `binary_sensor.<prefix>_hood`, `binary_sensor.<prefix>_trunk`, `binary_sensor.<prefix>_sunroof`, `binary_sensor.<prefix>_tire_pressure_all` |
 | **Optional Home EVSE (Any Brand)** *(configured via `evse:` in `kia_ev_config.yaml`)* | `status_entity`, `power_entity` *(auto W→kW)*, `energy_entity`, `cost_entity` *(optional)*, `range_entity` *(optional)* — presets built in for `chargepoint`, `wallbox`, `ocpp`, `openevse`, `tesla`, `emporia`, `easee`, `zaptec`, and `custom` |
-| **Dashboard Helpers & Scripts** *(auto-installed by `ev9_package.yaml` & `scripts.yaml`)* | `sensor.ev9_efficiency`, `sensor.ev9_session_kwh`, `sensor.ev9_session_cost`, `sensor.ev9_session_range_added`, `sensor.ev9_energy_to_limit`, `sensor.ev9_cost_to_limit`, `input_text.ev9_vehicle_name`, `input_text.ev9_hero_image`, `input_number.ev9_port_x`, `input_number.ev9_port_y`, `input_select.ev9_port_side`, `input_boolean.ev9_calibrate_port`, `input_select.ev9_charge_anim_style`, `input_select.ev9_closure_style`, `input_select.ev9_currency`, `script.ev9_safe_action`, `script.ev9_apply_model_preset`, `script.ev9_sync_from_github` |
+| **Dashboard Helpers & Scripts** *(auto-installed by `ev9_package.yaml` & `scripts.yaml`)* | `input_select.ev9_theme_mode`, `sensor.ev9_efficiency`, `sensor.ev9_session_kwh`, `sensor.ev9_session_cost`, `sensor.ev9_session_range_added`, `sensor.ev9_energy_to_limit`, `sensor.ev9_cost_to_limit`, `input_text.ev9_vehicle_name`, `input_text.ev9_hero_image`, `input_number.ev9_port_x`, `input_number.ev9_port_y`, `input_select.ev9_port_side`, `input_boolean.ev9_calibrate_port`, `input_select.ev9_charge_anim_style`, `input_select.ev9_closure_style`, `input_select.ev9_currency`, `script.ev9_safe_action`, `script.ev9_apply_model_preset`, `script.ev9_sync_from_github` |
 
 ---
 

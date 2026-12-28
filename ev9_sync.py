@@ -29,7 +29,7 @@ try:
 except ImportError:
     yaml = None
 
-SYNC_SCHEMA_VERSION = 6
+SYNC_SCHEMA_VERSION = 7
 REPO = "bcgaynor82/EV9-Dashboard-for-HA"
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,80}$")
 PREFIX_RE = re.compile(r"^[a-z0-9_]{1,40}$")
@@ -524,10 +524,20 @@ def save_local_config_from_b64(config_dir: Path, payload_b64: str) -> Path:
     return cfg_path
 
 
+def _detect_config_dir() -> Path:
+    for candidate in (Path("/config"), Path("/homeassistant")):
+        if (candidate / "configuration.yaml").exists() and os.access(candidate, os.W_OK):
+            return candidate
+    for candidate in (Path("/homeassistant"), Path("/config")):
+        if candidate.is_dir() and os.access(candidate, os.W_OK):
+            return candidate
+    return Path("/config")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Kia EV HA Dashboard from GitHub.")
     parser.add_argument("--branch", default="main", help="GitHub branch to sync from")
-    parser.add_argument("--config-dir", default="/config", help="Home Assistant /config path")
+    parser.add_argument("--config-dir", default="", help="Home Assistant config path (auto-detects /config or /homeassistant if omitted)")
     parser.add_argument("--skip-scripts", action="store_true", help="Do not write packages/ev9_scripts.yaml")
     parser.add_argument("--list-branches", action="store_true", help="Print JSON array of live GitHub branches and exit")
     parser.add_argument("--save-config-b64", default="", help="Base64 JSON config from HA UI to persist to kia_ev_config.yaml before syncing")
@@ -546,9 +556,12 @@ def main() -> int:
         print(f"Invalid branch name: {branch!r}", file=sys.stderr)
         return 2
 
-    config_dir = Path(args.config_dir).resolve()
+    config_dir = (Path(args.config_dir) if args.config_dir.strip() else _detect_config_dir()).resolve()
     if not config_dir.exists():
-        print(f"Config directory does not exist: {config_dir}", file=sys.stderr)
+        print(f"Config directory does not exist: {config_dir} (on HA OS SSH add-ons use --config-dir /homeassistant)", file=sys.stderr)
+        return 2
+    if not os.access(config_dir, os.W_OK):
+        print(f"Config directory is not writable: {config_dir} (if on HA OS, use the Advanced SSH & Web Terminal add-on rather than the host console)", file=sys.stderr)
         return 2
 
     try:
