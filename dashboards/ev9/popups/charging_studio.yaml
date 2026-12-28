@@ -538,6 +538,7 @@ cards:
       hdr:
       - width: 100%
       - justify-self: stretch
+      - overflow: visible
   custom_fields:
     hdr: |
       [[[
@@ -553,7 +554,7 @@ cards:
         const col = (opening || closing) ? C('#b45309', '#fbbf24') : (known ? (open ? C('#1d4ed8', '#38bdf8') : C('#15803d', '#4ade80')) : C('#4b5563', '#94a3b8'));
         const bg = (opening || closing) ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.16)') : (known ? (open ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)')) : C('#f3f4f6', 'rgba(255,255,255,0.06)'));
         const bdr = (opening || closing) ? C('rgba(217,119,6,0.36)', 'rgba(251,191,36,0.45)') : (known ? (open ? C('rgba(37,99,235,0.34)', 'rgba(56,189,248,0.42)') : C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.42)')) : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.10)'));
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:0 2px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">CHARGE PORT &amp; AC CURRENT</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 8px;border-radius:999px;line-height:1;white-space:nowrap;">${lbl}</span></div>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:0 1px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">CHARGE PORT &amp; AC CURRENT</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 9px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">${lbl}</span></div>`;
       ]]]
     po:
       do_not_eval: true
