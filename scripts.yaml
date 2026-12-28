@@ -231,9 +231,45 @@ ev9_cycle_steering_heat:
         option: "{{ next_opt }}"
       continue_on_error: true
 
+ev9_save_comfort_preset:
+  alias: "EV9: Save Custom Cabin Comfort Preset"
+  description: "Snapshots current target temperature, seat climate, steering wheel heat, and defrost states into the Winter or Summer preset."
+  mode: restart
+  fields:
+    preset:
+      description: "Preset slot to save: winter or summer"
+      required: true
+      selector:
+        select:
+          options: ["winter", "summer"]
+  sequence:
+    - variables:
+        slot: "{{ 'winter' if preset == 'winter' else 'summer' }}"
+        is_c: "{{ state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' }}"
+        cur_t: "{{ state_attr('climate.ev9_climate_control', 'temperature') or state_attr('climate.ev9_climate', 'temperature') or (22 if is_c else 72) }}"
+        snap:
+          t: "{{ cur_t | float(22 if is_c else 72) | round(0) | int }}"
+          d: "{{ states('select.ev9_seat_driver_with_climate') if states('select.ev9_seat_driver_with_climate') not in ['unknown', 'unavailable', ''] else 'Off' }}"
+          p: "{{ states('select.ev9_seat_passenger_with_climate') if states('select.ev9_seat_passenger_with_climate') not in ['unknown', 'unavailable', ''] else 'Off' }}"
+          lr: "{{ states('select.ev9_seat_left_rear_with_climate') if states('select.ev9_seat_left_rear_with_climate') not in ['unknown', 'unavailable', ''] else 'Off' }}"
+          rr: "{{ states('select.ev9_seat_right_rear_with_climate') if states('select.ev9_seat_right_rear_with_climate') not in ['unknown', 'unavailable', ''] else 'Off' }}"
+          w: "{{ states('select.ev9_steering_wheel_heat_with_climate') if states('select.ev9_steering_wheel_heat_with_climate') not in ['unknown', 'unavailable', ''] else 'Off' }}"
+          fd: "{{ 1 if is_state('switch.ev9_front_defrost_with_climate', 'on') else 0 }}"
+          rd: "{{ 1 if is_state('switch.ev9_rear_defrost_with_climate', 'on') else 0 }}"
+    - action: input_text.set_value
+      target:
+        entity_id: "input_text.ev9_preset_{{ slot }}"
+      data:
+        value: "{{ snap | to_json }}"
+      continue_on_error: true
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.ev9_preset_save_mode
+      continue_on_error: true
+
 ev9_apply_comfort_preset:
   alias: "EV9: Apply Cabin Comfort Preset"
-  description: "Applies 1-tap Winter, Summer, or Clear comfort preset to ha_kia_hyundai climate controls."
+  description: "Applies 1-tap custom Winter, Summer, or Clear comfort preset (or saves current layout when Save Mode is active)."
   mode: restart
   fields:
     preset:
@@ -244,63 +280,67 @@ ev9_apply_comfort_preset:
           options: ["winter", "summer", "clear"]
   sequence:
     - choose:
-        - conditions: "{{ preset == 'winter' }}"
+        - conditions: "{{ preset in ['winter', 'summer'] and is_state('input_boolean.ev9_preset_save_mode', 'on') }}"
           sequence:
+            - action: script.ev9_save_comfort_preset
+              data:
+                preset: "{{ preset }}"
+        - conditions: "{{ preset in ['winter', 'summer'] }}"
+          sequence:
+            - variables:
+                is_w: "{{ preset == 'winter' }}"
+                is_c: "{{ state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' }}"
+                raw: "{{ states('input_text.ev9_preset_' ~ preset) }}"
+                parsed: "{{ (raw | from_json) if (raw is string and raw.strip().startswith('{')) else {} }}"
+                cfg: "{{ parsed if parsed is mapping else {} }}"
+                def_t: "{{ (23 if is_c else 74) if is_w else (20 if is_c else 68) }}"
+                tgt_t: "{{ cfg.get('t', def_t) | float(def_t) | round(0) | int }}"
+                cur_t: "{{ (state_attr('climate.ev9_climate_control', 'temperature') or -1) | float(-1) | round(0) | int }}"
+                d_opt: "{{ cfg.get('d', 'High Heat' if is_w else 'High Cool') }}"
+                p_opt: "{{ cfg.get('p', 'Off' if is_w else 'High Cool') }}"
+                lr_opt: "{{ cfg.get('lr', 'Off') }}"
+                rr_opt: "{{ cfg.get('rr', 'Off') }}"
+                w_opt: "{{ cfg.get('w', 'High' if is_w else 'Off') }}"
+                fd_on: "{{ (cfg.get('fd', 1 if is_w else 0) | int(0)) == 1 }}"
+                rd_on: "{{ (cfg.get('rd', 1 if is_w else 0) | int(0)) == 1 }}"
+            - if:
+                - condition: template
+                  value_template: "{{ tgt_t != cur_t and ((is_c and 17 <= tgt_t <= 27) or (not is_c and 62 <= tgt_t <= 82)) }}"
+              then:
+                - action: climate.set_temperature
+                  target: {entity_id: climate.ev9_climate_control}
+                  data: {temperature: "{{ tgt_t }}"}
+                  continue_on_error: true
             - action: select.select_option
               target: {entity_id: select.ev9_seat_driver_with_climate}
-              data: {option: High Heat}
+              data: {option: "{{ d_opt }}"}
               continue_on_error: true
             - action: select.select_option
               target: {entity_id: select.ev9_seat_passenger_with_climate}
-              data: {option: "Off"}
+              data: {option: "{{ p_opt }}"}
               continue_on_error: true
             - action: select.select_option
               target: {entity_id: select.ev9_seat_left_rear_with_climate}
-              data: {option: "Off"}
+              data: {option: "{{ lr_opt }}"}
               continue_on_error: true
             - action: select.select_option
               target: {entity_id: select.ev9_seat_right_rear_with_climate}
-              data: {option: "Off"}
+              data: {option: "{{ rr_opt }}"}
               continue_on_error: true
             - action: select.select_option
               target: {entity_id: select.ev9_steering_wheel_heat_with_climate}
-              data: {option: High}
+              data: {option: "{{ w_opt }}"}
               continue_on_error: true
-            - action: switch.turn_on
-              target:
-                entity_id:
-                  - switch.ev9_front_defrost_with_climate
-                  - switch.ev9_rear_defrost_with_climate
+            - action: "{{ 'switch.turn_on' if fd_on else 'switch.turn_off' }}"
+              target: {entity_id: switch.ev9_front_defrost_with_climate}
               continue_on_error: true
-        - conditions: "{{ preset == 'summer' }}"
-          sequence:
-            - action: select.select_option
-              target: {entity_id: select.ev9_seat_driver_with_climate}
-              data: {option: High Cool}
-              continue_on_error: true
-            - action: select.select_option
-              target: {entity_id: select.ev9_seat_passenger_with_climate}
-              data: {option: High Cool}
-              continue_on_error: true
-            - action: select.select_option
-              target: {entity_id: select.ev9_seat_left_rear_with_climate}
-              data: {option: "Off"}
-              continue_on_error: true
-            - action: select.select_option
-              target: {entity_id: select.ev9_seat_right_rear_with_climate}
-              data: {option: "Off"}
-              continue_on_error: true
-            - action: select.select_option
-              target: {entity_id: select.ev9_steering_wheel_heat_with_climate}
-              data: {option: "Off"}
-              continue_on_error: true
-            - action: switch.turn_off
-              target:
-                entity_id:
-                  - switch.ev9_front_defrost_with_climate
-                  - switch.ev9_rear_defrost_with_climate
+            - action: "{{ 'switch.turn_on' if rd_on else 'switch.turn_off' }}"
+              target: {entity_id: switch.ev9_rear_defrost_with_climate}
               continue_on_error: true
       default:
+        - action: input_boolean.turn_off
+          target: {entity_id: input_boolean.ev9_preset_save_mode}
+          continue_on_error: true
         - action: select.select_option
           target:
             entity_id:
