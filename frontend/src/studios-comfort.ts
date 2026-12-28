@@ -1,5 +1,5 @@
 import { css, html, nothing, TemplateResult } from "lit";
-import { bindPress, CockpitHelper, fireHaptic, formatHHMM } from "./types";
+import { bindPress, CockpitHelper, fireHaptic, formatTime12h } from "./types";
 
 export const studioComfortStyles = css`
   @layer components {
@@ -41,13 +41,13 @@ export const studioComfortStyles = css`
     }
 
     .seat-box.heat {
-      background: color-mix(in srgb, var(--kia-accent-orange) 11%, var(--kia-inset-alt));
-      border-color: color-mix(in srgb, var(--kia-accent-orange) 42%, transparent);
+      background: color-mix(in srgb, var(--kia-accent-orange) 13%, var(--kia-inset-alt));
+      border-color: color-mix(in srgb, var(--kia-accent-orange) 45%, transparent);
     }
 
     .seat-box.cool {
-      background: color-mix(in srgb, var(--kia-accent-sky) 11%, var(--kia-inset-alt));
-      border-color: color-mix(in srgb, var(--kia-accent-sky) 42%, transparent);
+      background: color-mix(in srgb, var(--kia-accent-sky) 13%, var(--kia-inset-alt));
+      border-color: color-mix(in srgb, var(--kia-accent-sky) 45%, transparent);
     }
 
     .seat-top-btn {
@@ -72,13 +72,55 @@ export const studioComfortStyles = css`
     }
 
     .seat-act {
-      height: 32px;
+      height: 33px;
       border-radius: 9px;
       font-size: 10.5px;
       font-weight: 800;
-      background: var(--kia-pill-bg);
+      background: var(--kia-surface-pill-track);
       border: 1px solid var(--kia-border-soft);
       color: var(--kia-text-secondary);
+    }
+
+    .aux-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      background: var(--kia-inset-alt);
+      border: 1px solid var(--kia-border-soft);
+      color: var(--kia-text-primary);
+      width: 100%;
+    }
+
+    .aux-tile.active-orange {
+      background: color-mix(in srgb, var(--kia-accent-orange) 15%, var(--kia-inset-alt));
+      border-color: color-mix(in srgb, var(--kia-accent-orange) 48%, transparent);
+    }
+
+    .aux-tile.active-sky {
+      background: color-mix(in srgb, var(--kia-accent-sky) 15%, var(--kia-inset-alt));
+      border-color: color-mix(in srgb, var(--kia-accent-sky) 48%, transparent);
+    }
+
+    .aux-tile.active-amber {
+      background: color-mix(in srgb, var(--kia-accent-amber) 15%, var(--kia-inset-alt));
+      border-color: color-mix(in srgb, var(--kia-accent-amber) 48%, transparent);
+    }
+
+    .aux-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--kia-text-primary);
+      line-height: 1;
+    }
+
+    .aux-st {
+      font-size: 9.5px;
+      font-weight: 900;
+      line-height: 1;
     }
 
     .cta-row {
@@ -109,36 +151,116 @@ export const studioComfortStyles = css`
       border-radius: 12px;
       font-size: 11.5px;
       font-weight: 800;
-      color: var(--kia-accent-danger);
-      background: color-mix(in srgb, var(--kia-accent-danger) 12%, transparent);
-      border: 1px solid color-mix(in srgb, var(--kia-accent-danger) 38%, transparent);
+      color: var(--kia-text-secondary);
+      background: var(--kia-inset);
+      border: 1px solid var(--kia-border);
     }
 
-    .telem-pill {
+    .cta-stop.active {
+      color: var(--kia-accent-danger);
+      background: color-mix(in srgb, var(--kia-accent-danger) 14%, transparent);
+      border-color: color-mix(in srgb, var(--kia-accent-danger) 42%, transparent);
+    }
+
+    .telem-row-cell {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
       background: var(--kia-inset-alt);
       border: 1px solid var(--kia-border-soft);
-      border-radius: 10px;
-      padding: 6px 5px;
-      text-align: center;
+      border-radius: 11px;
+      padding: 7px 9px;
       min-width: 0;
     }
 
-    .telem-lbl {
-      font-size: 8.5px;
-      font-weight: 800;
-      color: var(--kia-text-muted);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    .telem-row-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--kia-text-primary);
     }
 
-    .telem-val {
-      font-size: 11px;
-      font-weight: 900;
-      margin-top: 2px;
-      color: var(--kia-text-primary);
+    .telem-row-left span {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .telem-row-val {
+      font-size: 9.5px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* Charging Studio exact v3.1 controls */
+    .cap-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .cap-btn {
+      height: 30px;
+      border-radius: 10px;
+      background: var(--kia-surface-pill-track);
+      border: 1px solid var(--kia-border-soft);
+      color: var(--kia-text-secondary);
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 0;
+      width: 100%;
+    }
+
+    .cap-btn.active-emerald {
+      background: color-mix(in srgb, var(--kia-accent-emerald) 18%, transparent);
+      border: 1.5px solid var(--kia-accent-emerald);
+      color: var(--kia-text-primary);
+    }
+
+    .cap-btn.active-sky {
+      background: color-mix(in srgb, var(--kia-accent-sky) 18%, transparent);
+      border: 1.5px solid var(--kia-accent-sky);
+      color: var(--kia-text-primary);
+    }
+
+    .tou-win-box {
+      display: grid;
+      grid-template-columns: 28px 1fr 28px;
+      align-items: center;
+      gap: 4px;
+      background: var(--kia-inset-alt);
+      border: 1px solid var(--kia-border-soft);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    .tou-step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--kia-inset);
+      border: 1px solid var(--kia-border);
+      color: var(--kia-text-primary);
+    }
+
+    .tou-apply-btn {
+      width: 100%;
+      height: 35px;
+      border-radius: 11px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--kia-text-primary);
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--kia-accent-sky) 18%, transparent),
+        color-mix(in srgb, var(--kia-accent-emerald) 14%, transparent)
+      );
+      border: 1px solid color-mix(in srgb, var(--kia-accent-sky) 44%, transparent);
     }
   }
 `;
@@ -149,7 +271,8 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
   const targetT = h.targetTemp;
   const curCabin = h.currentCabinTemp;
   const pending = h.pendingAction;
-  const hyb = h.hybridAvailable;
+  const hybInstalled = h.hybridInstalled;
+  const hybOnline = h.hybridAvailable;
   const saveMode = h.cockpitOn("switch", "climate_preset_save_mode", `input_boolean.${p}_preset_save_mode`);
 
   const seatEntities = [
@@ -185,12 +308,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
   );
 
   // Match current seats/temp/wheel/defrosts against saved Winter / Summer presets (1:1 v3.1)
-  const hybEid = h.cockpitEntity(
-    "binary_sensor",
-    "hybrid_comfort_available",
-    `binary_sensor.${p}_hybrid_comfort_available`,
-  );
-  const hybAttrs = (hybEid ? h.raw(hybEid)?.attributes : undefined) || {};
+  const hybAttrs = h.cockpitMeta;
   const matchesPreset = (
     raw: unknown,
     fallback: { t: number; d: string; p: string; lr: string; rr: string; w: string; fd: number; rd: number },
@@ -238,17 +356,105 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
 
   const hdrBadge = saveMode
     ? { cls: "amber", text: "TAP WINTER OR SUMMER TO SAVE" }
-    : hvacOn
-      ? { cls: "emerald", text: armedCount > 0 ? `ACTIVE · ${armedCount} ARMED` : "CLIMATE ACTIVE" }
-      : armedCount > 0
-        ? { cls: "orange", text: `${armedCount} ARMED` }
-        : { cls: "sky", text: "HYBRID READY" };
+    : !hybOnline
+      ? { cls: "amber", text: "HYBRID OFFLINE · RELOAD HA_KIA_HYUNDAI" }
+      : hvacOn
+        ? { cls: "emerald", text: armedCount > 0 ? `ACTIVE · ${armedCount} ARMED` : "CLIMATE ACTIVE" }
+        : armedCount > 0
+          ? { cls: "orange", text: `${armedCount} ARMED` }
+          : { cls: "sky", text: "HYBRID READY" };
 
-  const defrostLive =
-    h.isOn(`binary_sensor.${p}_defrost`) || h.isOn(`binary_sensor.${p}_defroster`);
-  const wheelLive =
-    h.isOn(`binary_sensor.${p}_steering_wheel_heater`) ||
-    h.isOn(`binary_sensor.${p}_steering_wheel_heater_2`);
+  // Build exact v3.1 Live Cabin Telemetry 2-column rows (auto-hides missing trim sensors)
+  const telemRows: Array<{ lbl: string; val: string; icon: string; col: string; active: boolean }> = [];
+  if (h.has(`switch.${p}_climate`) || h.has(`binary_sensor.${p}_hvac`)) {
+    telemRows.push({
+      lbl: "Cabin HVAC",
+      val: hvacOn ? "ON" : "OFF",
+      icon: "mdi:fan",
+      col: hvacOn ? "var(--kia-accent-emerald)" : "var(--kia-text-muted)",
+      active: hvacOn,
+    });
+  }
+  if (h.has(`binary_sensor.${p}_air_conditioner`)) {
+    const a = h.isOn(`binary_sensor.${p}_air_conditioner`);
+    telemRows.push({
+      lbl: "A/C Comp.",
+      val: a ? "ON" : "OFF",
+      icon: "mdi:snowflake",
+      col: a ? "var(--kia-accent-sky)" : "var(--kia-text-muted)",
+      active: a,
+    });
+  }
+  if (h.has(`binary_sensor.${p}_ev_battery_precondition`)) {
+    const a = h.isOn(`binary_sensor.${p}_ev_battery_precondition`);
+    telemRows.push({
+      lbl: "Battery Precond",
+      val: a ? "ON" : "OFF",
+      icon: "mdi:battery-heart-variant",
+      col: a ? "var(--kia-accent-emerald)" : "var(--kia-text-muted)",
+      active: a,
+    });
+  }
+  if (h.has(`binary_sensor.${p}_defrost`) || h.has(`binary_sensor.${p}_defroster`)) {
+    const a = h.isOn(`binary_sensor.${p}_defrost`) || h.isOn(`binary_sensor.${p}_defroster`);
+    telemRows.push({
+      lbl: "Front Defrost",
+      val: a ? "ON" : "OFF",
+      icon: "mdi:car-defrost-front",
+      col: a ? "var(--kia-accent-sky)" : "var(--kia-text-muted)",
+      active: a,
+    });
+  }
+  if (h.has(`binary_sensor.${p}_back_window_heater`) || h.has(`binary_sensor.${p}_rear_window_heater`)) {
+    const a = h.isOn(`binary_sensor.${p}_back_window_heater`) || h.isOn(`binary_sensor.${p}_rear_window_heater`);
+    telemRows.push({
+      lbl: "Rear Defrost",
+      val: a ? "ON" : "OFF",
+      icon: "mdi:car-defrost-rear",
+      col: a ? "var(--kia-accent-amber)" : "var(--kia-text-muted)",
+      active: a,
+    });
+  }
+  if (h.has(`binary_sensor.${p}_side_mirror_heater`)) {
+    const a = h.isOn(`binary_sensor.${p}_side_mirror_heater`);
+    telemRows.push({
+      lbl: "Side Mirrors",
+      val: a ? "ON" : "OFF",
+      icon: "mdi:car-side",
+      col: a ? "var(--kia-accent-amber)" : "var(--kia-text-muted)",
+      active: a,
+    });
+  }
+  if (h.has(`binary_sensor.${p}_steering_wheel_heater`) || h.has(`binary_sensor.${p}_steering_wheel_heater_2`)) {
+    const a =
+      h.isOn(`binary_sensor.${p}_steering_wheel_heater`) ||
+      h.isOn(`binary_sensor.${p}_steering_wheel_heater_2`);
+    telemRows.push({
+      lbl: "Wheel Heater",
+      val: a ? "ON" : "OFF",
+      icon: "mdi:steering",
+      col: a ? "var(--kia-accent-orange)" : "var(--kia-text-muted)",
+      active: a,
+    });
+  }
+  const liveSeatEnts = seatEntities.filter((s) => h.has(s.live));
+  if (liveSeatEnts.length > 0) {
+    const activeSeats = liveSeatEnts.map((s) => h.str(s.live, "Off")).filter(isSet);
+    const hasHeat = activeSeats.some((v) => v.includes("Heat"));
+    telemRows.push({
+      lbl: "Seat Climate",
+      val: activeSeats.length > 0 ? `${activeSeats.length} ON` : "OFF",
+      icon: "mdi:car-seat",
+      col:
+        activeSeats.length > 0
+          ? hasHeat
+            ? "var(--kia-accent-orange)"
+            : "var(--kia-accent-sky)"
+          : "var(--kia-text-muted)",
+      active: activeSeats.length > 0,
+    });
+  }
+  const activeTelemCount = telemRows.filter((r) => r.active).length;
 
   return html`
     <div class="kia-studio">
@@ -287,8 +493,8 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
         </button>
       </section>
 
-      <!-- Hybrid Cabin Seats & Comfort Presets -->
-      ${hyb
+      <!-- Hybrid Cabin Seats & Comfort Presets (always shown when ha_kia_hyundai is installed, even if briefly offline) -->
+      ${hybInstalled
         ? html`
             <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
               <div class="kia-card-hdr" style="margin-bottom:0;">
@@ -300,7 +506,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
               <div class="kia-grid-4">
                 <button
                   class="kia-btn kia-pill-btn ${saveMode || winterMatch ? "active-orange" : ""}"
-                  style="height:34px;font-size:10px;"
+                  style="height:34px;font-size:10px;padding:0 4px;"
                   @pointerdown=${winterPress.onPointerDown}
                   @pointermove=${winterPress.onPointerMove}
                   @pointerup=${winterPress.onPointerUp}
@@ -316,7 +522,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
 
                 <button
                   class="kia-btn kia-pill-btn ${saveMode || summerMatch ? "active-sky" : ""}"
-                  style="height:34px;font-size:10px;"
+                  style="height:34px;font-size:10px;padding:0 4px;"
                   @pointerdown=${summerPress.onPointerDown}
                   @pointermove=${summerPress.onPointerMove}
                   @pointerup=${summerPress.onPointerUp}
@@ -332,7 +538,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
 
                 <button
                   class="kia-btn kia-pill-btn ${saveMode ? "active-amber" : ""}"
-                  style="height:34px;font-size:10px;"
+                  style="height:34px;font-size:10px;padding:0 4px;"
                   @click=${() => {
                     fireHaptic(host, "light");
                     void h.setEntityValue(
@@ -352,7 +558,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
 
                 <button
                   class="kia-btn kia-pill-btn"
-                  style="height:34px;font-size:10px;"
+                  style="height:34px;font-size:10px;padding:0 4px;"
                   @click=${() => {
                     fireHaptic(host, "light");
                     void h.callCockpit("apply_comfort_preset", { preset: "clear" });
@@ -423,7 +629,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                             void h.callCockpit("cycle_seat_climate", { seat_entity: s.sel, mode: "cool" });
                           }}
                         >
-                          <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:13px"></ha-icon>
+                          <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:13px;color:${isCool ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"></ha-icon>
                           Cool
                         </button>
                         <button
@@ -433,7 +639,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                             void h.callCockpit("cycle_seat_climate", { seat_entity: s.sel, mode: "heat" });
                           }}
                         >
-                          <ha-icon icon="mdi:fire" style="--mdc-icon-size:13px"></ha-icon>
+                          <ha-icon icon="mdi:fire" style="--mdc-icon-size:13px;color:${isHeat ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}"></ha-icon>
                           Heat
                         </button>
                       </div>
@@ -442,42 +648,57 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                 })}
               </div>
 
-              <!-- 3-col Aux Comfort Row: Steering Wheel + Front/Rear Defrost -->
-              <div class="kia-grid-3" style="gap:6px;">
+              <!-- 3-col Aux Comfort Cards (exact v3.1 Wheel / Front / Rear+Mir) -->
+              <div class="kia-grid-3" style="gap:7px;">
                 <button
-                  class="kia-btn kia-pill-btn ${isSet(wheelVal) ? "active-orange" : ""}"
-                  style="height:34px;font-size:10px;"
+                  class="kia-btn aux-tile ${isSet(wheelVal) ? "active-orange" : ""}"
                   @click=${() => {
                     fireHaptic(host, "light");
                     void h.callCockpit("cycle_steering_heat");
                   }}
                 >
-                  <ha-icon icon="mdi:steering" style="--mdc-icon-size:14px"></ha-icon>
-                  Wheel: ${wheelVal}
+                  <ha-icon
+                    icon="mdi:steering"
+                    style="--mdc-icon-size:17px;color:${isSet(wheelVal) ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}"
+                  ></ha-icon>
+                  <span class="aux-lbl">Wheel</span>
+                  <span class="aux-st" style="color:${isSet(wheelVal) ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}">
+                    ${isSet(wheelVal) ? wheelVal.toUpperCase() : "OFF"}
+                  </span>
                 </button>
 
                 <button
-                  class="kia-btn kia-pill-btn ${fdOn ? "active-orange" : ""}"
-                  style="height:34px;font-size:10px;"
+                  class="kia-btn aux-tile ${fdOn ? "active-sky" : ""}"
                   @click=${() => {
                     fireHaptic(host, "light");
                     void h.hass.callService("switch", fdOn ? "turn_off" : "turn_on", { entity_id: fdEnt });
                   }}
                 >
-                  <ha-icon icon="mdi:car-defrost-front" style="--mdc-icon-size:14px"></ha-icon>
-                  Front ${fdOn ? "On" : "Off"}
+                  <ha-icon
+                    icon="mdi:car-defrost-front"
+                    style="--mdc-icon-size:17px;color:${fdOn ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                  ></ha-icon>
+                  <span class="aux-lbl">Front</span>
+                  <span class="aux-st" style="color:${fdOn ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                    ${fdOn ? "ON" : "OFF"}
+                  </span>
                 </button>
 
                 <button
-                  class="kia-btn kia-pill-btn ${rdOn ? "active-orange" : ""}"
-                  style="height:34px;font-size:10px;"
+                  class="kia-btn aux-tile ${rdOn ? "active-amber" : ""}"
                   @click=${() => {
                     fireHaptic(host, "light");
                     void h.hass.callService("switch", rdOn ? "turn_off" : "turn_on", { entity_id: rdEnt });
                   }}
                 >
-                  <ha-icon icon="mdi:car-defrost-rear" style="--mdc-icon-size:14px"></ha-icon>
-                  Rear ${rdOn ? "On" : "Off"}
+                  <ha-icon
+                    icon="mdi:car-defrost-rear"
+                    style="--mdc-icon-size:17px;color:${rdOn ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}"
+                  ></ha-icon>
+                  <span class="aux-lbl">Rear+Mir</span>
+                  <span class="aux-st" style="color:${rdOn ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}">
+                    ${rdOn ? "ON" : "OFF"}
+                  </span>
                 </button>
               </div>
 
@@ -506,7 +727,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                 </button>
 
                 <button
-                  class="kia-btn cta-stop"
+                  class="kia-btn cta-stop ${hvacOn || pending.startsWith("Stopping Climate") ? "active" : ""}"
                   @click=${() => {
                     fireHaptic(host, "medium");
                     void h.callCockpit("hybrid_climate_stop");
@@ -535,7 +756,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                   Start Cabin ${targetT}${h.tempUnit}
                 </button>
                 <button
-                  class="kia-btn cta-stop"
+                  class="kia-btn cta-stop ${hvacOn ? "active" : ""}"
                   @click=${() => {
                     fireHaptic(host, "medium");
                     void h.callCockpit("hybrid_climate_stop");
@@ -548,78 +769,55 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
             </section>
           `}
 
-      <!-- 4x2 (8-pill) Balanced Live Cabin Telemetry -->
-      <section class="kia-card">
-        <div class="kia-card-hdr" style="margin-bottom:8px;">
-          <span class="kia-eyebrow">LIVE CABIN TELEMETRY</span>
-          <span class="kia-badge ${hvacOn ? "emerald" : ""}">${hvacOn ? "RUNNING" : "STANDBY"}</span>
-        </div>
-        <div class="kia-grid-4">
-          <div class="telem-pill">
-            <div class="telem-lbl">Cabin</div>
-            <div class="telem-val">${Number.isFinite(curCabin) ? `${Math.round(curCabin)}${h.tempUnit}` : "—"}</div>
-          </div>
-          <div class="telem-pill">
-            <div class="telem-lbl">HVAC</div>
-            <div class="telem-val" style="color:${hvacOn ? "var(--kia-accent-emerald)" : "var(--kia-text-muted)"}">
-              ${hvacOn ? "Active" : "Off"}
-            </div>
-          </div>
-          <div class="telem-pill">
-            <div class="telem-lbl">Defrost</div>
-            <div class="telem-val" style="color:${defrostLive ? "var(--kia-accent-orange)" : "var(--kia-text-muted)"}">
-              ${defrostLive ? "On" : "Off"}
-            </div>
-          </div>
-          <div class="telem-pill">
-            <div class="telem-lbl">Wheel</div>
-            <div class="telem-val" style="color:${wheelLive ? "var(--kia-accent-orange)" : "var(--kia-text-muted)"}">
-              ${wheelLive ? "Warm" : "Off"}
-            </div>
-          </div>
-          ${seatEntities.map((s) => {
-            const v = h.str(s.live, "Off");
-            const active = isSet(v);
-            return html`
-              <div class="telem-pill">
-                <div class="telem-lbl">${s.name.replace("Rear ", "R ")}</div>
-                <div
-                  class="telem-val"
-                  style="color:${v.includes("Heat") ? "var(--kia-accent-orange)" : v.includes("Cool") ? "var(--kia-accent-sky)" : active ? "var(--kia-accent-emerald)" : "var(--kia-text-muted)"}"
-                >
-                  ${v}
-                </div>
+      <!-- Exact v3.1 Live Cabin Telemetry (2-column icon+label+status rows) -->
+      ${telemRows.length > 0
+        ? html`
+            <section class="kia-card">
+              <div class="kia-card-hdr" style="margin-bottom:8px;">
+                <span class="kia-eyebrow">LIVE CABIN TELEMETRY</span>
+                <span class="kia-badge ${activeTelemCount > 0 ? "emerald" : ""}">
+                  ${activeTelemCount > 0 ? `${activeTelemCount} ACTIVE` : "ALL OFF"}
+                </span>
               </div>
-            `;
-          })}
-        </div>
-      </section>
+              <div class="kia-grid-2" style="gap:6px;">
+                ${telemRows.map(
+                  (r) => html`
+                    <div
+                      class="telem-row-cell"
+                      style=${r.active ? `border-color:color-mix(in srgb,${r.col} 38%,transparent)` : ""}
+                    >
+                      <div class="telem-row-left">
+                        <ha-icon
+                          icon=${r.icon}
+                          style="--mdc-icon-size:14px;color:${r.active ? r.col : "var(--kia-text-secondary)"}"
+                        ></ha-icon>
+                        <span>${r.lbl}</span>
+                      </div>
+                      <span class="telem-row-val" style="color:${r.col}">${r.val}</span>
+                    </div>
+                  `,
+                )}
+              </div>
+            </section>
+          `
+        : nothing}
     </div>
   `;
 }
 
+/** Studio 2: Energy & Charging Studio (1:1 v3.1 charging_studio.yaml) */
 export function renderChargingStudio(host: EventTarget, h: CockpitHelper): TemplateResult {
   const p = h.prefix;
   const charging = h.charging;
   const plugged = h.pluggedIn;
-  const vehKw = h.num(`sensor.${p}_ev_charging_power`, 0);
-  const evseKw = h.cockpitNum("sensor", "evse_power", 0, `sensor.${p}_evse_power`);
-  const liveKw = charging ? Math.max(vehKw, evseKw) : evseKw;
   const acLim = Math.round(h.num(`number.${p}_ac_charging_limit`, 80));
   const dcLim = Math.round(h.num(`number.${p}_dc_charging_limit`, 80));
-  const eToLim = h.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${p}_energy_to_limit`);
-  const cToLim = h.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${p}_cost_to_limit`);
-
   const acCur = h.cockpitStr("select", "ac_charging_current", "100%", `input_select.${p}_ac_current_level`);
   const touMode = h.cockpitStr("select", "off_peak_charging_mode", "Off", `input_select.${p}_off_peak_mode`);
-  const touStart = formatHHMM(
-    h.cockpitStr("time", "off_peak_window_start", "00:00:00", `input_datetime.${p}_off_peak_start`),
-    "00:00",
-  );
-  const touEnd = formatHHMM(
-    h.cockpitStr("time", "off_peak_window_end", "06:00:00", `input_datetime.${p}_off_peak_end`),
-    "06:00",
-  );
+  const touStartRaw = h.cockpitStr("time", "off_peak_window_start", "00:00:00", `input_datetime.${p}_off_peak_start`);
+  const touEndRaw = h.cockpitStr("time", "off_peak_window_end", "06:00:00", `input_datetime.${p}_off_peak_end`);
+  const touOn = touMode !== "Off";
+  const touBadge = touOn ? `${formatTime12h(touStartRaw, true)}–${formatTime12h(touEndRaw, true)}` : "DISABLED";
 
   const setLimit = (ent: string, val: number) => {
     fireHaptic(host, "light");
@@ -631,228 +829,241 @@ export function renderChargingStudio(host: EventTarget, h: CockpitHelper): Templ
     });
   };
 
+  const caps = [50, 60, 70, 80, 90, 100];
+
   return html`
     <div class="kia-studio">
-      <!-- Charging Status & Start/Stop Control -->
-      <section class="kia-card">
-        <div class="kia-card-hdr">
-          <span class="kia-eyebrow">ENERGY &amp; CHARGING</span>
-          <span class="kia-badge ${charging ? "emerald" : plugged ? "sky" : ""}">
-            ${charging ? `${liveKw.toFixed(1)} kW LIVE` : plugged ? "PLUGGED IN" : "UNPLUGGED"}
-          </span>
-        </div>
+      <!-- Top Action Pill Row: Start/Stop Charge + Plugged/Refresh -->
+      <div class="kia-grid-2">
+        <button
+          class="kia-btn kia-pill-btn ${charging ? "active-emerald" : ""}"
+          style="height:36px;border-radius:999px;"
+          @click=${() => {
+            const msg = charging
+              ? `Stop active ${h.liveVehicleName} charging session?`
+              : `Start ${h.liveVehicleName} charging?`;
+            if (!window.confirm(msg)) return;
+            fireHaptic(host, "medium");
+            void h.callCockpit("safe_action", {
+              target_action: charging ? "switch.turn_off" : "switch.turn_on",
+              target_entity: `switch.${p}_ev_charging`,
+            });
+          }}
+        >
+          <ha-icon
+            icon=${charging ? "mdi:stop-circle-outline" : "mdi:lightning-bolt"}
+            style="--mdc-icon-size:16px;color:${charging ? "var(--kia-accent-emerald)" : "var(--kia-accent-sky)"}"
+          ></ha-icon>
+          ${charging ? "Charging On" : "Start Charge"}
+        </button>
 
-        <div class="kia-grid-2" style="margin-bottom:9px;">
-          <div class="kia-tile">
-            <div class="kia-tile-cap">TO ACTIVE CAP</div>
-            <div class="kia-tile-val" style="color:var(--kia-accent-sky)">+${eToLim.toFixed(1)} kWh</div>
-            <div class="kia-tile-sub">Est. ${h.currency}${cToLim.toFixed(2)}</div>
-          </div>
-          <div class="kia-tile">
-            <div class="kia-tile-cap">LIVE POWER</div>
-            <div class="kia-tile-val" style="color:${charging ? "var(--kia-accent-emerald)" : "var(--kia-text-primary)"}">
-              ${liveKw.toFixed(1)} kW
-            </div>
-            <div class="kia-tile-sub">${charging ? "Active Delivery" : plugged ? "Standby" : "Disconnected"}</div>
-          </div>
-        </div>
+        <button
+          class="kia-btn kia-pill-btn ${plugged ? "active-sky" : ""}"
+          style="height:36px;border-radius:999px;"
+          @click=${() => {
+            fireHaptic(host, "light");
+            void h.callCockpit("refresh_vehicle");
+          }}
+        >
+          <ha-icon
+            icon=${plugged ? "mdi:power-plug" : "mdi:power-plug-off-outline"}
+            style="--mdc-icon-size:16px;color:${plugged ? "var(--kia-accent-sky)" : "var(--kia-text-muted)"}"
+          ></ha-icon>
+          ${plugged ? "Plugged In" : "Unplugged"}
+        </button>
+      </div>
 
-        <div class="kia-grid-2">
+      <!-- AC HOME CAP (6 direct 1-tap percentage pills) -->
+      <section class="kia-card" style="padding:9px 11px 10px;">
+        <div class="kia-card-hdr" style="margin-bottom:6px;">
+          <span class="kia-eyebrow" style="color:var(--kia-accent-emerald)">AC HOME CAP</span>
+          <span class="kia-badge emerald">${acLim}%</span>
+        </div>
+        <div class="cap-grid-6">
+          ${caps.map(
+            (v) => html`
+              <button
+                class="kia-btn cap-btn ${acLim === v ? "active-emerald" : ""}"
+                @click=${() => setLimit(`number.${p}_ac_charging_limit`, v)}
+              >
+                ${v}%
+              </button>
+            `,
+          )}
+        </div>
+      </section>
+
+      <!-- DC FAST CAP (6 direct 1-tap percentage pills) -->
+      <section class="kia-card" style="padding:9px 11px 10px;">
+        <div class="kia-card-hdr" style="margin-bottom:6px;">
+          <span class="kia-eyebrow" style="color:var(--kia-accent-sky)">DC FAST CAP</span>
+          <span class="kia-badge sky">${dcLim}%</span>
+        </div>
+        <div class="cap-grid-6">
+          ${caps.map(
+            (v) => html`
+              <button
+                class="kia-btn cap-btn ${dcLim === v ? "active-sky" : ""}"
+                @click=${() => setLimit(`number.${p}_dc_charging_limit`, v)}
+              >
+                ${v}%
+              </button>
+            `,
+          )}
+        </div>
+      </section>
+
+      <!-- CHARGE PORT & AC CURRENT (combined v3.1 card) -->
+      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;padding:9px 11px 10px;">
+        <div class="kia-eyebrow">CHARGE PORT &amp; AC CURRENT</div>
+        <div class="kia-grid-2" style="gap:6px;">
           <button
-            class="kia-btn kia-pill-btn ${charging ? "active-emerald" : ""}"
+            class="kia-btn kia-pill-btn"
+            style="height:33px;"
             @click=${() => {
               fireHaptic(host, "medium");
-              void h.callCockpit("safe_action", {
-                target_action: charging ? "switch.turn_off" : "switch.turn_on",
-                target_entity: `switch.${p}_ev_charging`,
-              });
+              void h.callCockpit("charge_port_action", { action_type: "open" });
             }}
           >
-            <ha-icon icon=${charging ? "mdi:stop-circle-outline" : "mdi:lightning-bolt"} style="--mdc-icon-size:15px"></ha-icon>
-            ${charging ? "Stop Charging" : "Start Charging"}
+            <ha-icon icon="mdi:ev-plug-type1" style="--mdc-icon-size:15px;color:var(--kia-accent-sky)"></ha-icon>
+            Open Port
           </button>
-
-          <div class="kia-grid-2" style="gap:6px;">
-            <button
-              class="kia-btn kia-pill-btn"
-              @click=${() => {
-                fireHaptic(host, "light");
-                void h.callCockpit("charge_port_action", { action_type: "open" });
-              }}
-            >
-              Open Port
-            </button>
-            <button
-              class="kia-btn kia-pill-btn"
-              @click=${() => {
-                fireHaptic(host, "light");
-                void h.callCockpit("charge_port_action", { action_type: "close" });
-              }}
-            >
-              Close Port
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- AC & DC Charge Limits -->
-      <section class="kia-card">
-        <div class="kia-card-hdr">
-          <span class="kia-eyebrow">CHARGE CAPS (AC / DC)</span>
-          <div style="display:flex;gap:5px;">
-            <button
-              class="kia-btn kia-badge sky"
-              @click=${() => setLimit(`number.${p}_ac_charging_limit`, 80)}
-            >
-              AC 80%
-            </button>
-            <button
-              class="kia-btn kia-badge emerald"
-              @click=${() => setLimit(`number.${p}_ac_charging_limit`, 100)}
-            >
-              AC 100%
-            </button>
-          </div>
+          <button
+            class="kia-btn kia-pill-btn"
+            style="height:33px;"
+            @click=${() => {
+              fireHaptic(host, "medium");
+              void h.callCockpit("charge_port_action", { action_type: "close" });
+            }}
+          >
+            <ha-icon icon="mdi:door-closed-lock" style="--mdc-icon-size:15px;color:var(--kia-accent-sky)"></ha-icon>
+            Close Port
+          </button>
         </div>
 
-        <div class="kia-grid-2">
-          <div class="kia-tile" style="padding:10px;">
-            <div class="kia-tile-cap" style="margin-bottom:7px;">AC HOME LIMIT</div>
-            <div class="kia-stepper">
-              <button class="kia-btn kia-step-btn" @click=${() => setLimit(`number.${p}_ac_charging_limit`, acLim - 10)}>
-                <ha-icon icon="mdi:minus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
-              <span class="kia-step-val">${acLim}%</span>
-              <button class="kia-btn kia-step-btn" @click=${() => setLimit(`number.${p}_ac_charging_limit`, acLim + 10)}>
-                <ha-icon icon="mdi:plus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
-            </div>
-          </div>
-
-          <div class="kia-tile" style="padding:10px;">
-            <div class="kia-tile-cap" style="margin-bottom:7px;">DC FAST LIMIT</div>
-            <div class="kia-stepper">
-              <button class="kia-btn kia-step-btn" @click=${() => setLimit(`number.${p}_dc_charging_limit`, dcLim - 10)}>
-                <ha-icon icon="mdi:minus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
-              <span class="kia-step-val">${dcLim}%</span>
-              <button class="kia-btn kia-step-btn" @click=${() => setLimit(`number.${p}_dc_charging_limit`, dcLim + 10)}>
-                <ha-icon icon="mdi:plus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- AC Charging Current Throttle -->
-      <section class="kia-card">
-        <div class="kia-card-hdr">
-          <span class="kia-eyebrow">AC CHARGING CURRENT</span>
-          <span class="kia-badge sky">${acCur}</span>
-        </div>
-        <div class="kia-grid-3">
-          ${(["100%", "90%", "60%"] as const).map(
-            (lvl) => html`
+        <div class="kia-grid-3" style="gap:6px;">
+          ${(
+            [
+              { val: "100%", lbl: "Max 100%", cls: "active-emerald" },
+              { val: "90%", lbl: "Reduced 90%", cls: "active-sky" },
+              { val: "60%", lbl: "Min 60%", cls: "active-amber" },
+            ] as const
+          ).map(
+            (opt) => html`
               <button
-                class="kia-btn kia-pill-btn ${acCur === lvl ? "active-sky" : ""}"
+                class="kia-btn kia-pill-btn ${acCur === opt.val ? opt.cls : ""}"
+                style="height:32px;font-size:10.5px;padding:0 4px;"
                 @click=${() => {
                   fireHaptic(host, "light");
-                  void h.callCockpit("set_charge_current", { level: lvl });
+                  void h.callCockpit("set_charge_current", { level: opt.val });
                 }}
               >
-                ${lvl}
+                ${opt.lbl}
               </button>
             `,
           )}
         </div>
       </section>
 
-      <!-- Off-Peak TOU Charging Schedule -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+      <!-- OFF-PEAK TOU SCHEDULE (exact v3.1 card) -->
+      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;padding:9px 11px 10px;">
         <div class="kia-card-hdr" style="margin-bottom:0;">
           <span class="kia-eyebrow">OFF-PEAK TOU SCHEDULE</span>
-          <span class="kia-badge ${touMode !== "Off" ? "emerald" : ""}">${touMode.toUpperCase()}</span>
+          <span class="kia-badge ${touOn ? "emerald" : ""}">${touBadge}</span>
         </div>
 
-        <div class="kia-grid-3">
-          ${(["Off", "Off-Peak Only", "Prefer Off-Peak"] as const).map(
+        <div class="kia-grid-3" style="gap:6px;">
+          ${(
+            [
+              { val: "Off", cls: "active-sky" },
+              { val: "Off-Peak Only", cls: "active-emerald" },
+              { val: "Prefer Off-Peak", cls: "active-emerald" },
+            ] as const
+          ).map(
             (m) => html`
               <button
-                class="kia-btn kia-pill-btn ${touMode === m ? "active-emerald" : ""}"
-                style="font-size:10px;padding:0 6px;"
+                class="kia-btn kia-pill-btn ${touMode === m.val ? m.cls : ""}"
+                style="height:32px;font-size:10px;padding:0 4px;"
                 @click=${() => {
                   fireHaptic(host, "light");
-                  void h.setEntityValue("select", "off_peak_charging_mode", m, `input_select.${p}_off_peak_mode`);
+                  void h.setEntityValue("select", "off_peak_charging_mode", m.val, `input_select.${p}_off_peak_mode`);
                 }}
               >
-                ${m === "Prefer Off-Peak" ? "Prefer TOU" : m}
+                ${m.val}
               </button>
             `,
           )}
         </div>
 
-        <div class="kia-grid-2">
-          <div class="kia-tile" style="padding:8px;">
-            <div class="kia-tile-cap" style="margin-bottom:6px;">START WINDOW</div>
-            <div class="kia-stepper">
-              <button
-                class="kia-btn kia-step-btn"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.callCockpit("shift_off_peak_time", { boundary: "start", minutes: -30 });
-                }}
-              >
-                <ha-icon icon="mdi:minus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
-              <span class="kia-step-val">${touStart}</span>
-              <button
-                class="kia-btn kia-step-btn"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.callCockpit("shift_off_peak_time", { boundary: "start", minutes: 30 });
-                }}
-              >
-                <ha-icon icon="mdi:plus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
+        <div class="kia-grid-2" style="gap:6px;">
+          <div class="tou-win-box">
+            <button
+              class="kia-btn tou-step-btn"
+              aria-label="Earlier start time"
+              @click=${() => {
+                fireHaptic(host, "light");
+                void h.callCockpit("shift_off_peak_time", { boundary: "start", minutes: -30 });
+              }}
+            >
+              <ha-icon icon="mdi:minus" style="--mdc-icon-size:15px"></ha-icon>
+            </button>
+            <div style="text-align:center;line-height:1.15;" class="kia-num">
+              <div style="font-size:9px;font-weight:800;color:var(--kia-text-muted);">START</div>
+              <div style="font-size:11.5px;font-weight:900;color:var(--kia-text-primary);margin-top:1px;">
+                ${formatTime12h(touStartRaw)}
+              </div>
             </div>
+            <button
+              class="kia-btn tou-step-btn"
+              aria-label="Later start time"
+              @click=${() => {
+                fireHaptic(host, "light");
+                void h.callCockpit("shift_off_peak_time", { boundary: "start", minutes: 30 });
+              }}
+            >
+              <ha-icon icon="mdi:plus" style="--mdc-icon-size:15px"></ha-icon>
+            </button>
           </div>
 
-          <div class="kia-tile" style="padding:8px;">
-            <div class="kia-tile-cap" style="margin-bottom:6px;">END WINDOW</div>
-            <div class="kia-stepper">
-              <button
-                class="kia-btn kia-step-btn"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.callCockpit("shift_off_peak_time", { boundary: "end", minutes: -30 });
-                }}
-              >
-                <ha-icon icon="mdi:minus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
-              <span class="kia-step-val">${touEnd}</span>
-              <button
-                class="kia-btn kia-step-btn"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.callCockpit("shift_off_peak_time", { boundary: "end", minutes: 30 });
-                }}
-              >
-                <ha-icon icon="mdi:plus" style="--mdc-icon-size:15px"></ha-icon>
-              </button>
+          <div class="tou-win-box">
+            <button
+              class="kia-btn tou-step-btn"
+              aria-label="Earlier end time"
+              @click=${() => {
+                fireHaptic(host, "light");
+                void h.callCockpit("shift_off_peak_time", { boundary: "end", minutes: -30 });
+              }}
+            >
+              <ha-icon icon="mdi:minus" style="--mdc-icon-size:15px"></ha-icon>
+            </button>
+            <div style="text-align:center;line-height:1.15;" class="kia-num">
+              <div style="font-size:9px;font-weight:800;color:var(--kia-text-muted);">END</div>
+              <div style="font-size:11.5px;font-weight:900;color:var(--kia-text-primary);margin-top:1px;">
+                ${formatTime12h(touEndRaw)}
+              </div>
             </div>
+            <button
+              class="kia-btn tou-step-btn"
+              aria-label="Later end time"
+              @click=${() => {
+                fireHaptic(host, "light");
+                void h.callCockpit("shift_off_peak_time", { boundary: "end", minutes: 30 });
+              }}
+            >
+              <ha-icon icon="mdi:plus" style="--mdc-icon-size:15px"></ha-icon>
+            </button>
           </div>
         </div>
 
         <button
-          class="kia-btn cta-start"
-          style="width:100%;"
+          class="kia-btn tou-apply-btn"
           @click=${() => {
             fireHaptic(host, "medium");
-            void h.callCockpit("apply_off_peak_schedule", { mode: touMode });
+            void h.callCockpit("apply_off_peak_schedule");
           }}
         >
-          <ha-icon icon="mdi:calendar-check-outline" style="--mdc-icon-size:16px"></ha-icon>
-          Apply Off-Peak Schedule to Vehicle
+          <ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:16px;color:var(--kia-accent-sky)"></ha-icon>
+          ${touMode === "Off" ? "Disable Off-Peak Schedule on Vehicle" : `Apply ${touMode} to Vehicle`}
         </button>
       </section>
     </div>

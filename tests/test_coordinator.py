@@ -614,3 +614,26 @@ def test_all_six_platforms_register_36_entities() -> None:
     assert meta["preset_winter"]["t"] == 74
     assert isinstance(meta["preset_summer"], dict)
     assert meta["preset_summer"]["t"] == 68
+    assert meta["battery_kwh"] == 99.8
+    assert meta["hybrid_installed"] is False
+
+    # Even when ha_kia_hyundai seat entity is temporarily unavailable, hybrid_installed stays True
+    hass.states.set("select.ev9_seat_driver_with_climate", "unavailable")
+    assert mgr.is_hybrid_comfort_available() is False
+    assert mgr.is_hybrid_comfort_installed() is True
+    assert bs_entities[0].extra_state_attributes["hybrid_installed"] is True
+
+    # Live Configuration Studio update_config() persists editable fields cleanly
+    updated = mgr.update_config(
+        {
+            "vehicle_name": "EV9 GT-Line",
+            "hero_image": "/local/ev9/custom.png",
+            "battery_kwh": 99.8,
+            "electricity_rate": 0.145,
+            "dc_rate": 0.52,
+        }
+    )
+    assert updated["vehicle_name"] == "EV9 GT-Line"
+    assert updated["hero_image"] == "/local/ev9/custom.png"
+    assert updated["electricity_rate"] == 0.145
+    assert updated["dc_rate"] == 0.52

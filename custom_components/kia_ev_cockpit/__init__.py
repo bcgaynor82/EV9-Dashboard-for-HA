@@ -180,6 +180,11 @@ def _register_services(hass: HomeAssistant) -> None:
         if mgr is not None:
             mgr.apply_model_preset(str(call.data.get("model", "ev9")))
 
+    async def _handle_update_config(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            mgr.update_config(dict(call.data))
+
     async def _handle_step_target_temp(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
@@ -210,6 +215,7 @@ def _register_services(hass: HomeAssistant) -> None:
         ("shift_off_peak_time", _handle_shift_off_peak_time),
         ("apply_off_peak_schedule", _handle_apply_off_peak_schedule),
         ("apply_model_preset", _handle_apply_model_preset),
+        ("update_config", _handle_update_config),
         ("notify", _handle_notify),
     ):
         hass.services.async_register(DOMAIN, name, handler)

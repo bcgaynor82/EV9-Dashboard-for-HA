@@ -298,15 +298,71 @@ export class CockpitHelper {
     return eid ? this.isOn(eid) : false;
   }
 
+  /** Metadata attributes exposed on KiaHybridComfortAvailableSensor. */
+  public get cockpitMeta(): Record<string, unknown> {
+    const bs = this.cockpitEntity(
+      "binary_sensor",
+      "hybrid_comfort_available",
+      `binary_sensor.${this.prefix}_hybrid_comfort_available`,
+    );
+    return (bs ? this.raw(bs)?.attributes : undefined) || {};
+  }
+
+  /** Resolved vehicle display name (live backend store -> card config -> prefix). */
+  public get liveVehicleName(): string {
+    const mName = typeof this.cockpitMeta.vehicle_name === "string" ? this.cockpitMeta.vehicle_name.trim() : "";
+    return mName || this.vehicleName;
+  }
+
+  /** Resolved hero image URL (live backend store -> card config -> default). */
+  public get heroImage(): string {
+    const mImg = typeof this.cockpitMeta.hero_image === "string" ? this.cockpitMeta.hero_image.trim() : "";
+    return mImg || this.config.hero_image || `/local/${this.prefix}/hero.png`;
+  }
+
   /** Resolved theme mode ("Auto" | "Light" | "Dark"). */
   public get themeMode(): "Auto" | "Light" | "Dark" {
     const val = this.cockpitStr("select", "theme_mode", this.config.theme_mode || "Auto", `input_select.${this.prefix}_theme_mode`);
     return val === "Light" || val === "Dark" ? val : "Auto";
   }
 
-  /** Resolved currency symbol. */
+  /** Resolved currency symbol (uses native currency_symbol slug). */
   public get currency(): string {
-    return this.cockpitStr("select", "currency", "$", `input_select.${this.prefix}_currency`);
+    return this.cockpitStr("select", "currency_symbol", "$", `input_select.${this.prefix}_currency`);
+  }
+
+  public get batteryKwh(): number {
+    const m = Number(this.cockpitMeta.battery_kwh);
+    if (Number.isFinite(m) && m > 0) return m;
+    return this.num(`input_number.${this.prefix}_battery_kwh`, 99.8);
+  }
+
+  public get electricityRate(): number {
+    const m = Number(this.cockpitMeta.electricity_rate);
+    if (Number.isFinite(m) && m >= 0) return m;
+    return this.num(`input_number.${this.prefix}_electricity_rate`, 0.15);
+  }
+
+  public get dcRate(): number {
+    const m = Number(this.cockpitMeta.dc_rate);
+    if (Number.isFinite(m) && m >= 0) return m;
+    return this.num(`input_number.${this.prefix}_dc_rate`, 0.48);
+  }
+
+  public get evseEnabled(): boolean {
+    if (typeof this.cockpitMeta.evse_enabled === "boolean") return this.cockpitMeta.evse_enabled;
+    return this.isOn(`input_boolean.${this.prefix}_evse_enabled`);
+  }
+
+  public get evseName(): string {
+    const m = this.cockpitMeta.evse_name;
+    if (typeof m === "string" && m.trim()) return m.trim();
+    return this.str(`input_text.${this.prefix}_evse_name`, "Home Charger");
+  }
+
+  public get evsePreset(): string {
+    const m = this.cockpitMeta.evse_preset;
+    return typeof m === "string" && m.trim() ? m.trim() : "Smart EVSE";
   }
 
   /** Resolved target cabin temperature (staged native number -> fallback vehicle climate). */
@@ -350,6 +406,16 @@ export class CockpitHelper {
     const bs = this.cockpitEntity("binary_sensor", "hybrid_comfort_available", `binary_sensor.${this.prefix}_hybrid_comfort_available`);
     if (bs) return this.isOn(bs);
     return this.has(`select.${this.prefix}_seat_driver_with_climate`);
+  }
+
+  /**
+   * True when ha_kia_hyundai is installed in HA (even if temporarily unavailable after a restart)
+   * so Climate Studio keeps showing Winter/Summer presets and seat/defrost controls with a status pill.
+   */
+  public get hybridInstalled(): boolean {
+    if (this.hybridAvailable) return true;
+    if (this.cockpitMeta.hybrid_installed === true) return true;
+    return this.raw(`select.${this.prefix}_seat_driver_with_climate`) !== undefined;
   }
 
   public get pendingAction(): string {
@@ -402,6 +468,24 @@ export function formatTimeAgo(iso?: string): string {
 export function formatHHMM(raw: string, fallback = "07:30"): string {
   if (!raw || raw.length < 5) return fallback;
   return raw.slice(0, 5);
+}
+
+export function formatTime12h(raw?: string, compact = false, fallback = "7:30 AM"): string {
+  if (!raw) return fallback;
+  const parts = raw.split(":");
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return fallback;
+  const ap = h >= 12 ? (compact ? "p" : " PM") : compact ? "a" : " AM";
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")}${ap}`;
+}
+
+export function formatZoneLabel(raw?: string): string {
+  const s = (raw || "").trim();
+  if (!s || ["unavailable", "unknown"].includes(s.toLowerCase())) return "Location Offline";
+  if (s.toLowerCase() === "home") return "Parked at Home";
+  if (s.toLowerCase() === "not_home") return "Away";
+  return s.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function shiftTimeLocal(raw: string, deltaMin: number): string {

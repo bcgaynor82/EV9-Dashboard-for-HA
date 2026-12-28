@@ -16,6 +16,7 @@ import {
   studioTelemetryStyles,
 } from "./studios-telemetry";
 import "./editor";
+import "./ha-embed";
 import {
   CockpitCardConfig,
   CockpitHelper,
@@ -25,9 +26,9 @@ import {
 } from "./types";
 
 /**
- * Turnkey Kia EV Cockpit Card (v4.0.0-beta.2 — Full 1:1 v3.1 Atelier Parity + Visual Card Editor).
- * Zero external HACS dependencies: native Lit Web Components, 1/2/3-col container queries,
- * light-dark() adaptive theming, tactile press/hold shortcuts, and 7 native HA subviews.
+ * Turnkey Kia EV Cockpit Card (v4.0.0-beta.3 — Complete 1:1 v3.1 Cockpit + All 7 Subviews Parity).
+ * Zero external HACS dependencies: native Lit Web Components, embedded core HA map & history-graph,
+ * 1/2/3-col container queries, light-dark() adaptive theming, tactile press/hold shortcuts, and 7 native HA subviews.
  */
 @customElement("kia-ev-cockpit-card")
 export class KiaEvCockpitCard extends LitElement {

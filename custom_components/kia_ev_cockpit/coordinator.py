@@ -276,6 +276,14 @@ class KiaCockpitManager:
     def is_hybrid_comfort_available(self) -> bool:
         return self._state(f"select.{self.prefix}_seat_driver_with_climate") is not None
 
+    def is_hybrid_comfort_installed(self) -> bool:
+        """True if ha_kia_hyundai seat/climate entities exist in HA (even if temporarily unavailable)."""
+        if self.hass is None:
+            return False
+        if self.hass.states.get(f"select.{self.prefix}_seat_driver_with_climate") is not None:
+            return True
+        return self.hass.services.has_service("ha_kia_hyundai", "start_climate")
+
     def get_kia_device_id(self) -> str | None:
         """Look up the HA device_id for the underlying kia_uvo vehicle device."""
         ent_reg = self.hass.data.get("entity_registry")
@@ -1391,3 +1399,39 @@ class KiaCockpitManager:
         self._schedule_save()
         self.async_notify_listeners()
         return preset
+
+    def update_config(self, updates: dict[str, Any]) -> dict[str, Any]:
+        """Update editable cockpit settings live from Configuration Studio and persist."""
+        changed = False
+        if "vehicle_name" in updates:
+            val = str(updates["vehicle_name"]).strip()
+            if val:
+                self.data["vehicle_name"] = val[:32]
+                changed = True
+        if "hero_image" in updates:
+            val = str(updates["hero_image"]).strip()
+            if val:
+                self.data["hero_image"] = val[:255]
+                changed = True
+        for key, lo, hi in (
+            ("battery_kwh", 20.0, 200.0),
+            ("electricity_rate", 0.0, 2.0),
+            ("dc_rate", 0.0, 3.0),
+        ):
+            if key in updates and updates[key] is not None:
+                try:
+                    num = float(updates[key])
+                    self.data[key] = max(lo, min(hi, num))
+                    changed = True
+                except (TypeError, ValueError):
+                    pass
+        if changed:
+            self._schedule_save()
+            self.async_notify_listeners()
+        return {
+            "vehicle_name": self.vehicle_name,
+            "hero_image": self.data.get("hero_image"),
+            "battery_kwh": self.data.get("battery_kwh"),
+            "electricity_rate": self.data.get("electricity_rate"),
+            "dc_rate": self.data.get("dc_rate"),
+        }

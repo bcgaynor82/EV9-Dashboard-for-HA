@@ -650,13 +650,18 @@ export const cockpitStyles = css`
   }
 
   @layer responsive {
+    .tablet-map-card {
+      display: none;
+    }
+
     @container (min-width: 840px) {
       .cockpit-grid:not([data-layout="compact"]) {
         grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
         align-items: start;
         gap: 12px;
       }
-      .cockpit-grid:not([data-layout="compact"]) .vitals-card {
+      .cockpit-grid:not([data-layout="compact"]) .vitals-card,
+      .cockpit-grid:not([data-layout="compact"]) .tablet-map-card {
         display: block;
       }
       .cockpit-grid:not([data-layout="compact"]) .bento-card,
@@ -681,7 +686,8 @@ export const cockpitStyles = css`
       }
     }
 
-    .cockpit-grid[data-layout="wide"] .vitals-card {
+    .cockpit-grid[data-layout="wide"] .vitals-card,
+    .cockpit-grid[data-layout="wide"] .tablet-map-card {
       display: block;
     }
     .cockpit-grid[data-layout="wide"] .wide-rail {
@@ -972,7 +978,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   );
 
   // Visual overlays
-  const heroImg = h.config.hero_image || "/local/ev9/hero.png";
+  const heroImg = h.heroImage;
   const animStyle = h.cockpitStr("select", "charge_animation_style", "Wallbox", `input_select.${p}_charge_anim_style`);
   const closureStyle = h.cockpitStr("select", "closure_indicator_style", "Silhouette Pins", `input_select.${p}_closure_style`);
   const portX = h.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${p}_port_x`);
@@ -1215,7 +1221,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   navigateSubview("location");
                 }}
               >
-                <span class="hero-vname">${h.vehicleName}</span>
+                <span class="hero-vname">${h.liveVehicleName}</span>
                 <span class="hero-zone-pill" style=${locStyle}>
                   <span class="hero-zone-dot" style="background:${locDot};"></span>
                   <span>${locLbl}</span>
@@ -1717,6 +1723,21 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </div>
             </div>
           </section>
+
+          <!-- Tablet / Desktop Live Location Map (1:1 v3.1 components/map.yaml, hidden on phone) -->
+          <div class="tablet-map-card">
+            <kia-ha-card-embed
+              style="--kia-embed-radius:20px;--kia-embed-height:305px;"
+              .hass=${h.hass}
+              .cardConfig=${{
+                type: "map",
+                theme_mode: h.themeMode === "Dark" ? "dark" : h.themeMode === "Light" ? "light" : "auto",
+                default_zoom: 15,
+                entities: [{ entity: `device_tracker.${p}_location` }],
+              }}
+              fallbackText="Vehicle map unavailable."
+            ></kia-ha-card-embed>
+          </div>
         </div>
 
         <!-- Column 3 (Wide Desktop >=1200px or layout="wide"): Range Projections, Perimeter & Studio Rail -->

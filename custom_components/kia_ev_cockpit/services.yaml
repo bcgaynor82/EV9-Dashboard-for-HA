@@ -297,3 +297,43 @@ notify:
       name: Notification Tag
       selector:
         text:
+
+update_config:
+  name: Update Cockpit Configuration
+  description: Updates vehicle name, custom hero image path, battery capacity, or electricity rates live from Configuration Studio.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    vehicle_name:
+      name: Vehicle Name
+      selector:
+        text:
+    hero_image:
+      name: Hero Image Path
+      selector:
+        text:
+    battery_kwh:
+      name: Usable Pack (kWh)
+      selector:
+        number:
+          min: 20
+          max: 200
+          step: 0.1
+          unit_of_measurement: kWh
+    electricity_rate:
+      name: Home AC Rate (/kWh)
+      selector:
+        number:
+          min: 0
+          max: 2
+          step: 0.005
+    dc_rate:
+      name: DC Fast Rate (/kWh)
+      selector:
+        number:
+          min: 0
+          max: 3
+          step: 0.01
