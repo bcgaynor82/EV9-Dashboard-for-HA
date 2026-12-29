@@ -525,6 +525,57 @@ template:
         unique_id: ev9_hybrid_comfort_available
         state: >
           {{ states('select.ev9_seat_driver_with_climate') not in ['unknown', 'unavailable', 'none', ''] }}
+      - name: EV9 Cap Windows
+        unique_id: ev9_cap_windows
+        state: >
+          {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
+          {% set is_usa_kia = (vd is mapping) and ('lastVehicleInfo' in vd or 'vinKey' in vd) %}
+          {% set cc = ((state_attr('sensor.ev9_geocoded_location', 'address') or {}).get('country_code') or '') | lower %}
+          {% set is_ca = (cc == 'ca') %}
+          {% set is_us = (cc == 'us') or is_usa_kia %}
+          {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
+          {{ (not is_us) and (not is_ca) and has_type1 }}
+      - name: EV9 Cap Charge Port
+        unique_id: ev9_cap_charge_port
+        state: >
+          {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
+          {% set is_usa_kia = (vd is mapping) and ('lastVehicleInfo' in vd or 'vinKey' in vd) %}
+          {% set cc = ((state_attr('sensor.ev9_geocoded_location', 'address') or {}).get('country_code') or '') | lower %}
+          {% set is_ca = (cc == 'ca') %}
+          {% set is_us = (cc == 'us') or is_usa_kia %}
+          {% set is_br = (cc == 'br') %}
+          {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
+          {{ (not is_us) and (not is_ca) and (not is_br) and has_type1 }}
+      - name: EV9 Cap Charging Current
+        unique_id: ev9_cap_charging_current
+        state: >
+          {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
+          {% set is_usa_kia = (vd is mapping) and ('lastVehicleInfo' in vd or 'vinKey' in vd) %}
+          {% set cc = ((state_attr('sensor.ev9_geocoded_location', 'address') or {}).get('country_code') or '') | lower %}
+          {% set is_ca = (cc == 'ca') %}
+          {% set is_us = (cc == 'us') or is_usa_kia %}
+          {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
+          {{ (not is_us) and (not is_ca) and has_type1 }}
+      - name: EV9 Cap Off Peak
+        unique_id: ev9_cap_off_peak
+        state: >
+          {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
+          {% set is_usa_kia = (vd is mapping) and ('lastVehicleInfo' in vd or 'vinKey' in vd) %}
+          {% set cc = ((state_attr('sensor.ev9_geocoded_location', 'address') or {}).get('country_code') or '') | lower %}
+          {% set is_ca = (cc == 'ca') %}
+          {% set is_us = (cc == 'us') or is_usa_kia %}
+          {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
+          {{ (not is_us) and (is_ca or has_type1) }}
+      - name: EV9 Cap Hazard Horn
+        unique_id: ev9_cap_hazard_horn
+        state: >
+          {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
+          {% set is_usa_kia = (vd is mapping) and ('lastVehicleInfo' in vd or 'vinKey' in vd) %}
+          {% set cc = ((state_attr('sensor.ev9_geocoded_location', 'address') or {}).get('country_code') or '') | lower %}
+          {% set is_ca = (cc == 'ca') %}
+          {% set is_us = (cc == 'us') or is_usa_kia %}
+          {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
+          {{ (not is_usa_kia) and (not is_ca) and (is_us or has_type1) }}
 
 script:
   ev9_notify:

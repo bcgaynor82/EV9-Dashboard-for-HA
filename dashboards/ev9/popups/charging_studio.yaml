@@ -508,532 +508,502 @@ cards:
         - value: 100
           styles: *ev9_s3
 # ── Charge Port Door & AC Current Throttling (100% / 90% / 60%) ──
-- type: custom:button-card
-  entity: input_select.ev9_ac_current_level
-  triggers_update:
-  - input_select.ev9_theme_mode
-  - input_select.ev9_ac_current_level
-  - input_text.ev9_pending_action
-  - sensor.ev9_data
-  show_name: false
-  show_icon: false
-  show_state: false
-  tap_action:
-    action: none
-  styles:
-    card:
-    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
-    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
-    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
-    - border-radius: 16px
-    - padding: 8px 11px 9px
-    - text-align: left
-    grid:
-    - grid-template-areas: '"hdr hdr hdr hdr hdr hdr" "po po po pc pc pc" "c1 c1 c2 c2 c3 c3"'
-    - grid-template-columns: repeat(6, 1fr)
-    - row-gap: 6px
-    - column-gap: 6px
-    - width: 100%
-    custom_fields:
-      hdr:
+- type: conditional
+  conditions:
+  - condition: state
+    entity: binary_sensor.ev9_cap_charge_port
+    state: 'on'
+  - condition: state
+    entity: binary_sensor.ev9_cap_charging_current
+    state: 'on'
+  card:
+    type: custom:button-card
+    entity: input_select.ev9_ac_current_level
+    triggers_update:
+    - input_select.ev9_theme_mode
+    - input_select.ev9_ac_current_level
+    - input_text.ev9_pending_action
+    - sensor.ev9_data
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles:
+      card:
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
+      - border-radius: 16px
+      - padding: 8px 11px 9px
+      - text-align: left
+      grid:
+      - grid-template-areas: '"hdr hdr hdr hdr hdr hdr" "po po po pc pc pc" "c1 c1 c2 c2 c3 c3"'
+      - grid-template-columns: repeat(6, 1fr)
+      - row-gap: 6px
+      - column-gap: 6px
       - width: 100%
-      - justify-self: stretch
-      - overflow: visible
-  custom_fields:
-    hdr: |
-      [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-        const pend = String(states['input_text.ev9_pending_action']?.state || '');
-        const ev = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus || {};
-        const ds = ev.chargingDoorState != null ? Number(ev.chargingDoorState) : NaN;
-        const open = ds === 1 || ds === 2;
-        const known = ds === 0 || ds === 1 || ds === 2;
-        const opening = pend.startsWith('Opening Port');
-        const closing = pend.startsWith('Closing Port');
-        const lbl = opening ? 'OPENING…' : closing ? 'CLOSING…' : (known ? (open ? 'PORT OPEN' : 'PORT CLOSED') : 'PORT STATUS');
-        const col = (opening || closing) ? C('#b45309', '#fbbf24') : (known ? (open ? C('#1d4ed8', '#38bdf8') : C('#15803d', '#4ade80')) : C('#4b5563', '#94a3b8'));
-        const bg = (opening || closing) ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.16)') : (known ? (open ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)')) : C('#f3f4f6', 'rgba(255,255,255,0.06)'));
-        const bdr = (opening || closing) ? C('rgba(217,119,6,0.36)', 'rgba(251,191,36,0.45)') : (known ? (open ? C('rgba(37,99,235,0.34)', 'rgba(56,189,248,0.42)') : C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.42)')) : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.10)'));
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:0 1px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">CHARGE PORT &amp; AC CURRENT</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 9px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">${lbl}</span></div>`;
-      ]]]
-    po:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: sensor.ev9_data
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_text.ev9_pending_action
-        - sensor.ev9_data
-        name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port') ? 'Opening…' : 'Open Port'; ]]]"
-        icon: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port') ? 'mdi:cloud-sync-outline' : 'mdi:ev-plug-type1'; ]]]"
-        show_name: true
-        show_icon: true
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: medium
-          service: script.ev9_charge_port_action
-          service_data:
-            action_type: open
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); const ds = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState); const open = ds === 1 || ds === 2; return pend ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : open ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); const ds = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState); const open = ds === 1 || ds === 2; return pend ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : open ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)')); ]]]"
-          - border-radius: 10px
-          - height: 33px
-          - padding: 0 8px
-          - box-shadow: none
-          - cursor: pointer
-          grid:
-          - grid-template-areas: '"i n"'
-          - grid-template-columns: min-content min-content
-          - justify-content: center
-          - align-items: center
-          - column-gap: 5px
-          img_cell:
-          - width: 15px
-          - height: 15px
-          icon:
-          - width: 15px
-          - height: 15px
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); return pend ? C('#d97706', '#fbbf24') : C('#1d4ed8', '#38bdf8'); ]]]"
-          name:
-          - font-size: 11px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); return pend ? C('#b45309', '#fbbf24') : C('#111827', '#e2e8f0'); ]]]"
-          - white-space: nowrap
-    pc:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: sensor.ev9_data
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_text.ev9_pending_action
-        - sensor.ev9_data
-        name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port') ? 'Closing…' : 'Close Port'; ]]]"
-        icon: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port') ? 'mdi:cloud-sync-outline' : 'mdi:door-closed-lock'; ]]]"
-        show_name: true
-        show_icon: true
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: medium
-          service: script.ev9_charge_port_action
-          service_data:
-            action_type: close
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); const raw = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState; const closed = raw != null && Number(raw) === 0; return pend ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : closed ? C('rgba(22, 163, 74, 0.11)', 'rgba(34, 197, 94, 0.16)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); const raw = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState; const closed = raw != null && Number(raw) === 0; return pend ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : closed ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)')); ]]]"
-          - border-radius: 10px
-          - height: 33px
-          - padding: 0 8px
-          - box-shadow: none
-          - cursor: pointer
-          grid:
-          - grid-template-areas: '"i n"'
-          - grid-template-columns: min-content min-content
-          - justify-content: center
-          - align-items: center
-          - column-gap: 5px
-          img_cell:
-          - width: 15px
-          - height: 15px
-          icon:
-          - width: 15px
-          - height: 15px
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); const raw = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState; const closed = raw != null && Number(raw) === 0; return pend ? C('#d97706', '#fbbf24') : closed ? C('#15803d', '#4ade80') : C('#1d4ed8', '#38bdf8'); ]]]"
-          name:
-          - font-size: 11px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); return pend ? C('#b45309', '#fbbf24') : C('#111827', '#e2e8f0'); ]]]"
-          - white-space: nowrap
-    c1:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: input_select.ev9_ac_current_level
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_ac_current_level
-        - input_text.ev9_pending_action
-        - sensor.ev9_data
-        name: Min 60%
-        show_icon: false
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: light
-          service: script.ev9_set_charge_current
-          service_data:
-            level: "3"
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-          - border-radius: 10px
-          - height: 32px
-          - padding: '0'
-          - box-shadow: none
-          - cursor: pointer
-          name:
-          - font-size: 11px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
-    c2:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: input_select.ev9_ac_current_level
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_ac_current_level
-        - input_text.ev9_pending_action
-        - sensor.ev9_data
-        name: Reduced 90%
-        show_icon: false
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: light
-          service: script.ev9_set_charge_current
-          service_data:
-            level: "2"
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-          - border-radius: 10px
-          - height: 32px
-          - padding: '0'
-          - box-shadow: none
-          - cursor: pointer
-          name:
-          - font-size: 11px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
-    c3:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: input_select.ev9_ac_current_level
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_ac_current_level
-        - input_text.ev9_pending_action
-        - sensor.ev9_data
-        name: Max 100%
-        show_icon: false
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: light
-          service: script.ev9_set_charge_current
-          service_data:
-            level: "1"
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-          - border-radius: 10px
-          - height: 32px
-          - padding: '0'
-          - box-shadow: none
-          - cursor: pointer
-          name:
-          - font-size: 11px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
-
-# ── Off-Peak Utility TOU Charging Schedule ──
-- type: custom:button-card
-  entity: input_select.ev9_off_peak_mode
-  triggers_update:
-  - input_select.ev9_theme_mode
-  - input_select.ev9_off_peak_mode
-  show_name: false
-  show_icon: false
-  show_state: false
-  tap_action:
-    action: none
-  styles:
-    card:
-    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
-    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
-    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
-    - border-radius: 16px
-    - padding: 8px 11px 9px
-    - text-align: left
-    grid:
-    - grid-template-areas: '"hdr hdr hdr" "m0 m1 m2" "win win win" "go go go"'
-    - grid-template-columns: repeat(3, 1fr)
-    - row-gap: 7px
-    - column-gap: 6px
-    - width: 100%
+      custom_fields:
+        hdr:
+        - width: 100%
+        - justify-self: stretch
+        - overflow: visible
     custom_fields:
-      hdr: &tou_full
-      - width: 100%
-      - justify-self: stretch
-      - overflow: visible
-      win: *tou_full
-      go: *tou_full
-  custom_fields:
-    hdr:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        entity: input_select.ev9_off_peak_mode
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_off_peak_mode
-        - input_datetime.ev9_off_peak_start
-        - input_datetime.ev9_off_peak_end
-        show_name: false
-        show_icon: false
-        tap_action:
-          action: none
-        styles:
-          card:
-          - background: transparent
-          - border: none
-          - box-shadow: none
-          - padding: '0'
-          grid:
-          - grid-template-areas: '"c"'
-          - grid-template-columns: 1fr
-          - width: 100%
-          custom_fields:
-            c: *tou_full
-        custom_fields:
-          c: |
-            [[[
-              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-              const mode = states['input_select.ev9_off_peak_mode']?.state || 'Off';
-              const on = mode !== 'Off';
-              const fmt = s => { const p = String(s || '00:00').split(':'); const h = Number(p[0]) || 0, m = Number(p[1]) || 0; const ap = h >= 12 ? 'p' : 'a'; return `${(h % 12) || 12}:${String(m).padStart(2,'0')}${ap}`; };
-              const win = `${fmt(states['input_datetime.ev9_off_peak_start']?.state)}–${fmt(states['input_datetime.ev9_off_peak_end']?.state)}`;
-              const col = on ? C('#15803d', '#4ade80') : C('#4b5563', '#94a3b8');
-              const bg = on ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)') : C('#f3f4f6', 'rgba(255,255,255,0.06)');
-              const bdr = on ? C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.40)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)');
-              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">OFF-PEAK TOU SCHEDULE</span><span style="font-size:9.5px;font-weight:800;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 8px;border-radius:999px;line-height:1;">${on ? win : 'DISABLED'}</span></div>`;
-            ]]]
-    m0:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: input_select.ev9_off_peak_mode
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_off_peak_mode
-        name: "Off"
-        show_icon: false
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: light
-          service: input_select.select_option
-          service_data:
-            entity_id: input_select.ev9_off_peak_mode
-            option: "Off"
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_off_peak_mode']?.state || 'Off') === 'Off' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_off_peak_mode']?.state || 'Off') === 'Off' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-          - border-radius: 10px
-          - height: 32px
-          - padding: '0'
-          - box-shadow: none
-          - cursor: pointer
-          name:
-          - font-size: 10.5px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_off_peak_mode']?.state || 'Off') === 'Off' ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
-    m1:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: input_select.ev9_off_peak_mode
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_off_peak_mode
-        name: Off-Peak Only
-        show_icon: false
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: light
-          service: input_select.select_option
-          service_data:
-            entity_id: input_select.ev9_off_peak_mode
-            option: Off-Peak Only
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Off-Peak Only' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Off-Peak Only' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-          - border-radius: 10px
-          - height: 32px
-          - padding: 0 4px
-          - box-shadow: none
-          - cursor: pointer
-          name:
-          - font-size: 10.5px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Off-Peak Only' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
-    m2:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: input_select.ev9_off_peak_mode
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_off_peak_mode
-        name: Prefer Off-Peak
-        show_icon: false
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: light
-          service: input_select.select_option
-          service_data:
-            entity_id: input_select.ev9_off_peak_mode
-            option: Prefer Off-Peak
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Prefer Off-Peak' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Prefer Off-Peak' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
-          - border-radius: 10px
-          - height: 32px
-          - padding: 0 4px
-          - box-shadow: none
-          - cursor: pointer
-          name:
-          - font-size: 10.5px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Prefer Off-Peak' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
-    win:
-      do_not_eval: true
-      card:
-        type: grid
-        columns: 2
-        square: false
-        cards:
-        - type: custom:button-card
-          entity: input_datetime.ev9_off_peak_start
+      hdr: |
+        [[[
+          const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+          const pend = String(states['input_text.ev9_pending_action']?.state || '');
+          const ev = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus || {};
+          const ds = ev.chargingDoorState != null ? Number(ev.chargingDoorState) : NaN;
+          const open = ds === 1 || ds === 2;
+          const known = ds === 0 || ds === 1 || ds === 2;
+          const opening = pend.startsWith('Opening Port');
+          const closing = pend.startsWith('Closing Port');
+          const lbl = opening ? 'OPENING…' : closing ? 'CLOSING…' : (known ? (open ? 'PORT OPEN' : 'PORT CLOSED') : 'PORT STATUS');
+          const col = (opening || closing) ? C('#b45309', '#fbbf24') : (known ? (open ? C('#1d4ed8', '#38bdf8') : C('#15803d', '#4ade80')) : C('#4b5563', '#94a3b8'));
+          const bg = (opening || closing) ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.16)') : (known ? (open ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)')) : C('#f3f4f6', 'rgba(255,255,255,0.06)'));
+          const bdr = (opening || closing) ? C('rgba(217,119,6,0.36)', 'rgba(251,191,36,0.45)') : (known ? (open ? C('rgba(37,99,235,0.34)', 'rgba(56,189,248,0.42)') : C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.42)')) : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.10)'));
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:0 1px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">CHARGE PORT &amp; AC CURRENT</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 9px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">${lbl}</span></div>`;
+        ]]]
+      po:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: sensor.ev9_data
           triggers_update:
           - input_select.ev9_theme_mode
-          - input_datetime.ev9_off_peak_start
-          show_name: false
-          show_icon: false
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port') ? 'Opening…' : 'Open Port'; ]]]"
+          icon: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port') ? 'mdi:cloud-sync-outline' : 'mdi:ev-plug-type1'; ]]]"
+          show_name: true
+          show_icon: true
+          show_state: false
           tap_action:
-            action: none
+            action: call-service
+            haptic: medium
+            service: script.ev9_charge_port_action
+            service_data:
+              action_type: open
           styles:
             card:
-            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f9fafb', 'rgba(255, 255, 255, 0.03)'); ]]]"
-            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)'); ]]]"
-            - border-radius: 12px
-            - padding: 6px 8px
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); const ds = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState); const open = ds === 1 || ds === 2; return pend ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : open ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); const ds = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState); const open = ds === 1 || ds === 2; return pend ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : open ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)')); ]]]"
+            - border-radius: 10px
+            - height: 33px
+            - padding: 0 8px
             - box-shadow: none
+            - cursor: pointer
             grid:
-            - grid-template-areas: '"m v p"'
-            - grid-template-columns: 28px 1fr 28px
+            - grid-template-areas: '"i n"'
+            - grid-template-columns: min-content min-content
+            - justify-content: center
             - align-items: center
-            - column-gap: 4px
-            - width: 100%
-          custom_fields:
-            m:
-              do_not_eval: true
-              card:
-                type: custom:button-card
-                template: ev9_tactile
-                entity: input_datetime.ev9_off_peak_start
-                triggers_update:
-                - input_select.ev9_theme_mode
-                icon: mdi:minus
-                show_name: false
-                show_icon: true
-                tap_action:
-                  action: call-service
-                  haptic: light
-                  service: script.ev9_shift_off_peak_time
-                  service_data:
-                    target_entity: input_datetime.ev9_off_peak_start
-                    minutes: -30
-                styles: &tou_step
-                  card:
-                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#ffffff', 'rgba(255, 255, 255, 0.07)'); ]]]"
-                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.10)'); ]]]"
-                  - border-radius: 8px
-                  - width: 28px
-                  - height: 28px
-                  - box-shadow: none
-                  - cursor: pointer
-                  icon:
-                  - width: 15px
-                  - height: 15px
-                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#e2e8f0'); ]]]"
-            v:
-              do_not_eval: true
-              card:
-                type: custom:button-card
-                entity: input_datetime.ev9_off_peak_start
-                triggers_update:
-                - input_select.ev9_theme_mode
-                - input_datetime.ev9_off_peak_start
-                show_name: false
-                show_icon: false
-                tap_action:
-                  action: none
-                styles:
-                  card:
-                  - background: transparent
-                  - border: none
-                  - box-shadow: none
-                  - padding: '0'
-                  grid:
-                  - grid-template-areas: '"c"'
-                  - grid-template-columns: 1fr
-                custom_fields:
-                  c: |
-                    [[[
-                      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                      const p = String(states['input_datetime.ev9_off_peak_start']?.state || '00:00').split(':');
-                      const h = Number(p[0]) || 0, m = Number(p[1]) || 0;
-                      const txt = `${(h % 12) || 12}:${String(m).padStart(2,'0')} ${h >= 12 ? 'PM' : 'AM'}`;
-                      return `<div style="text-align:center;line-height:1.15;font-variant-numeric:tabular-nums;"><div style="font-size:9px;font-weight:800;color:${C('#4b5563', '#94a3b8')};">START</div><div style="font-size:11.5px;font-weight:900;color:${C('#111827', '#f8fafc')};margin-top:1px;">${txt}</div></div>`;
-                    ]]]
-            p:
-              do_not_eval: true
-              card:
-                type: custom:button-card
-                template: ev9_tactile
-                entity: input_datetime.ev9_off_peak_start
-                triggers_update:
-                - input_select.ev9_theme_mode
-                icon: mdi:plus
-                show_name: false
-                show_icon: true
-                tap_action:
-                  action: call-service
-                  haptic: light
-                  service: script.ev9_shift_off_peak_time
-                  service_data:
-                    target_entity: input_datetime.ev9_off_peak_start
-                    minutes: 30
-                styles: *tou_step
-        - type: custom:button-card
-          entity: input_datetime.ev9_off_peak_end
+            - column-gap: 5px
+            img_cell:
+            - width: 15px
+            - height: 15px
+            icon:
+            - width: 15px
+            - height: 15px
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); return pend ? C('#d97706', '#fbbf24') : C('#1d4ed8', '#38bdf8'); ]]]"
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening Port'); return pend ? C('#b45309', '#fbbf24') : C('#111827', '#e2e8f0'); ]]]"
+            - white-space: nowrap
+      pc:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: sensor.ev9_data
           triggers_update:
           - input_select.ev9_theme_mode
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port') ? 'Closing…' : 'Close Port'; ]]]"
+          icon: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port') ? 'mdi:cloud-sync-outline' : 'mdi:door-closed-lock'; ]]]"
+          show_name: true
+          show_icon: true
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: medium
+            service: script.ev9_charge_port_action
+            service_data:
+              action_type: close
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); const raw = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState; const closed = raw != null && Number(raw) === 0; return pend ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.18)') : closed ? C('rgba(22, 163, 74, 0.11)', 'rgba(34, 197, 94, 0.16)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); const raw = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState; const closed = raw != null && Number(raw) === 0; return pend ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : closed ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)')); ]]]"
+            - border-radius: 10px
+            - height: 33px
+            - padding: 0 8px
+            - box-shadow: none
+            - cursor: pointer
+            grid:
+            - grid-template-areas: '"i n"'
+            - grid-template-columns: min-content min-content
+            - justify-content: center
+            - align-items: center
+            - column-gap: 5px
+            img_cell:
+            - width: 15px
+            - height: 15px
+            icon:
+            - width: 15px
+            - height: 15px
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); const raw = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingDoorState; const closed = raw != null && Number(raw) === 0; return pend ? C('#d97706', '#fbbf24') : closed ? C('#15803d', '#4ade80') : C('#1d4ed8', '#38bdf8'); ]]]"
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing Port'); return pend ? C('#b45309', '#fbbf24') : C('#111827', '#e2e8f0'); ]]]"
+            - white-space: nowrap
+      c1:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_ac_current_level
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_ac_current_level
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: Min 60%
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_set_charge_current
+            service_data:
+              level: "3"
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: '0'
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      c2:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_ac_current_level
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_ac_current_level
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: Reduced 90%
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_set_charge_current
+            service_data:
+              level: "2"
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: '0'
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      c3:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_ac_current_level
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_ac_current_level
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: Max 100%
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_set_charge_current
+            service_data:
+              level: "1"
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: '0'
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+- type: conditional
+  conditions:
+  - condition: state
+    entity: binary_sensor.ev9_cap_charge_port
+    state_not: 'on'
+  - condition: state
+    entity: binary_sensor.ev9_cap_charging_current
+    state: 'on'
+  card:
+    type: custom:button-card
+    entity: input_select.ev9_ac_current_level
+    triggers_update:
+    - input_select.ev9_theme_mode
+    - input_select.ev9_ac_current_level
+    - input_text.ev9_pending_action
+    - sensor.ev9_data
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles:
+      card:
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
+      - border-radius: 16px
+      - padding: 8px 11px 9px
+      - text-align: left
+      grid:
+      - grid-template-areas: '"hdr hdr hdr" "c1 c2 c3"'
+      - grid-template-columns: repeat(3, 1fr)
+      - row-gap: 6px
+      - column-gap: 6px
+      - width: 100%
+      custom_fields:
+        hdr:
+        - width: 100%
+        - justify-self: stretch
+        - overflow: visible
+    custom_fields:
+      hdr: |
+        [[[
+          const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};line-height:1.1;">AC CHARGING CURRENT</span></div>`;
+        ]]]
+      c1:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_ac_current_level
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_ac_current_level
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: Min 60%
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_set_charge_current
+            service_data:
+              level: "3"
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: '0'
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      c2:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_ac_current_level
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_ac_current_level
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: Reduced 90%
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_set_charge_current
+            service_data:
+              level: "2"
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: '0'
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '90%' ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      c3:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_ac_current_level
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_ac_current_level
+          - input_text.ev9_pending_action
+          - sensor.ev9_data
+          name: Max 100%
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: script.ev9_set_charge_current
+            service_data:
+              level: "1"
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: '0'
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+- type: conditional
+  conditions:
+  - condition: state
+    entity: binary_sensor.ev9_cap_charge_port
+    state_not: 'on'
+  - condition: state
+    entity: binary_sensor.ev9_cap_charging_current
+    state_not: 'on'
+  card:
+    type: custom:button-card
+    entity: sensor.ev9_data
+    triggers_update:
+    - input_select.ev9_theme_mode
+    - sensor.ev9_data
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles:
+      card:
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
+      - border-radius: 16px
+      - padding: 10px 13px
+      - text-align: left
+      grid:
+      - grid-template-areas: '"c"'
+      - grid-template-columns: 1fr
+      - width: 100%
+      custom_fields:
+        c:
+        - width: 100%
+        - justify-self: stretch
+    custom_fields:
+      c: |
+        [[[
+          const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+          const vd = states['sensor.ev9_data']?.attributes?.vehicle_data || {};
+          const ev = vd?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus || vd?.vehicleStatus?.evStatus || {};
+          const ds = ev.chargingDoorState != null ? Number(ev.chargingDoorState) : NaN;
+          const open = ds === 1 || ds === 2;
+          const known = ds === 0 || ds === 1 || ds === 2;
+          const lbl = known ? (open ? 'PORT OPEN' : 'PORT CLOSED') : 'UNKNOWN';
+          const col = known ? (open ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80')) : C('#4b5563', '#94a3b8');
+          const bg = known ? (open ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)')) : C('#f3f4f6', 'rgba(255,255,255,0.06)');
+          const bdr = known ? (open ? C('rgba(217,119,6,0.36)', 'rgba(251,191,36,0.45)') : C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.42)')) : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.10)');
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">CHARGE PORT DOOR</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 9px;border-radius:999px;line-height:1;white-space:nowrap;">${lbl}</span></div>`;
+        ]]]
+
+# ── Off-Peak Utility TOU Charging Schedule ──
+- type: conditional
+  conditions:
+  - condition: state
+    entity: binary_sensor.ev9_cap_off_peak
+    state: 'on'
+  card:
+    type: custom:button-card
+    entity: input_select.ev9_off_peak_mode
+    triggers_update:
+    - input_select.ev9_theme_mode
+    - input_select.ev9_off_peak_mode
+    show_name: false
+    show_icon: false
+    show_state: false
+    tap_action:
+      action: none
+    styles:
+      card:
+      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent') + ', inset 0 1px 0 ' + C('transparent', 'rgba(255, 255, 255, 0.08)'); ]]]"
+      - border-radius: 16px
+      - padding: 8px 11px 9px
+      - text-align: left
+      grid:
+      - grid-template-areas: '"hdr hdr hdr" "m0 m1 m2" "win win win" "go go go"'
+      - grid-template-columns: repeat(3, 1fr)
+      - row-gap: 7px
+      - column-gap: 6px
+      - width: 100%
+      custom_fields:
+        hdr: &tou_full
+        - width: 100%
+        - justify-self: stretch
+        - overflow: visible
+        win: *tou_full
+        go: *tou_full
+    custom_fields:
+      hdr:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          entity: input_select.ev9_off_peak_mode
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_off_peak_mode
+          - input_datetime.ev9_off_peak_start
           - input_datetime.ev9_off_peak_end
           show_name: false
           show_icon: false
@@ -1041,128 +1011,368 @@ cards:
             action: none
           styles:
             card:
-            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f9fafb', 'rgba(255, 255, 255, 0.03)'); ]]]"
-            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)'); ]]]"
-            - border-radius: 12px
-            - padding: 6px 8px
+            - background: transparent
+            - border: none
             - box-shadow: none
+            - padding: '0'
             grid:
-            - grid-template-areas: '"m v p"'
-            - grid-template-columns: 28px 1fr 28px
-            - align-items: center
-            - column-gap: 4px
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
             - width: 100%
+            custom_fields:
+              c: *tou_full
           custom_fields:
-            m:
-              do_not_eval: true
+            c: |
+              [[[
+                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                const mode = states['input_select.ev9_off_peak_mode']?.state || 'Off';
+                const on = mode !== 'Off';
+                const fmt = s => { const p = String(s || '00:00').split(':'); const h = Number(p[0]) || 0, m = Number(p[1]) || 0; const ap = h >= 12 ? 'p' : 'a'; return `${(h % 12) || 12}:${String(m).padStart(2,'0')}${ap}`; };
+                const win = `${fmt(states['input_datetime.ev9_off_peak_start']?.state)}–${fmt(states['input_datetime.ev9_off_peak_end']?.state)}`;
+                const col = on ? C('#15803d', '#4ade80') : C('#4b5563', '#94a3b8');
+                const bg = on ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)') : C('#f3f4f6', 'rgba(255,255,255,0.06)');
+                const bdr = on ? C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.40)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)');
+                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">OFF-PEAK TOU SCHEDULE</span><span style="font-size:9.5px;font-weight:800;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 8px;border-radius:999px;line-height:1;">${on ? win : 'DISABLED'}</span></div>`;
+              ]]]
+      m0:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_off_peak_mode
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_off_peak_mode
+          name: "Off"
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: input_select.select_option
+            service_data:
+              entity_id: input_select.ev9_off_peak_mode
+              option: "Off"
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_off_peak_mode']?.state || 'Off') === 'Off' ? C('rgba(37, 99, 235, 0.11)', 'rgba(56, 189, 248, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_off_peak_mode']?.state || 'Off') === 'Off' ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: '0'
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 10.5px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return (states['input_select.ev9_off_peak_mode']?.state || 'Off') === 'Off' ? C('#1d4ed8', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      m1:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_off_peak_mode
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_off_peak_mode
+          name: Off-Peak Only
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: input_select.select_option
+            service_data:
+              entity_id: input_select.ev9_off_peak_mode
+              option: Off-Peak Only
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Off-Peak Only' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Off-Peak Only' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: 0 4px
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 10.5px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Off-Peak Only' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      m2:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_off_peak_mode
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_off_peak_mode
+          name: Prefer Off-Peak
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: input_select.select_option
+            service_data:
+              entity_id: input_select.ev9_off_peak_mode
+              option: Prefer Off-Peak
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Prefer Off-Peak' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Prefer Off-Peak' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+            - border-radius: 10px
+            - height: 32px
+            - padding: 0 4px
+            - box-shadow: none
+            - cursor: pointer
+            name:
+            - font-size: 10.5px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_off_peak_mode']?.state === 'Prefer Off-Peak' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+      win:
+        do_not_eval: true
+        card:
+          type: grid
+          columns: 2
+          square: false
+          cards:
+          - type: custom:button-card
+            entity: input_datetime.ev9_off_peak_start
+            triggers_update:
+            - input_select.ev9_theme_mode
+            - input_datetime.ev9_off_peak_start
+            show_name: false
+            show_icon: false
+            tap_action:
+              action: none
+            styles:
               card:
-                type: custom:button-card
-                template: ev9_tactile
-                entity: input_datetime.ev9_off_peak_end
-                triggers_update:
-                - input_select.ev9_theme_mode
-                icon: mdi:minus
-                show_name: false
-                show_icon: true
-                tap_action:
-                  action: call-service
-                  haptic: light
-                  service: script.ev9_shift_off_peak_time
-                  service_data:
-                    target_entity: input_datetime.ev9_off_peak_end
-                    minutes: -30
-                styles: *tou_step
-            v:
-              do_not_eval: true
+              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f9fafb', 'rgba(255, 255, 255, 0.03)'); ]]]"
+              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)'); ]]]"
+              - border-radius: 12px
+              - padding: 6px 8px
+              - box-shadow: none
+              grid:
+              - grid-template-areas: '"m v p"'
+              - grid-template-columns: 28px 1fr 28px
+              - align-items: center
+              - column-gap: 4px
+              - width: 100%
+            custom_fields:
+              m:
+                do_not_eval: true
+                card:
+                  type: custom:button-card
+                  template: ev9_tactile
+                  entity: input_datetime.ev9_off_peak_start
+                  triggers_update:
+                  - input_select.ev9_theme_mode
+                  icon: mdi:minus
+                  show_name: false
+                  show_icon: true
+                  tap_action:
+                    action: call-service
+                    haptic: light
+                    service: script.ev9_shift_off_peak_time
+                    service_data:
+                      target_entity: input_datetime.ev9_off_peak_start
+                      minutes: -30
+                  styles: &tou_step
+                    card:
+                    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#ffffff', 'rgba(255, 255, 255, 0.07)'); ]]]"
+                    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+                    - border-radius: 8px
+                    - width: 28px
+                    - height: 28px
+                    - box-shadow: none
+                    - cursor: pointer
+                    icon:
+                    - width: 15px
+                    - height: 15px
+                    - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#374151', '#e2e8f0'); ]]]"
+              v:
+                do_not_eval: true
+                card:
+                  type: custom:button-card
+                  entity: input_datetime.ev9_off_peak_start
+                  triggers_update:
+                  - input_select.ev9_theme_mode
+                  - input_datetime.ev9_off_peak_start
+                  show_name: false
+                  show_icon: false
+                  tap_action:
+                    action: none
+                  styles:
+                    card:
+                    - background: transparent
+                    - border: none
+                    - box-shadow: none
+                    - padding: '0'
+                    grid:
+                    - grid-template-areas: '"c"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    c: |
+                      [[[
+                        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                        const p = String(states['input_datetime.ev9_off_peak_start']?.state || '00:00').split(':');
+                        const h = Number(p[0]) || 0, m = Number(p[1]) || 0;
+                        const txt = `${(h % 12) || 12}:${String(m).padStart(2,'0')} ${h >= 12 ? 'PM' : 'AM'}`;
+                        return `<div style="text-align:center;line-height:1.15;font-variant-numeric:tabular-nums;"><div style="font-size:9px;font-weight:800;color:${C('#4b5563', '#94a3b8')};">START</div><div style="font-size:11.5px;font-weight:900;color:${C('#111827', '#f8fafc')};margin-top:1px;">${txt}</div></div>`;
+                      ]]]
+              p:
+                do_not_eval: true
+                card:
+                  type: custom:button-card
+                  template: ev9_tactile
+                  entity: input_datetime.ev9_off_peak_start
+                  triggers_update:
+                  - input_select.ev9_theme_mode
+                  icon: mdi:plus
+                  show_name: false
+                  show_icon: true
+                  tap_action:
+                    action: call-service
+                    haptic: light
+                    service: script.ev9_shift_off_peak_time
+                    service_data:
+                      target_entity: input_datetime.ev9_off_peak_start
+                      minutes: 30
+                  styles: *tou_step
+          - type: custom:button-card
+            entity: input_datetime.ev9_off_peak_end
+            triggers_update:
+            - input_select.ev9_theme_mode
+            - input_datetime.ev9_off_peak_end
+            show_name: false
+            show_icon: false
+            tap_action:
+              action: none
+            styles:
               card:
-                type: custom:button-card
-                entity: input_datetime.ev9_off_peak_end
-                triggers_update:
-                - input_select.ev9_theme_mode
-                - input_datetime.ev9_off_peak_end
-                show_name: false
-                show_icon: false
-                tap_action:
-                  action: none
-                styles:
-                  card:
-                  - background: transparent
-                  - border: none
-                  - box-shadow: none
-                  - padding: '0'
-                  grid:
-                  - grid-template-areas: '"c"'
-                  - grid-template-columns: 1fr
-                custom_fields:
-                  c: |
-                    [[[
-                      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                      const p = String(states['input_datetime.ev9_off_peak_end']?.state || '06:00').split(':');
-                      const h = Number(p[0]) || 0, m = Number(p[1]) || 0;
-                      const txt = `${(h % 12) || 12}:${String(m).padStart(2,'0')} ${h >= 12 ? 'PM' : 'AM'}`;
-                      return `<div style="text-align:center;line-height:1.15;font-variant-numeric:tabular-nums;"><div style="font-size:9px;font-weight:800;color:${C('#4b5563', '#94a3b8')};">END</div><div style="font-size:11.5px;font-weight:900;color:${C('#111827', '#f8fafc')};margin-top:1px;">${txt}</div></div>`;
-                    ]]]
-            p:
-              do_not_eval: true
-              card:
-                type: custom:button-card
-                template: ev9_tactile
-                entity: input_datetime.ev9_off_peak_end
-                triggers_update:
-                - input_select.ev9_theme_mode
-                icon: mdi:plus
-                show_name: false
-                show_icon: true
-                tap_action:
-                  action: call-service
-                  haptic: light
-                  service: script.ev9_shift_off_peak_time
-                  service_data:
-                    target_entity: input_datetime.ev9_off_peak_end
-                    minutes: 30
-                styles: *tou_step
-    go:
-      do_not_eval: true
-      card:
-        type: custom:button-card
-        template: ev9_tactile
-        entity: input_select.ev9_off_peak_mode
-        triggers_update:
-        - input_select.ev9_theme_mode
-        - input_select.ev9_off_peak_mode
-        name: "[[[ const m = states['input_select.ev9_off_peak_mode']?.state || 'Off'; return m === 'Off' ? 'Disable Off-Peak Schedule on Vehicle' : 'Apply ' + m + ' to Vehicle'; ]]]"
-        icon: mdi:clock-check-outline
-        show_name: true
-        show_icon: true
-        show_state: false
-        tap_action:
-          action: call-service
-          haptic: medium
-          service: script.ev9_apply_off_peak_schedule
-        styles:
-          card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(135deg, ' + C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.20)') + ' 0%, ' + C('rgba(22, 163, 74, 0.10)', 'rgba(34, 197, 94, 0.16)') + ' 100%)'; ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(37, 99, 235, 0.36)', 'rgba(56, 189, 248, 0.48)'); ]]]"
-          - border-radius: 11px
-          - height: 35px
-          - padding: 0 12px
-          - box-shadow: none
-          - cursor: pointer
-          grid:
-          - grid-template-areas: '"i n"'
-          - grid-template-columns: min-content min-content
-          - justify-content: center
-          - align-items: center
-          - column-gap: 6px
-          img_cell:
-          - width: 16px
-          - height: 16px
-          icon:
-          - width: 16px
-          - height: 16px
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#38bdf8'); ]]]"
-          name:
-          - font-size: 11px
-          - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#ffffff'); ]]]"
-          - white-space: nowrap
+              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f9fafb', 'rgba(255, 255, 255, 0.03)'); ]]]"
+              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)'); ]]]"
+              - border-radius: 12px
+              - padding: 6px 8px
+              - box-shadow: none
+              grid:
+              - grid-template-areas: '"m v p"'
+              - grid-template-columns: 28px 1fr 28px
+              - align-items: center
+              - column-gap: 4px
+              - width: 100%
+            custom_fields:
+              m:
+                do_not_eval: true
+                card:
+                  type: custom:button-card
+                  template: ev9_tactile
+                  entity: input_datetime.ev9_off_peak_end
+                  triggers_update:
+                  - input_select.ev9_theme_mode
+                  icon: mdi:minus
+                  show_name: false
+                  show_icon: true
+                  tap_action:
+                    action: call-service
+                    haptic: light
+                    service: script.ev9_shift_off_peak_time
+                    service_data:
+                      target_entity: input_datetime.ev9_off_peak_end
+                      minutes: -30
+                  styles: *tou_step
+              v:
+                do_not_eval: true
+                card:
+                  type: custom:button-card
+                  entity: input_datetime.ev9_off_peak_end
+                  triggers_update:
+                  - input_select.ev9_theme_mode
+                  - input_datetime.ev9_off_peak_end
+                  show_name: false
+                  show_icon: false
+                  tap_action:
+                    action: none
+                  styles:
+                    card:
+                    - background: transparent
+                    - border: none
+                    - box-shadow: none
+                    - padding: '0'
+                    grid:
+                    - grid-template-areas: '"c"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    c: |
+                      [[[
+                        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                        const p = String(states['input_datetime.ev9_off_peak_end']?.state || '06:00').split(':');
+                        const h = Number(p[0]) || 0, m = Number(p[1]) || 0;
+                        const txt = `${(h % 12) || 12}:${String(m).padStart(2,'0')} ${h >= 12 ? 'PM' : 'AM'}`;
+                        return `<div style="text-align:center;line-height:1.15;font-variant-numeric:tabular-nums;"><div style="font-size:9px;font-weight:800;color:${C('#4b5563', '#94a3b8')};">END</div><div style="font-size:11.5px;font-weight:900;color:${C('#111827', '#f8fafc')};margin-top:1px;">${txt}</div></div>`;
+                      ]]]
+              p:
+                do_not_eval: true
+                card:
+                  type: custom:button-card
+                  template: ev9_tactile
+                  entity: input_datetime.ev9_off_peak_end
+                  triggers_update:
+                  - input_select.ev9_theme_mode
+                  icon: mdi:plus
+                  show_name: false
+                  show_icon: true
+                  tap_action:
+                    action: call-service
+                    haptic: light
+                    service: script.ev9_shift_off_peak_time
+                    service_data:
+                      target_entity: input_datetime.ev9_off_peak_end
+                      minutes: 30
+                  styles: *tou_step
+      go:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_off_peak_mode
+          triggers_update:
+          - input_select.ev9_theme_mode
+          - input_select.ev9_off_peak_mode
+          name: "[[[ const m = states['input_select.ev9_off_peak_mode']?.state || 'Off'; return m === 'Off' ? 'Disable Off-Peak Schedule on Vehicle' : 'Apply ' + m + ' to Vehicle'; ]]]"
+          icon: mdi:clock-check-outline
+          show_name: true
+          show_icon: true
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: medium
+            service: script.ev9_apply_off_peak_schedule
+          styles:
+            card:
+            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(135deg, ' + C('rgba(37, 99, 235, 0.12)', 'rgba(56, 189, 248, 0.20)') + ' 0%, ' + C('rgba(22, 163, 74, 0.10)', 'rgba(34, 197, 94, 0.16)') + ' 100%)'; ]]]"
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(37, 99, 235, 0.36)', 'rgba(56, 189, 248, 0.48)'); ]]]"
+            - border-radius: 11px
+            - height: 35px
+            - padding: 0 12px
+            - box-shadow: none
+            - cursor: pointer
+            grid:
+            - grid-template-areas: '"i n"'
+            - grid-template-columns: min-content min-content
+            - justify-content: center
+            - align-items: center
+            - column-gap: 6px
+            img_cell:
+            - width: 16px
+            - height: 16px
+            icon:
+            - width: 16px
+            - height: 16px
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#38bdf8'); ]]]"
+            name:
+            - font-size: 11px
+            - font-weight: 800
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#ffffff'); ]]]"
+            - white-space: nowrap

@@ -68,7 +68,7 @@ ev9_find_vehicle:
   sequence:
     - service: button.press
       target:
-        entity_id: button.ev9_start_horn_and_lights
+        entity_id: button.ev9_start_hazard_lights_and_horn
 
 ev9_flash_lights:
   alias: EV9 Flash Lights
@@ -131,7 +131,7 @@ ev9_safe_action:
           {% elif target_action == 'lock.lock' %}Locking…
           {% elif target_action == 'lock.unlock' %}Unlocking…
           {% elif target_entity == 'button.ev9_start_hazard_lights' %}Flashing…
-          {% elif target_entity == 'button.ev9_start_horn_and_lights' %}Horn & Lights…
+          {% elif target_entity in ['button.ev9_start_hazard_lights_and_horn', 'button.ev9_start_horn_and_lights'] %}Horn & Lights…
           {% elif target_entity == 'switch.ev9_ev_charging' %}{{ 'Starting Charge…' if target_action == 'switch.turn_on' else 'Stopping Charge…' }}
           {% elif target_entity == 'switch.ev9_climate' %}{{ 'Starting Climate…' if target_action == 'switch.turn_on' else 'Stopping Climate…' }}
           {% elif target_entity == 'switch.ev9_defrost' %}{{ 'Defrost On…' if target_action == 'switch.turn_on' else 'Defrost Off…' }}
