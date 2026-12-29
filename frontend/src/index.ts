@@ -96,6 +96,7 @@ export class KiaEvCockpitCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @property({ attribute: false }) public config?: CockpitCardConfig;
   @state() private _localView: CockpitView | null = null;
+  private _ignorePopUntil = 0;
 
   private _onKiaNavigate = (e: Event): void => {
     const ce = e as CustomEvent<{ view?: CockpitView }>;
@@ -111,10 +112,16 @@ export class KiaEvCockpitCard extends LitElement {
       this._localView = null;
       return;
     }
+    this._ignorePopUntil = 0;
+    const prevState = (window.history.state || {}) as Record<string, unknown>;
+    const alreadyInStudio = typeof prevState.kiaCockpitView === "string";
     this._localView = target;
     try {
-      if ((window.history.state as { kiaCockpitView?: string } | null)?.kiaCockpitView !== target) {
-        window.history.pushState({ kiaCockpitView: target }, "");
+      const nextState = { ...prevState, kiaCockpitView: target };
+      if (alreadyInStudio) {
+        window.history.replaceState(nextState, "");
+      } else {
+        window.history.pushState(nextState, "");
       }
     } catch {
       // Ignore sandboxed history restrictions
@@ -125,6 +132,10 @@ export class KiaEvCockpitCard extends LitElement {
   private _onPopState = (e: PopStateEvent): void => {
     const baseView = this.config?.view || "cockpit";
     if (this.config?.navigation_mode === "subview" || baseView !== "cockpit") return;
+    if (Date.now() < this._ignorePopUntil) {
+      this._ignorePopUntil = 0;
+      return;
+    }
     const stView = (e.state as { kiaCockpitView?: CockpitView } | null)?.kiaCockpitView;
     this._localView = stView && stView !== "cockpit" ? stView : null;
   };
@@ -200,6 +211,7 @@ export class KiaEvCockpitCard extends LitElement {
     fireHaptic(this, "light");
     this._localView = null;
     if ((window.history.state as { kiaCockpitView?: string } | null)?.kiaCockpitView) {
+      this._ignorePopUntil = Date.now() + 450;
       window.history.back();
     }
   };

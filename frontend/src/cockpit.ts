@@ -369,6 +369,7 @@ export const cockpitStyles = css`
     }
 
     .bento-card {
+      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -381,6 +382,35 @@ export const cockpitStyles = css`
       padding: 14px;
       overflow: hidden;
       text-align: left;
+    }
+
+    .bento-hit-area {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+      transition: background 110ms ease;
+    }
+
+    .bento-hit-area:active {
+      background: light-dark(rgba(17, 24, 39, 0.06), rgba(255, 255, 255, 0.07));
+    }
+
+    .bento-hit-area:focus-visible {
+      outline: 2px solid var(--kia-accent-sky);
+      outline-offset: -2px;
     }
 
     .bento-card.bottom-row {
@@ -415,6 +445,9 @@ export const cockpitStyles = css`
     }
 
     .bento-top-btn {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -433,6 +466,9 @@ export const cockpitStyles = css`
     }
 
     .bento-icon-box {
+      position: relative;
+      z-index: 3;
+      pointer-events: auto;
       width: 36px;
       height: 36px;
       border-radius: 12px;
@@ -462,6 +498,9 @@ export const cockpitStyles = css`
     }
 
     .bento-pill-track {
+      position: relative;
+      z-index: 3;
+      pointer-events: auto;
       height: 38px;
       border-radius: 999px;
       background: var(--kia-surface-pill-track);
@@ -488,6 +527,9 @@ export const cockpitStyles = css`
     }
 
     .bento-dep-pill {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
       height: 38px;
       border-radius: 999px;
       background: var(--kia-surface-pill-track);
@@ -1278,27 +1320,6 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
     );
   };
 
-  const chargingTopPress = bindPress(
-    host,
-    () => navigateSubview("charging", host),
-    triggerChargeToggle,
-    "light",
-  );
-
-  const climateTopPress = bindPress(
-    host,
-    () => navigateSubview("climate", host),
-    triggerClimateToggle,
-    "light",
-  );
-
-  const departurePress = bindPress(
-    host,
-    () => navigateSubview("departure", host),
-    triggerDepartureToggle,
-    "light",
-  );
-
   const stepLimit = (delta: number) => {
     fireHaptic(host, "light");
     const nxt = Math.max(50, Math.min(100, activeLim + delta));
@@ -1608,28 +1629,21 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
           </div>
         </div>
 
-        <!-- Column 2: 2x2 Atelier Bento (Option A: Tap card -> Studio, Tap icon / Hold -> Quick Action) -->
+        <!-- Column 2: 2x2 Atelier Bento (Option A: 1-Tap full card -> Studio; Tap icon box -> Quick Action) -->
         <div class="cockpit-col">
           <div class="bento-grid">
             <!-- 1. Charging Bento (Top-Left) -->
             <div class="bento-card ${charging ? (isDc ? "cool" : "live-emerald") : ""}">
-              <div
-                class="kia-btn bento-top-btn"
-                role="button"
-                tabindex="0"
-                @click=${chargingTopPress.onClick}
-                @pointerdown=${chargingTopPress.onPointerDown}
-                @pointermove=${chargingTopPress.onPointerMove}
-                @pointerup=${chargingTopPress.onPointerUp}
-                @pointercancel=${chargingTopPress.onPointerCancel}
-                @contextmenu=${chargingTopPress.onContextMenu}
-                @keydown=${(e: KeyboardEvent) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    navigateSubview("charging", host);
-                  }
+              <button
+                type="button"
+                class="bento-hit-area"
+                aria-label="Open Charging Studio"
+                @click=${() => {
+                  fireHaptic(host, "light");
+                  navigateSubview("charging", host);
                 }}
-              >
+              ></button>
+              <div class="bento-top-btn">
                 <div class="bento-hdr">
                   <button
                     type="button"
@@ -1637,8 +1651,6 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     aria-label=${charging ? "Stop charging" : "Start charging"}
                     title=${charging ? "Tap to stop charging" : "Tap to start charging"}
                     style="background:${charging ? (isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)") : ""}"
-                    @pointerdown=${(e: Event) => e.stopPropagation()}
-                    @pointerup=${(e: Event) => e.stopPropagation()}
                     @click=${(e: Event) => {
                       e.stopPropagation();
                       triggerChargeToggle();
@@ -1666,9 +1678,13 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 style="border-color:${isDc ? "color-mix(in srgb,var(--kia-accent-sky) 30%,transparent)" : "color-mix(in srgb,var(--kia-accent-emerald) 24%,transparent)"}"
               >
                 <button
+                  type="button"
                   class="kia-btn kia-step-btn"
                   aria-label="Decrease charge limit"
-                  @click=${() => stepLimit(-10)}
+                  @click=${(e: Event) => {
+                    e.stopPropagation();
+                    stepLimit(-10);
+                  }}
                 >
                   <ha-icon
                     icon="mdi:minus"
@@ -1676,9 +1692,11 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   ></ha-icon>
                 </button>
                 <button
+                  type="button"
                   class="kia-btn kia-step-val"
                   style="font-size:12px;color:${isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
-                  @click=${() => {
+                  @click=${(e: Event) => {
+                    e.stopPropagation();
                     fireHaptic(host, "light");
                     navigateSubview("charging", host);
                   }}
@@ -1686,9 +1704,13 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   ${isDc ? "DC" : "AC"} ${activeLim}%
                 </button>
                 <button
+                  type="button"
                   class="kia-btn kia-step-btn"
                   aria-label="Increase charge limit"
-                  @click=${() => stepLimit(10)}
+                  @click=${(e: Event) => {
+                    e.stopPropagation();
+                    stepLimit(10);
+                  }}
                 >
                   <ha-icon
                     icon="mdi:plus"
@@ -1698,25 +1720,18 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </div>
             </div>
 
-            <!-- 2. Climate Bento (Top-Right — Tap card -> Climate Studio, Tap icon / Hold -> Start/Stop) -->
+            <!-- 2. Climate Bento (Top-Right — 1-Tap full card -> Climate Studio; Tap icon box -> Start/Stop) -->
             <div class="bento-card ${hvacOn ? (warming ? "warm" : "cool") : ""}">
-              <div
-                class="kia-btn bento-top-btn"
-                role="button"
-                tabindex="0"
-                @click=${climateTopPress.onClick}
-                @pointerdown=${climateTopPress.onPointerDown}
-                @pointermove=${climateTopPress.onPointerMove}
-                @pointerup=${climateTopPress.onPointerUp}
-                @pointercancel=${climateTopPress.onPointerCancel}
-                @contextmenu=${climateTopPress.onContextMenu}
-                @keydown=${(e: KeyboardEvent) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    navigateSubview("climate", host);
-                  }
+              <button
+                type="button"
+                class="bento-hit-area"
+                aria-label="Open Climate Studio"
+                @click=${() => {
+                  fireHaptic(host, "light");
+                  navigateSubview("climate", host);
                 }}
-              >
+              ></button>
+              <div class="bento-top-btn">
                 <div class="bento-hdr">
                   <button
                     type="button"
@@ -1724,8 +1739,6 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     aria-label=${hvacOn ? "Stop climate" : "Start climate"}
                     title=${hvacOn ? "Tap to stop climate" : "Tap to start climate"}
                     style="background:${hvacOn ? (warming ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : ""}"
-                    @pointerdown=${(e: Event) => e.stopPropagation()}
-                    @pointerup=${(e: Event) => e.stopPropagation()}
                     @click=${(e: Event) => {
                       e.stopPropagation();
                       triggerClimateToggle();
@@ -1753,9 +1766,11 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
 
               <div class="bento-pill-track">
                 <button
+                  type="button"
                   class="kia-btn kia-step-btn"
                   aria-label="Decrease target temperature"
-                  @click=${() => {
+                  @click=${(e: Event) => {
+                    e.stopPropagation();
                     fireHaptic(host, "light");
                     void h.callCockpit("step_target_temp", { delta: -1 });
                   }}
@@ -1763,8 +1778,10 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   <ha-icon icon="mdi:minus" style="--mdc-icon-size:17px"></ha-icon>
                 </button>
                 <button
+                  type="button"
                   class="kia-btn kia-step-val"
-                  @click=${() => {
+                  @click=${(e: Event) => {
+                    e.stopPropagation();
                     fireHaptic(host, "light");
                     navigateSubview("climate", host);
                   }}
@@ -1772,9 +1789,11 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   ${targetT}${h.tempUnit}
                 </button>
                 <button
+                  type="button"
                   class="kia-btn kia-step-btn"
                   aria-label="Increase target temperature"
-                  @click=${() => {
+                  @click=${(e: Event) => {
+                    e.stopPropagation();
                     fireHaptic(host, "light");
                     void h.callCockpit("step_target_temp", { delta: 1 });
                   }}
@@ -1786,6 +1805,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
 
             <!-- 3. Last Charge / Session Bento (Bottom-Left) -->
             <button
+              type="button"
               class="kia-btn bento-card bottom-row ${charging ? "live-emerald" : ""}"
               style="align-items:stretch;"
               @click=${() => {
@@ -1832,25 +1852,17 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </div>
             </button>
 
-            <!-- 4. Departure Bento (Bottom-Right — Tap card -> Departure, Tap icon / Hold -> Toggle ON/OFF) -->
-            <div
-              class="kia-btn bento-card bottom-row ${depOn ? "live-emerald" : ""}"
-              role="button"
-              tabindex="0"
-              style="align-items:stretch;"
-              @click=${departurePress.onClick}
-              @pointerdown=${departurePress.onPointerDown}
-              @pointermove=${departurePress.onPointerMove}
-              @pointerup=${departurePress.onPointerUp}
-              @pointercancel=${departurePress.onPointerCancel}
-              @contextmenu=${departurePress.onContextMenu}
-              @keydown=${(e: KeyboardEvent) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
+            <!-- 4. Departure Bento (Bottom-Right — 1-Tap full card -> Departure; Tap icon box -> Toggle ON/OFF) -->
+            <div class="bento-card bottom-row ${depOn ? "live-emerald" : ""}">
+              <button
+                type="button"
+                class="bento-hit-area"
+                aria-label="Open Departure Planner"
+                @click=${() => {
+                  fireHaptic(host, "light");
                   navigateSubview("departure", host);
-                }
-              }}
-            >
+                }}
+              ></button>
               <div class="bento-top-btn">
                 <div class="bento-hdr">
                   <button
@@ -1859,8 +1871,6 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     aria-label=${depOn ? "Disable departure planner" : "Enable departure planner"}
                     title=${depOn ? "Tap to disable departure" : "Tap to enable departure"}
                     style="background:${depOn ? "var(--kia-accent-emerald)" : "color-mix(in srgb,var(--kia-accent-purple) 14%,transparent)"};border:1px solid ${depOn ? "color-mix(in srgb,var(--kia-accent-emerald) 60%,transparent)" : "color-mix(in srgb,var(--kia-accent-purple) 30%,transparent)"};"
-                    @pointerdown=${(e: Event) => e.stopPropagation()}
-                    @pointerup=${(e: Event) => e.stopPropagation()}
                     @click=${(e: Event) => {
                       e.stopPropagation();
                       triggerDepartureToggle();

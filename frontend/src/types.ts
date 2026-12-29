@@ -158,6 +158,7 @@ export interface PressBindings {
 
 interface PressState {
   timer?: number;
+  cleanup?: () => void;
   active: boolean;
   held: boolean;
   startX: number;
@@ -184,6 +185,10 @@ function clearPressTimer(st: PressState): void {
     window.clearTimeout(st.timer);
     st.timer = undefined;
   }
+  if (st.cleanup) {
+    st.cleanup();
+    st.cleanup = undefined;
+  }
 }
 
 export function bindPress(
@@ -202,8 +207,26 @@ export function bindPress(
       st.startX = e.clientX;
       st.startY = e.clientY;
       if (onHold) {
+        const cancelOnLift = () => {
+          clearPressTimer(st);
+          st.active = false;
+          if (st.held) {
+            st.suppressClickUntil = Date.now() + 650;
+            st.held = false;
+          }
+        };
+        window.addEventListener("pointerup", cancelOnLift, { capture: true, passive: true });
+        window.addEventListener("pointercancel", cancelOnLift, { capture: true, passive: true });
+        window.addEventListener("touchend", cancelOnLift, { capture: true, passive: true });
+        window.addEventListener("touchcancel", cancelOnLift, { capture: true, passive: true });
+        st.cleanup = () => {
+          window.removeEventListener("pointerup", cancelOnLift, { capture: true });
+          window.removeEventListener("pointercancel", cancelOnLift, { capture: true });
+          window.removeEventListener("touchend", cancelOnLift, { capture: true });
+          window.removeEventListener("touchcancel", cancelOnLift, { capture: true });
+        };
         st.timer = window.setTimeout(() => {
-          st.timer = undefined;
+          clearPressTimer(st);
           if (st.active) {
             st.held = true;
             st.active = false;
@@ -211,13 +234,13 @@ export function bindPress(
             fireHaptic(host, "medium");
             onHold();
           }
-        }, 480);
+        }, 550);
       }
     },
     onPointerMove: (e: PointerEvent) => {
       const st = getPressState(e.currentTarget);
       if (!st.active) return;
-      if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) > 14) {
+      if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) > 12) {
         st.active = false;
         clearPressTimer(st);
       }
