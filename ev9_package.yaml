@@ -30,6 +30,10 @@ input_boolean:
     name: EV9 climate preset save mode
     icon: mdi:content-save-edit-outline
     initial: false
+  ev9_one_shot_100:
+    name: EV9 100% tonight one-shot active
+    icon: mdi:battery-charging-100
+    initial: false
 
 input_datetime:
   ev9_ready_by:
@@ -45,6 +49,16 @@ input_datetime:
     name: EV9 off-peak window end
     icon: mdi:clock-end
     has_date: false
+    has_time: true
+  ev9_parked_since:
+    name: EV9 parked since
+    icon: mdi:parking
+    has_date: true
+    has_time: true
+  ev9_12v_last_topup:
+    name: EV9 last 12V HV top-up
+    icon: mdi:car-battery
+    has_date: true
     has_time: true
 
 input_text:
@@ -64,6 +78,11 @@ input_text:
     name: EV9 custom summer climate preset
     icon: mdi:weather-sunny
     max: 255
+  ev9_12v_daily_topups:
+    name: EV9 12V daily top-up counts (7d)
+    icon: mdi:chart-line
+    max: 120
+    initial: "[0,0,0,0,0,0,0]"
   ev9_last_session_source:
     name: EV9 last session meter source
     max: 20
@@ -118,6 +137,13 @@ input_select:
     icon: mdi:source-branch
     options:
       - main
+  ev9_config_tab:
+    name: EV9 configuration studio tab
+    icon: mdi:tune
+    options:
+      - Appearance
+      - Vehicle
+      - Charger & Rates
   ev9_theme_mode:
     name: EV9 dashboard theme
     icon: mdi:theme-light-dark
@@ -251,7 +277,7 @@ input_number:
     mode: box
   ev9_departure_temp:
     name: EV9 departure cabin temperature
-    min: 60
+    min: 17
     max: 85
     step: 1
     mode: box
@@ -285,6 +311,35 @@ input_number:
     step: 0.2
     unit_of_measurement: "%"
     mode: slider
+  ev9_one_shot_saved_limit:
+    name: EV9 one-shot 100% saved AC limit
+    icon: mdi:battery-80
+    min: 50
+    max: 100
+    step: 10
+    unit_of_measurement: "%"
+    mode: box
+  ev9_12v_prev_soc:
+    name: EV9 previous 12V SOC
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+  ev9_12v_topups_today:
+    name: EV9 12V top-up cycles today
+    icon: mdi:car-battery
+    min: 0
+    max: 50
+    step: 1
+    mode: box
+  ev9_12v_topups_7d:
+    name: EV9 12V top-up cycles (7 days)
+    icon: mdi:car-battery
+    min: 0
+    max: 200
+    step: 1
+    mode: box
 
   # --- Internal session state tracking ---
   ev9_session_start_soc:
@@ -519,12 +574,83 @@ template:
           {% set evse_live = (states('sensor.ev9_evse_status') | lower in ['charging', 'in_use', 'on', 'active', 'delivering']) or (evse_kw > 0.5) %}
           {% set charging = is_state('binary_sensor.ev9_ev_battery_charge', 'on') or (at_home and evse_live) %}
           {{ (base + (states('sensor.ev9_session_cost')|float(0) if charging else 0)) | round(2) }}
+      - name: EV9 12V Health Status
+        unique_id: ev9_12v_health_status
+        icon: mdi:car-battery
+        state: >
+          {% set soc = states('sensor.ev9_car_battery_level') | float(100) %}
+          {% set low = states('input_number.ev9_low_12v') | float(60) %}
+          {% set today_c = states('input_number.ev9_12v_topups_today') | int(0) %}
+          {% set wk_c = states('input_number.ev9_12v_topups_7d') | int(0) + today_c %}
+          {% if soc < low or today_c >= 5 %}
+            Watch 12V
+          {% elif today_c >= 3 or wk_c >= 14 %}
+            Elevated Top-Ups
+          {% else %}
+            Healthy
+          {% endif %}
+        attributes:
+          topups_today: "{{ states('input_number.ev9_12v_topups_today') | int(0) }}"
+          topups_7d: "{{ states('input_number.ev9_12v_topups_7d') | int(0) + states('input_number.ev9_12v_topups_today') | int(0) }}"
+          last_topup: "{{ states('input_datetime.ev9_12v_last_topup') }}"
+          daily_counts: "{{ states('input_text.ev9_12v_daily_topups') }}"
+      - name: EV9 Parked Duration
+        unique_id: ev9_parked_duration
+        icon: mdi:parking
+        state: >
+          {% if is_state('binary_sensor.ev9_engine', 'on') %}
+            Driving
+          {% else %}
+            {% set raw = states('input_datetime.ev9_parked_since') %}
+            {% set since = as_datetime(raw) if raw not in ['unknown', 'unavailable', 'none', ''] else none %}
+            {% if since is none %}
+              {% set dt = states.device_tracker.ev9_location %}
+              {% set since = dt.last_changed if dt is not none else none %}
+            {% endif %}
+            {% if since is none %}
+              Parked
+            {% else %}
+              {% set mins = ((now() - (since | as_local)).total_seconds() / 60) | int %}
+              {% if mins < 1 %}
+                Just parked
+              {% elif mins < 60 %}
+                {{ mins }}m
+              {% elif mins < 1440 %}
+                {{ (mins // 60) }}h {{ (mins % 60) }}m
+              {% else %}
+                {{ (mins // 1440) }}d {{ ((mins % 1440) // 60) }}h
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        attributes:
+          since: "{{ states('input_datetime.ev9_parked_since') }}"
 
   - binary_sensor:
       - name: EV9 hybrid comfort available
         unique_id: ev9_hybrid_comfort_available
         state: >
           {{ states('select.ev9_seat_driver_with_climate') not in ['unknown', 'unavailable', 'none', ''] }}
+      - name: EV9 Any Window Open
+        unique_id: ev9_any_window_open
+        device_class: window
+        state: >
+          {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
+          {% set vs = (vd.get('lastVehicleInfo', {}).get('vehicleStatusRpt', {}).get('vehicleStatus', {}) if vd is mapping else {}) %}
+          {% set ws = vs.get('windowStatus', {}) if vs is mapping else {} %}
+          {% set wo = (vd.get('vehicleStatus', {}).get('windowOpen', {}) if vd is mapping else {}) %}
+          {% set raw_open = (
+            (ws.get('windowFL', 0) | int(0) > 0) or (ws.get('windowFR', 0) | int(0) > 0) or
+            (ws.get('windowRL', 0) | int(0) > 0) or (ws.get('windowRR', 0) | int(0) > 0) or
+            (wo.get('frontLeft', 0) | int(0) > 0) or (wo.get('frontRight', 0) | int(0) > 0) or
+            (wo.get('backLeft', 0) | int(0) > 0) or (wo.get('backRight', 0) | int(0) > 0)
+          ) %}
+          {% set bs_open = (
+            is_state('binary_sensor.ev9_front_left_window', 'on') or
+            is_state('binary_sensor.ev9_front_right_window', 'on') or
+            is_state('binary_sensor.ev9_back_left_window', 'on') or
+            is_state('binary_sensor.ev9_back_right_window', 'on')
+          ) %}
+          {{ raw_open or bs_open }}
       - name: EV9 Cap Windows
         unique_id: ev9_cap_windows
         state: >
@@ -566,8 +692,8 @@ template:
           {% set is_us = (cc == 'us') or is_usa_kia %}
           {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
           {{ (not is_us) and (is_ca or has_type1) }}
-      - name: EV9 Cap Hazard Horn
-        unique_id: ev9_cap_hazard_horn
+      - name: EV9 Cap Hazard Lights
+        unique_id: ev9_cap_hazard_lights
         state: >
           {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
           {% set is_usa_kia = (vd is mapping) and ('lastVehicleInfo' in vd or 'vinKey' in vd) %}
@@ -576,6 +702,21 @@ template:
           {% set is_us = (cc == 'us') or is_usa_kia %}
           {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
           {{ (not is_usa_kia) and (not is_ca) and (is_us or has_type1) }}
+      - name: EV9 Cap Horn Lights
+        unique_id: ev9_cap_horn_lights
+        state: >
+          {% set vd = state_attr('sensor.ev9_data', 'vehicle_data') %}
+          {% set is_usa_kia = (vd is mapping) and ('lastVehicleInfo' in vd or 'vinKey' in vd) %}
+          {% set cc = ((state_attr('sensor.ev9_geocoded_location', 'address') or {}).get('country_code') or '') | lower %}
+          {% set is_ca = (cc == 'ca') %}
+          {% set is_br = (cc == 'br') %}
+          {% set is_us = (cc == 'us') or is_usa_kia %}
+          {% set has_type1 = ((vd is mapping) and not is_usa_kia and ('vehicleStatus' in vd or 'State' in vd)) or (states('binary_sensor.ev9_front_left_window') not in ['unknown', 'unavailable', 'none', '']) %}
+          {{ (not is_usa_kia) and (not is_ca) and (not is_br) and (is_us or has_type1) }}
+      - name: EV9 Cap Hazard Horn
+        unique_id: ev9_cap_hazard_horn
+        state: >
+          {{ is_state('binary_sensor.ev9_cap_horn_lights', 'on') }}
 
 script:
   ev9_notify:
@@ -1053,11 +1194,29 @@ automation:
             data: {value: 9.6}
       - if:
           - condition: template
-            value_template: "{{ states('input_number.ev9_departure_temp')|float(0) <= 60 }}"
+            value_template: >
+              {% set is_c = state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' %}
+              {% set cur = states('input_number.ev9_departure_temp') | float(0) %}
+              {{ (is_c and (cur < 17 or cur > 27)) or (not is_c and (cur < 62 or cur > 82)) }}
         then:
           - action: input_number.set_value
             target: {entity_id: input_number.ev9_departure_temp}
-            data: {value: 70}
+            data:
+              value: "{{ 21 if state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' else 70 }}"
+      - if:
+          - condition: template
+            value_template: "{{ states('input_number.ev9_one_shot_saved_limit')|float(0) < 50 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_one_shot_saved_limit}
+            data: {value: 80}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_number.ev9_12v_prev_soc')|float(0) <= 0 and states('sensor.ev9_car_battery_level')|float(0) > 0 }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_12v_prev_soc}
+            data: {value: "{{ states('sensor.ev9_car_battery_level')|float(80)|round(0)|int }}"}
       - if:
           - condition: template
             value_template: >
@@ -1510,6 +1669,7 @@ automation:
           - binary_sensor.ev9_hood
           - binary_sensor.ev9_trunk
           - binary_sensor.ev9_sunroof
+          - binary_sensor.ev9_any_window_open
         to: "on"
         for: "00:10:00"
     actions:
@@ -1637,8 +1797,6 @@ automation:
       - condition: state
         entity_id: input_boolean.ev9_departure_enabled
         state: "on"
-      - condition: template
-        value_template: "{{ is_state('input_boolean.ev9_departure_weekdays', 'off') or now().weekday() < 5 }}"
       - condition: state
         entity_id: binary_sensor.ev9_ev_battery_plug
         state: "on"
@@ -1660,7 +1818,9 @@ automation:
              ] | max %}
           {% set minutes = [need_min, est]|max + states('input_number.ev9_departure_buffer')|float(15) %}
           {% set ready = today_at(states('input_datetime.ev9_ready_by')) %}
-          {{ soc < limit - 1 and ready - timedelta(minutes=minutes) <= now() < ready }}
+          {% if ready <= now() %}{% set ready = ready + timedelta(days=1) %}{% endif %}
+          {% set wd_ok = is_state('input_boolean.ev9_departure_weekdays', 'off') or ready.weekday() < 5 %}
+          {{ wd_ok and soc < limit - 1 and ready - timedelta(minutes=minutes) <= now() < ready }}
       - condition: template
         value_template: "{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds() > 1800 }}"
     actions:
@@ -1761,6 +1921,20 @@ automation:
       - trigger: time
         at: "00:01:00"
     actions:
+      - variables:
+          hist_raw: "{{ states('input_text.ev9_12v_daily_topups') | default('[0,0,0,0,0,0,0]', true) }}"
+          hist_arr: "{{ (hist_raw | from_json) if (hist_raw is string and hist_raw.strip().startswith('[')) else [0,0,0,0,0,0,0] }}"
+          today_12v: "{{ states('input_number.ev9_12v_topups_today') | int(0) }}"
+          next_arr: "{{ (hist_arr + [today_12v])[-7:] }}"
+      - action: input_text.set_value
+        target: {entity_id: input_text.ev9_12v_daily_topups}
+        data: {value: "{{ next_arr | to_json }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_12v_topups_7d}
+        data: {value: "{{ next_arr | sum | int }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_12v_topups_today}
+        data: {value: 0}
       - if:
           - condition: template
             value_template: "{{ now().weekday() == 0 }}"
@@ -1818,3 +1992,96 @@ automation:
       - action: input_number.set_value
         target: {entity_id: input_number.ev9_target_temp}
         data: {value: "{{ state_attr(trigger.entity_id, 'temperature') | float(72) | round(0) | int }}"}
+
+  # ----------------------------------------------------------- One-Shot 100% Tonight Auto-Restore
+  - id: ev9_one_shot_100_restore
+    alias: EV9 auto-restore AC limit after 100% tonight charge
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ev9_ev_battery_plug
+        from: "on"
+        to: "off"
+        id: unplug
+      - trigger: state
+        entity_id: binary_sensor.ev9_ev_battery_charge
+        from: "on"
+        to: "off"
+        id: charge_done
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ev9_one_shot_100
+        state: "on"
+      - condition: template
+        value_template: "{{ trigger.id == 'unplug' or (states('sensor.ev9_ev_battery_level') | float(0)) >= 98 }}"
+    actions:
+      - variables:
+          restore_lim: "{{ [50, [90, states('input_number.ev9_one_shot_saved_limit') | float(80) | round(0) | int] | min] | max }}"
+      - action: input_boolean.turn_off
+        target: {entity_id: input_boolean.ev9_one_shot_100}
+      - action: number.set_value
+        target: {entity_id: number.ev9_ac_charging_limit}
+        data: {value: "{{ restore_lim }}"}
+        continue_on_error: true
+      - action: script.ev9_notify
+        data:
+          title: "EV9 100% Tonight Complete"
+          message: "Auto-restored normal AC charge limit to {{ restore_lim }}%."
+          tag: ev9_one_shot_100
+
+  # ----------------------------------------------------------- Parked duration tracker
+  - id: ev9_parked_since_tracker
+    alias: EV9 record parked timestamp
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ev9_engine
+        from: "on"
+        to: "off"
+    actions:
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.ev9_parked_since}
+        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
+
+  # ----------------------------------------------------------- E-GMP 12V / ICCU HV top-up cycle tracker
+  - id: ev9_12v_topup_tracker
+    alias: EV9 track parked 12V HV top-up cycles
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.ev9_car_battery_level
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.ev9_car_battery_level') not in ['unknown', 'unavailable', 'none', ''] }}"
+    actions:
+      - variables:
+          cur: "{{ states('sensor.ev9_car_battery_level') | float(0) | round(0) | int }}"
+          prev: "{{ states('input_number.ev9_12v_prev_soc') | float(0) | round(0) | int }}"
+          parked: "{{ is_state('binary_sensor.ev9_engine', 'off') and is_state('binary_sensor.ev9_ev_battery_charge', 'off') }}"
+          jumped: "{{ prev > 0 and parked and (cur - prev) >= 5 }}"
+          new_cnt: "{{ (states('input_number.ev9_12v_topups_today') | int(0)) + 1 }}"
+      - if:
+          - condition: template
+            value_template: "{{ jumped }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.ev9_12v_topups_today}
+            data: {value: "{{ new_cnt }}"}
+          - action: input_datetime.set_datetime
+            target: {entity_id: input_datetime.ev9_12v_last_topup}
+            data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
+          - if:
+              - condition: template
+                value_template: "{{ new_cnt == 4 }}"
+            then:
+              - action: script.ev9_notify
+                data:
+                  title: "EV9 12V Top-Up Alert"
+                  message: "12V battery has topped up 4 times today while parked — check for accessory drain or ICCU status."
+                  tag: ev9_12v_topups
+                  actions:
+                    - action: EV9_REFRESH
+                      title: "Refresh"
+      - action: input_number.set_value
+        target: {entity_id: input_number.ev9_12v_prev_soc}
+        data: {value: "{{ cur }}"}

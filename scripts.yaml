@@ -778,3 +778,61 @@ ev9_apply_off_peak_schedule:
       data: "{{ payload }}"
       continue_on_error: true
 
+ev9_toggle_one_shot_100:
+  alias: "EV9: Toggle 100% Tonight Only Charge Override"
+  description: "Snapshots normal AC limit, bumps AC charging limit to 100% for one charge cycle, and auto-restores after completion or unplugging."
+  mode: single
+  sequence:
+    - choose:
+        - conditions: "{{ is_state('input_boolean.ev9_one_shot_100', 'on') }}"
+          sequence:
+            - variables:
+                restore_lim: "{{ [50, [100, states('input_number.ev9_one_shot_saved_limit') | float(80) | round(0) | int] | min] | max }}"
+            - action: input_boolean.turn_off
+              target: {entity_id: input_boolean.ev9_one_shot_100}
+            - action: input_text.set_value
+              target: {entity_id: input_text.ev9_pending_action}
+              data: {value: "Restoring {{ restore_lim }}% Limit…"}
+              continue_on_error: true
+            - action: number.set_value
+              target: {entity_id: number.ev9_ac_charging_limit}
+              data: {value: "{{ restore_lim }}"}
+              continue_on_error: true
+      default:
+        - variables:
+            cur_lim: "{{ states('number.ev9_ac_charging_limit') | float(80) | round(0) | int }}"
+            save_lim: "{{ cur_lim if (50 <= cur_lim < 100) else (states('input_number.ev9_one_shot_saved_limit') | float(80) | round(0) | int) }}"
+        - action: input_number.set_value
+          target: {entity_id: input_number.ev9_one_shot_saved_limit}
+          data: {value: "{{ [50, [90, save_lim] | min] | max }}"}
+        - action: input_boolean.turn_on
+          target: {entity_id: input_boolean.ev9_one_shot_100}
+        - action: input_text.set_value
+          target: {entity_id: input_text.ev9_pending_action}
+          data: {value: "100% Tonight Armed…"}
+          continue_on_error: true
+        - action: number.set_value
+          target: {entity_id: number.ev9_ac_charging_limit}
+          data: {value: 100}
+          continue_on_error: true
+
+ev9_step_departure_temp:
+  alias: "EV9: Step Departure Target Temperature (Unit-Aware)"
+  description: "Steps departure cabin temperature by delta respecting °C (17-27) or °F (62-82) bounds."
+  mode: queued
+  fields:
+    delta:
+      description: "Temperature step (-1 or +1)"
+      default: 1
+  sequence:
+    - variables:
+        is_c: "{{ state_attr('climate.ev9_climate_control', 'temperature_unit') == '°C' }}"
+        lo: "{{ 17 if is_c else 62 }}"
+        hi: "{{ 27 if is_c else 82 }}"
+        def_t: "{{ 21 if is_c else 70 }}"
+        cur: "{{ states('input_number.ev9_departure_temp') | float(def_t) }}"
+        base: "{{ cur if (lo <= cur <= hi) else def_t }}"
+        nxt: "{{ [lo, [hi, (base + (delta | float(1))) | round(0) | int] | min] | max }}"
+    - action: input_number.set_value
+      target: {entity_id: input_number.ev9_departure_temp}
+      data: {value: "{{ nxt }}"}

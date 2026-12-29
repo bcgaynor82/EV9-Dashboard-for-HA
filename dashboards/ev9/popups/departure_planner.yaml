@@ -434,9 +434,9 @@ cards:
           tap_action:
             action: call-service
             haptic: light
-            service: input_number.decrement
+            service: script.ev9_step_departure_temp
             service_data:
-              entity_id: input_number.ev9_departure_temp
+              delta: -1
           styles: &ev9_s7
             card:
             - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(255, 255, 255, 0.08)'); ]]]"
@@ -460,7 +460,9 @@ cards:
           - input_select.ev9_theme_mode
           show_icon: false
           show_name: false
-          show_state: true
+          show_state: false
+          show_label: true
+          label: "[[[ const u = hass.config.unit_system.temperature || '°F'; const v = Number(states['input_number.ev9_departure_temp']?.state); return isFinite(v) ? `${Math.round(v)}${u}` : '—'; ]]]"
           tap_action:
             action: more-info
             haptic: light
@@ -473,7 +475,7 @@ cards:
             - padding: '0'
             - box-shadow: none
             - cursor: pointer
-            state:
+            label:
             - font-size: 14px
             - font-weight: 900
             - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#c2410c', '#ff7b29'); ]]]"
@@ -490,9 +492,9 @@ cards:
           tap_action:
             action: call-service
             haptic: light
-            service: input_number.increment
+            service: script.ev9_step_departure_temp
             service_data:
-              entity_id: input_number.ev9_departure_temp
+              delta: 1
           styles: *ev9_s7
   - type: custom:button-card
     entity: input_number.ev9_departure_lead

@@ -129,6 +129,51 @@ cards:
         name:
         - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#1d4ed8', '#ffffff'); ]]]"
 - type: custom:button-card
+  template: ev9_tactile
+  entity: input_boolean.ev9_one_shot_100
+  triggers_update:
+  - input_select.ev9_theme_mode
+  - input_boolean.ev9_one_shot_100
+  - input_number.ev9_one_shot_saved_limit
+  - number.ev9_ac_charging_limit
+  show_name: false
+  show_icon: false
+  show_state: false
+  tap_action:
+    action: call-service
+    haptic: medium
+    service: script.ev9_toggle_one_shot_100
+  styles:
+    card:
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_boolean.ev9_one_shot_100']?.state === 'on'; return on ? ('linear-gradient(155deg, ' + C('#fffbeb', 'rgba(245, 158, 11, 0.20)') + ' 0%, ' + C('#ffffff', 'rgba(18, 15, 10, 0.95)') + ' 85%)') : ('linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'); ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_boolean.ev9_one_shot_100']?.state === 'on'; return on ? ('1.5px solid ' + C('#d97706', 'rgba(251, 191, 36, 0.72)')) : ('1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)')); ]]]"
+    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
+    - border-radius: 16px
+    - padding: 9px 13px
+    - cursor: pointer
+    grid:
+    - grid-template-areas: '"c"'
+    - grid-template-columns: 1fr
+    - width: 100%
+    custom_fields:
+      c:
+      - width: 100%
+      - justify-self: stretch
+  custom_fields:
+    c: |
+      [[[
+        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+        const on = states['input_boolean.ev9_one_shot_100']?.state === 'on';
+        const saved = Math.round(Number(states['input_number.ev9_one_shot_saved_limit']?.state || 80));
+        const cur = Math.round(Number(states['number.ev9_ac_charging_limit']?.state || 80));
+        const restore = on ? saved : (cur < 100 ? cur : saved);
+        const am = C('#b45309', '#fbbf24'), pri = C('#111827', '#fff'), mut = C('#4b5563', '#94a3b8');
+        const pill = on
+          ? `<span style="font-size:9px;font-weight:900;letter-spacing:0.05em;color:${am};background:${C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.18)')};border:1px solid ${C('rgba(217,119,6,0.38)', 'rgba(251,191,36,0.48)')};padding:4px 9px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">ARMED · TAP TO CANCEL</span>`
+          : `<span style="font-size:9px;font-weight:800;letter-spacing:0.05em;color:${mut};background:${C('#f3f4f6', 'rgba(255,255,255,0.06)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.10)')};padding:4px 9px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">ONE-SHOT</span>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;"><div style="display:flex;align-items:center;gap:9px;min-width:0;"><div style="width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:${on ? C('rgba(217,119,6,0.15)', 'rgba(251,191,36,0.20)') : C('#f3f4f6', 'rgba(255,255,255,0.06)')};border:1px solid ${on ? C('rgba(217,119,6,0.38)', 'rgba(251,191,36,0.45)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.10)')};"><ha-icon icon="mdi:battery-charging-100" style="--mdc-icon-size:17px;width:17px;height:17px;color:${on ? am : C('#15803d', '#4ade80')};display:flex;"></ha-icon></div><div style="min-width:0;text-align:left;"><div style="font-size:12.5px;font-weight:800;color:${pri};line-height:1.15;">100% Tonight Only</div><div style="font-size:10px;font-weight:600;color:${on ? am : mut};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${on ? `AC bumped to 100% · Auto-resets to ${restore}%` : `Road-trip top-off · Auto-resets to ${restore}% after charge`}</div></div></div>${pill}</div>`;
+      ]]]
+- type: custom:button-card
   entity: number.ev9_ac_charging_limit
   triggers_update:
   - input_select.ev9_theme_mode

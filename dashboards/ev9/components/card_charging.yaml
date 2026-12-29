@@ -57,6 +57,7 @@ custom_fields:
       entity: switch.ev9_ev_charging
       triggers_update:
       - input_select.ev9_theme_mode
+      - input_boolean.ev9_one_shot_100
       - binary_sensor.ev9_ev_battery_plug
       - sensor.ev9_ev_charging_power
       - sensor.ev9_energy_to_limit
@@ -151,12 +152,13 @@ custom_fields:
           [[[
             const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
             const on = states['switch.ev9_ev_charging']?.state === 'on', plug = states['binary_sensor.ev9_ev_battery_plug']?.state === 'on';
+            const oneShot = states['input_boolean.ev9_one_shot_100']?.state === 'on';
             const kw = Number(states['sensor.ev9_ev_charging_power']?.state), dc = on && isFinite(kw) && kw > 25;
             const accT = dc ? C('#1d4ed8', '#38bdf8') : C('#15803d', '#22c55e');
-            const bTxt = on ? (dc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE');
-            const bCol = on ? accT : (plug ? C('#1d4ed8', '#38bdf8') : C('#4b5563', '#94a3b8'));
-            const bBg = on ? (dc ? C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')) : plug ? C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)') : C('#f3f4f6', 'rgba(255,255,255,0.06)');
-            const bBdr = on ? (dc ? C('rgba(37,99,235,0.32)', 'rgba(56,189,248,0.40)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.40)')) : plug ? C('rgba(37,99,235,0.30)', 'rgba(56,189,248,0.38)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)');
+            const bTxt = oneShot ? '100% 1×' : (on ? (dc ? 'DC FAST' : 'AC L2') : (plug ? 'PLUGGED' : 'IDLE'));
+            const bCol = oneShot ? C('#b45309', '#fbbf24') : (on ? accT : (plug ? C('#1d4ed8', '#38bdf8') : C('#4b5563', '#94a3b8')));
+            const bBg = oneShot ? C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)') : (on ? (dc ? C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')) : plug ? C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)') : C('#f3f4f6', 'rgba(255,255,255,0.06)'));
+            const bBdr = oneShot ? C('rgba(217,119,6,0.36)', 'rgba(251,191,36,0.45)') : (on ? (dc ? C('rgba(37,99,235,0.32)', 'rgba(56,189,248,0.40)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.40)')) : plug ? C('rgba(37,99,235,0.30)', 'rgba(56,189,248,0.38)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)'));
             return `<span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${bCol};background:${bBg};border:1px solid ${bBdr};padding:4px 9px;border-radius:999px;line-height:1;display:inline-block;">${bTxt}</span>`;
           ]]]
         meta: |
