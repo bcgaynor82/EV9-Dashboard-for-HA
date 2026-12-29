@@ -1,5 +1,5 @@
-import { LitElement, html, PropertyValues } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { css, LitElement, html, nothing, PropertyValues } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
 import { atelierTokens } from "./theme";
 import { cockpitStyles, renderCockpit } from "./cockpit";
 import {
@@ -18,17 +18,70 @@ import {
 import "./editor";
 import "./ha-embed";
 import {
+  BUNDLED_HERO_IMAGE,
   CockpitCardConfig,
   CockpitHelper,
   CockpitView,
   discoverKiaVehicles,
+  fireHaptic,
   HomeAssistant,
 } from "./types";
 
+const VIEW_TITLES: Record<CockpitView, string> = {
+  cockpit: "Kia EV Cockpit",
+  climate: "Climate & Comfort",
+  charging: "Charging Studio",
+  diagnostics: "Diagnostics & Health",
+  analytics: "Energy Analytics",
+  departure: "Departure Planner",
+  location: "Location & Find",
+  config: "Configuration",
+};
+
+const inCardNavStyles = css`
+  .kia-subview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 560px;
+    margin: 0 auto 10px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: var(--kia-surface-card);
+    border: 1px solid var(--kia-border);
+    box-shadow: var(--kia-shadow-card);
+  }
+  .kia-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px 0 8px;
+    border-radius: 999px;
+    background: var(--kia-surface-pill-track);
+    border: 1px solid var(--kia-border-soft);
+    color: var(--kia-text-primary);
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .kia-subview-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--kia-text-primary);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+
 /**
- * Turnkey Kia EV Cockpit Card (v4.0.0-beta.6 — Complete 1:1 v3.1 Cockpit + All 7 Subviews Parity).
+ * Turnkey Kia EV Cockpit Card (v4.0.0-beta.7 — Dual-Mode: Standalone Single Card + HA Sidebar Panel + Multi-Subview).
  * Zero external HACS dependencies: native Lit Web Components, embedded core HA map & history-graph,
- * 1/2/3-col container queries, light-dark() adaptive theming, tactile press/hold shortcuts, and 7 native HA subviews.
+ * bundled hero assets, 1/2/3-col container queries, light-dark() adaptive theming, and smooth in-card studio navigation.
  */
 @customElement("kia-ev-cockpit-card")
 export class KiaEvCockpitCard extends LitElement {
@@ -37,10 +90,54 @@ export class KiaEvCockpitCard extends LitElement {
     cockpitStyles,
     studioComfortStyles,
     studioTelemetryStyles,
+    inCardNavStyles,
   ];
 
   @property({ attribute: false }) public hass?: HomeAssistant;
   @property({ attribute: false }) public config?: CockpitCardConfig;
+  @state() private _localView: CockpitView | null = null;
+
+  private _onKiaNavigate = (e: Event): void => {
+    const ce = e as CustomEvent<{ view?: CockpitView }>;
+    const target = ce.detail?.view;
+    if (!target) return;
+    // Intercept navigation in-card unless explicitly configured for multi-subview Lovelace routing
+    const baseView = this.config?.view || "cockpit";
+    const useInCard = this.config?.navigation_mode !== "subview" && baseView === "cockpit";
+    if (!useInCard) return;
+
+    ce.preventDefault();
+    if (target === "cockpit") {
+      this._localView = null;
+      return;
+    }
+    this._localView = target;
+    try {
+      window.history.pushState({ kiaCockpitView: target }, "");
+    } catch {
+      // Ignore sandboxed history restrictions
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  private _onPopState = (e: PopStateEvent): void => {
+    const baseView = this.config?.view || "cockpit";
+    if (this.config?.navigation_mode === "subview" || baseView !== "cockpit") return;
+    const stView = (e.state as { kiaCockpitView?: CockpitView } | null)?.kiaCockpitView;
+    this._localView = stView && stView !== "cockpit" ? stView : null;
+  };
+
+  public connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener("kia-navigate", this._onKiaNavigate);
+    window.addEventListener("popstate", this._onPopState);
+  }
+
+  public disconnectedCallback(): void {
+    this.removeEventListener("kia-navigate", this._onKiaNavigate);
+    window.removeEventListener("popstate", this._onPopState);
+    super.disconnectedCallback();
+  }
 
   /** Expose the zero-YAML Visual Card Editor in Home Assistant's Lovelace UI. */
   public static getConfigElement(): HTMLElement {
@@ -54,10 +151,11 @@ export class KiaEvCockpitCard extends LitElement {
       type: "custom:kia-ev-cockpit-card",
       vehicle_prefix: first?.prefix || "ev9",
       vehicle_name: first?.name || "EV9",
-      hero_image: first?.heroImage || "/local/ev9/hero.png",
+      hero_image: first?.heroImage || BUNDLED_HERO_IMAGE,
       theme_mode: "Auto",
       layout: "auto",
       view: "cockpit",
+      navigation_mode: "in_card",
     };
   }
 
@@ -65,12 +163,14 @@ export class KiaEvCockpitCard extends LitElement {
     this.config = {
       vehicle_prefix: "ev9",
       vehicle_name: "EV9",
-      hero_image: "/local/ev9/hero.png",
+      hero_image: BUNDLED_HERO_IMAGE,
       theme_mode: "Auto",
       layout: "auto",
       view: "cockpit",
+      navigation_mode: "in_card",
       ...config,
     };
+    this._localView = null;
     this._syncThemeAttr(this.config.theme_mode || "Auto");
   }
 
@@ -94,30 +194,144 @@ export class KiaEvCockpitCard extends LitElement {
     }
   }
 
+  private _goBack = (): void => {
+    fireHaptic(this, "light");
+    this._localView = null;
+    if ((window.history.state as { kiaCockpitView?: string } | null)?.kiaCockpitView) {
+      window.history.back();
+    }
+  };
+
   protected render() {
     if (!this.hass || !this.config) return html``;
     const helper = new CockpitHelper(this.hass, this.config);
-    const view: CockpitView = this.config.view || "cockpit";
+    const baseView: CockpitView = this.config.view || "cockpit";
+    const view: CockpitView = this._localView || baseView;
+    const showBackBar = this._localView !== null && this._localView !== "cockpit";
 
+    let content;
     switch (view) {
       case "climate":
-        return renderClimateStudio(this, helper);
+        content = renderClimateStudio(this, helper);
+        break;
       case "charging":
-        return renderChargingStudio(this, helper);
+        content = renderChargingStudio(this, helper);
+        break;
       case "diagnostics":
-        return renderDiagnosticsStudio(this, helper);
+        content = renderDiagnosticsStudio(this, helper);
+        break;
       case "analytics":
-        return renderAnalyticsStudio(this, helper);
+        content = renderAnalyticsStudio(this, helper);
+        break;
       case "departure":
-        return renderDepartureStudio(this, helper);
+        content = renderDepartureStudio(this, helper);
+        break;
       case "location":
-        return renderLocationStudio(this, helper);
+        content = renderLocationStudio(this, helper);
+        break;
       case "config":
-        return renderConfigStudio(this, helper);
+        content = renderConfigStudio(this, helper);
+        break;
       case "cockpit":
       default:
-        return renderCockpit(this, helper);
+        content = renderCockpit(this, helper);
+        break;
     }
+
+    if (!showBackBar) return content;
+
+    return html`
+      <div>
+        <div class="kia-subview-bar">
+          <button type="button" class="kia-btn kia-back-btn" @click=${this._goBack}>
+            <ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:17px"></ha-icon>
+            Back
+          </button>
+          <span class="kia-subview-title">${VIEW_TITLES[view]}</span>
+          <span class="kia-badge sky" style="flex-shrink:0;">${helper.liveVehicleName}</span>
+        </div>
+        ${content}
+      </div>
+    `;
+  }
+}
+
+/**
+ * Native Home Assistant Sidebar Panel (`Kia EV`) — auto-mounted on integration install.
+ * Works zero-YAML on phone, tablet, and desktop with HA's mobile drawer menu button.
+ */
+@customElement("kia-ev-cockpit-panel")
+export class KiaEvCockpitPanel extends LitElement {
+  static styles = [
+    atelierTokens,
+    css`
+      :host {
+        display: block;
+        min-height: 100vh;
+        width: 100%;
+        box-sizing: border-box;
+        background: var(--primary-background-color, light-dark(#f4f6f9, #05080e));
+        padding: env(safe-area-inset-top, 0px) 10px calc(18px + env(safe-area-inset-bottom, 0px));
+      }
+      .panel-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 1220px;
+        margin: 0 auto 4px;
+        min-height: 40px;
+      }
+      .panel-menu-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--kia-text-primary);
+      }
+      .panel-body {
+        max-width: 1220px;
+        margin: 0 auto;
+      }
+    `,
+  ];
+
+  @property({ attribute: false }) public hass?: HomeAssistant;
+  @property({ type: Boolean }) public narrow = false;
+  @property({ attribute: false }) public panel?: { config?: Record<string, unknown> };
+
+  protected render() {
+    if (!this.hass) return html``;
+    const discovered = discoverKiaVehicles(this.hass);
+    const pCfg = this.panel?.config || {};
+    const prefix = String(pCfg.kia_prefix || discovered[0]?.prefix || "ev9").trim().toLowerCase();
+    const match = discovered.find((v) => v.prefix === prefix) || discovered[0];
+    const cardCfg: CockpitCardConfig = {
+      type: "custom:kia-ev-cockpit-card",
+      vehicle_prefix: prefix,
+      vehicle_name: String(pCfg.vehicle_name || match?.name || "EV9"),
+      hero_image: match?.heroImage || BUNDLED_HERO_IMAGE,
+      theme_mode: "Auto",
+      layout: "auto",
+      view: "cockpit",
+      navigation_mode: "in_card",
+    };
+
+    return html`
+      ${this.narrow
+        ? html`
+            <div class="panel-top">
+              <div class="panel-menu-wrap">
+                <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
+                <span style="font-size:13px;font-weight:800;letter-spacing:-0.01em;">
+                  ${cardCfg.vehicle_name} Cockpit
+                </span>
+              </div>
+            </div>
+          `
+        : nothing}
+      <div class="panel-body">
+        <kia-ev-cockpit-card .hass=${this.hass} .config=${cardCfg}></kia-ev-cockpit-card>
+      </div>
+    `;
   }
 }
 
@@ -148,12 +362,12 @@ class KiaEvCockpitStrategy extends HTMLElement {
       ? {
           prefix: cfg.vehicle_prefix.trim().toLowerCase(),
           name: cfg.vehicle_name || cfg.vehicle_prefix.toUpperCase(),
-          heroImage: cfg.hero_image || `/local/${cfg.vehicle_prefix.trim().toLowerCase()}/hero.png`,
+          heroImage: cfg.hero_image || BUNDLED_HERO_IMAGE,
         }
       : discovered[0] || {
           prefix: "ev9",
           name: cfg.vehicle_name || "EV9",
-          heroImage: cfg.hero_image || "/local/ev9/hero.png",
+          heroImage: cfg.hero_image || BUNDLED_HERO_IMAGE,
         };
 
     const base = {
@@ -163,6 +377,7 @@ class KiaEvCockpitStrategy extends HTMLElement {
       hero_image: cfg.hero_image || primary.heroImage,
       theme_mode: cfg.theme_mode || "Auto",
       layout: cfg.layout || "auto",
+      navigation_mode: "subview" as const,
     };
 
     const extraVehicles = !cfg.vehicle_prefix
@@ -191,6 +406,7 @@ class KiaEvCockpitStrategy extends HTMLElement {
             theme_mode: cfg.theme_mode || "Auto",
             layout: cfg.layout || "auto",
             view: "cockpit",
+            navigation_mode: "in_card",
           },
         ],
       })),
@@ -212,7 +428,8 @@ class KiaEvCockpitStrategy extends HTMLElement {
 }
 
 /**
- * View-level Strategy: lets users drop a turnkey Kia EV Cockpit tab into any existing HA dashboard.
+ * View-level Strategy: lets users drop a turnkey Kia EV Cockpit tab into any existing HA dashboard
+ * with self-contained in-card studio navigation (zero extra subviews required!).
  */
 class KiaEvCockpitViewStrategy extends HTMLElement {
   static async generateView(info: StrategyInfo) {
@@ -226,10 +443,11 @@ class KiaEvCockpitViewStrategy extends HTMLElement {
           type: "custom:kia-ev-cockpit-card",
           vehicle_prefix: prefix,
           vehicle_name: cfg.vehicle_name || first?.name || "EV9",
-          hero_image: cfg.hero_image || first?.heroImage || `/local/${prefix}/hero.png`,
+          hero_image: cfg.hero_image || first?.heroImage || BUNDLED_HERO_IMAGE,
           theme_mode: cfg.theme_mode || "Auto",
           layout: cfg.layout || "auto",
           view: cfg.view || "cockpit",
+          navigation_mode: "in_card",
         },
       ],
     };
@@ -250,7 +468,7 @@ if (!w.customCards.some((c) => c.type === "kia-ev-cockpit-card")) {
     type: "kia-ev-cockpit-card",
     name: "Kia EV Cockpit",
     description:
-      "Zero-YAML Adaptive Atelier Cockpit for Kia EVs (EV9, EV6, EV3, Niro EV) with visual editor & 7 native HA subviews.",
+      "Zero-YAML Adaptive Atelier Cockpit for Kia EVs (EV9, EV6, EV3, Niro EV) with visual editor, sidebar panel & self-contained studios.",
     preview: true,
   });
 }

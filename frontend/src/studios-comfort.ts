@@ -872,6 +872,57 @@ export function renderChargingStudio(host: EventTarget, h: CockpitHelper): Templ
         </button>
       </div>
 
+      <!-- 100% Tonight Only One-Shot Charge Override -->
+      ${(() => {
+        const armed = h.oneShot100;
+        const restoreLim = armed ? h.oneShotSavedLimit : acLim < 100 ? acLim : h.oneShotSavedLimit;
+        return html`
+          <button
+            type="button"
+            class="kia-btn kia-card"
+            style="width:100%;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;${armed
+              ? "background:linear-gradient(155deg,light-dark(#fffbeb,rgba(245,158,11,0.20)) 0%,light-dark(#ffffff,rgba(18,15,10,0.95)) 85%);border:1.5px solid var(--kia-accent-amber);"
+              : ""}"
+            @click=${() => {
+              fireHaptic(host, "medium");
+              void h.callCockpit("toggle_one_shot_100");
+            }}
+          >
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <div
+                style="width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:${armed
+                  ? "color-mix(in srgb,var(--kia-accent-amber) 18%,transparent)"
+                  : "var(--kia-surface-pill-track)"};border:1px solid ${armed
+                  ? "color-mix(in srgb,var(--kia-accent-amber) 45%,transparent)"
+                  : "var(--kia-border-soft)"};"
+              >
+                <ha-icon
+                  icon="mdi:battery-charging-100"
+                  style="--mdc-icon-size:17px;color:${armed ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}"
+                ></ha-icon>
+              </div>
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:800;color:var(--kia-text-primary);line-height:1.15;">
+                  100% Tonight Only
+                </div>
+                <div
+                  style="font-size:10px;font-weight:600;color:${armed
+                    ? "var(--kia-accent-amber)"
+                    : "var(--kia-text-secondary)"};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+                >
+                  ${armed
+                    ? `AC bumped to 100% · Auto-resets to ${restoreLim}%`
+                    : `Road-trip top-off · Auto-resets to ${restoreLim}% after charge`}
+                </div>
+              </div>
+            </div>
+            <span class="kia-badge ${armed ? "amber" : ""}" style="flex-shrink:0;">
+              ${armed ? "ARMED · CANCEL" : "ONE-SHOT"}
+            </span>
+          </button>
+        `;
+      })()}
+
       <!-- AC HOME CAP (6 direct 1-tap percentage pills) -->
       <section class="kia-card" style="padding:9px 11px 10px;">
         <div class="kia-card-hdr" style="margin-bottom:6px;">

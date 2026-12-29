@@ -3,18 +3,18 @@
  * Copyright 2019 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const Qe = globalThis, pt = Qe.ShadowRoot && (Qe.ShadyCSS === void 0 || Qe.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, ut = Symbol(), Nt = /* @__PURE__ */ new WeakMap();
-let Kt = class {
+const tt = globalThis, mt = tt.ShadowRoot && (tt.ShadyCSS === void 0 || tt.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, vt = Symbol(), Lt = /* @__PURE__ */ new WeakMap();
+let Qt = class {
   constructor(e, t, i) {
-    if (this._$cssResult$ = !0, i !== ut) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+    if (this._$cssResult$ = !0, i !== vt) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
     this.cssText = e, this.t = t;
   }
   get styleSheet() {
     let e = this.o;
     const t = this.t;
-    if (pt && e === void 0) {
+    if (mt && e === void 0) {
       const i = t !== void 0 && t.length === 1;
-      i && (e = Nt.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && Nt.set(t, e));
+      i && (e = Lt.get(t)), e === void 0 && ((this.o = e = new CSSStyleSheet()).replaceSync(this.cssText), i && Lt.set(t, e));
     }
     return e;
   }
@@ -22,33 +22,33 @@ let Kt = class {
     return this.cssText;
   }
 };
-const mi = (a) => new Kt(typeof a == "string" ? a : a + "", void 0, ut), Ee = (a, ...e) => {
+const xi = (a) => new Qt(typeof a == "string" ? a : a + "", void 0, vt), de = (a, ...e) => {
   const t = a.length === 1 ? a[0] : e.reduce((i, r, n) => i + ((s) => {
     if (s._$cssResult$ === !0) return s.cssText;
     if (typeof s == "number") return s;
     throw Error("Value passed to 'css' function must be a 'css' function result: " + s + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
   })(r) + a[n + 1], a[0]);
-  return new Kt(t, a, ut);
-}, hi = (a, e) => {
-  if (pt) a.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
+  return new Qt(t, a, vt);
+}, yi = (a, e) => {
+  if (mt) a.adoptedStyleSheets = e.map((t) => t instanceof CSSStyleSheet ? t : t.styleSheet);
   else for (const t of e) {
-    const i = document.createElement("style"), r = Qe.litNonce;
+    const i = document.createElement("style"), r = tt.litNonce;
     r !== void 0 && i.setAttribute("nonce", r), i.textContent = t.cssText, a.appendChild(i);
   }
-}, Pt = pt ? (a) => a : (a) => a instanceof CSSStyleSheet ? ((e) => {
+}, Rt = mt ? (a) => a : (a) => a instanceof CSSStyleSheet ? ((e) => {
   let t = "";
   for (const i of e.cssRules) t += i.cssText;
-  return mi(t);
+  return xi(t);
 })(a) : a;
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const { is: vi, defineProperty: bi, getOwnPropertyDescriptor: ki, getOwnPropertyNames: fi, getOwnPropertySymbols: xi, getPrototypeOf: yi } = Object, se = globalThis, Mt = se.trustedTypes, _i = Mt ? Mt.emptyScript : "", st = se.reactiveElementPolyfillSupport, De = (a, e) => a, Ze = { toAttribute(a, e) {
+const { is: _i, defineProperty: $i, getOwnPropertyDescriptor: wi, getOwnPropertyNames: Ci, getOwnPropertySymbols: Ei, getPrototypeOf: Si } = Object, ce = globalThis, Dt = ce.trustedTypes, Ai = Dt ? Dt.emptyScript : "", dt = ce.reactiveElementPolyfillSupport, He = (a, e) => a, it = { toAttribute(a, e) {
   switch (e) {
     case Boolean:
-      a = a ? _i : null;
+      a = a ? Ai : null;
       break;
     case Object:
     case Array:
@@ -73,23 +73,23 @@ const { is: vi, defineProperty: bi, getOwnPropertyDescriptor: ki, getOwnProperty
       }
   }
   return t;
-} }, gt = (a, e) => !vi(a, e), zt = { attribute: !0, type: String, converter: Ze, reflect: !1, useDefault: !1, hasChanged: gt };
-Symbol.metadata ?? (Symbol.metadata = Symbol("metadata")), se.litPropertyMetadata ?? (se.litPropertyMetadata = /* @__PURE__ */ new WeakMap());
-let _e = class extends HTMLElement {
+} }, bt = (a, e) => !_i(a, e), Ft = { attribute: !0, type: String, converter: it, reflect: !1, useDefault: !1, hasChanged: bt };
+Symbol.metadata ?? (Symbol.metadata = Symbol("metadata")), ce.litPropertyMetadata ?? (ce.litPropertyMetadata = /* @__PURE__ */ new WeakMap());
+let Ce = class extends HTMLElement {
   static addInitializer(e) {
     this._$Ei(), (this.l ?? (this.l = [])).push(e);
   }
   static get observedAttributes() {
     return this.finalize(), this._$Eh && [...this._$Eh.keys()];
   }
-  static createProperty(e, t = zt) {
+  static createProperty(e, t = Ft) {
     if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
       const i = Symbol(), r = this.getPropertyDescriptor(e, i, t);
-      r !== void 0 && bi(this.prototype, e, r);
+      r !== void 0 && $i(this.prototype, e, r);
     }
   }
   static getPropertyDescriptor(e, t, i) {
-    const { get: r, set: n } = ki(this.prototype, e) ?? { get() {
+    const { get: r, set: n } = wi(this.prototype, e) ?? { get() {
       return this[t];
     }, set(s) {
       this[t] = s;
@@ -100,17 +100,17 @@ let _e = class extends HTMLElement {
     }, configurable: !0, enumerable: !0 };
   }
   static getPropertyOptions(e) {
-    return this.elementProperties.get(e) ?? zt;
+    return this.elementProperties.get(e) ?? Ft;
   }
   static _$Ei() {
-    if (this.hasOwnProperty(De("elementProperties"))) return;
-    const e = yi(this);
+    if (this.hasOwnProperty(He("elementProperties"))) return;
+    const e = Si(this);
     e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
   }
   static finalize() {
-    if (this.hasOwnProperty(De("finalized"))) return;
-    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(De("properties"))) {
-      const t = this.properties, i = [...fi(t), ...xi(t)];
+    if (this.hasOwnProperty(He("finalized"))) return;
+    if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(He("properties"))) {
+      const t = this.properties, i = [...Ci(t), ...Ei(t)];
       for (const r of i) this.createProperty(r, t[r]);
     }
     const e = this[Symbol.metadata];
@@ -129,8 +129,8 @@ let _e = class extends HTMLElement {
     const t = [];
     if (Array.isArray(e)) {
       const i = new Set(e.flat(1 / 0).reverse());
-      for (const r of i) t.unshift(Pt(r));
-    } else e !== void 0 && t.push(Pt(e));
+      for (const r of i) t.unshift(Rt(r));
+    } else e !== void 0 && t.push(Rt(e));
     return t;
   }
   static _$Eu(e, t) {
@@ -159,7 +159,7 @@ let _e = class extends HTMLElement {
   }
   createRenderRoot() {
     const e = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
-    return hi(e, this.constructor.elementStyles), e;
+    return yi(e, this.constructor.elementStyles), e;
   }
   connectedCallback() {
     var e;
@@ -184,7 +184,7 @@ let _e = class extends HTMLElement {
     var n;
     const i = this.constructor.elementProperties.get(e), r = this.constructor._$Eu(e, i);
     if (r !== void 0 && i.reflect === !0) {
-      const s = (((n = i.converter) == null ? void 0 : n.toAttribute) !== void 0 ? i.converter : Ze).toAttribute(t, i.type);
+      const s = (((n = i.converter) == null ? void 0 : n.toAttribute) !== void 0 ? i.converter : it).toAttribute(t, i.type);
       this._$Em = e, s == null ? this.removeAttribute(r) : this.setAttribute(r, s), this._$Em = null;
     }
   }
@@ -192,9 +192,9 @@ let _e = class extends HTMLElement {
     var n, s;
     const i = this.constructor, r = i._$Eh.get(e);
     if (r !== void 0 && this._$Em !== r) {
-      const o = i.getPropertyOptions(r), l = typeof o.converter == "function" ? { fromAttribute: o.converter } : ((n = o.converter) == null ? void 0 : n.fromAttribute) !== void 0 ? o.converter : Ze;
+      const o = i.getPropertyOptions(r), c = typeof o.converter == "function" ? { fromAttribute: o.converter } : ((n = o.converter) == null ? void 0 : n.fromAttribute) !== void 0 ? o.converter : it;
       this._$Em = r;
-      const m = l.fromAttribute(t, o.type);
+      const m = c.fromAttribute(t, o.type);
       this[r] = m ?? ((s = this._$Ej) == null ? void 0 : s.get(r)) ?? m, this._$Em = null;
     }
   }
@@ -202,7 +202,7 @@ let _e = class extends HTMLElement {
     var s;
     if (e !== void 0) {
       const o = this.constructor;
-      if (r === !1 && (n = this[e]), i ?? (i = o.getPropertyOptions(e)), !((i.hasChanged ?? gt)(n, t) || i.useDefault && i.reflect && n === ((s = this._$Ej) == null ? void 0 : s.get(e)) && !this.hasAttribute(o._$Eu(e, i)))) return;
+      if (r === !1 && (n = this[e]), i ?? (i = o.getPropertyOptions(e)), !((i.hasChanged ?? bt)(n, t) || i.useDefault && i.reflect && n === ((s = this._$Ej) == null ? void 0 : s.get(e)) && !this.hasAttribute(o._$Eu(e, i)))) return;
       this.C(e, t, i);
     }
     this.isUpdatePending === !1 && (this._$ES = this._$EP());
@@ -233,8 +233,8 @@ let _e = class extends HTMLElement {
       }
       const r = this.constructor.elementProperties;
       if (r.size > 0) for (const [n, s] of r) {
-        const { wrapped: o } = s, l = this[n];
-        o !== !0 || this._$AL.has(n) || l === void 0 || this.C(n, void 0, s, l);
+        const { wrapped: o } = s, c = this[n];
+        o !== !0 || this._$AL.has(n) || c === void 0 || this.C(n, void 0, s, c);
       }
     }
     let e = !1;
@@ -278,76 +278,76 @@ let _e = class extends HTMLElement {
   firstUpdated(e) {
   }
 };
-_e.elementStyles = [], _e.shadowRootOptions = { mode: "open" }, _e[De("elementProperties")] = /* @__PURE__ */ new Map(), _e[De("finalized")] = /* @__PURE__ */ new Map(), st == null || st({ ReactiveElement: _e }), (se.reactiveElementVersions ?? (se.reactiveElementVersions = [])).push("2.1.2");
+Ce.elementStyles = [], Ce.shadowRootOptions = { mode: "open" }, Ce[He("elementProperties")] = /* @__PURE__ */ new Map(), Ce[He("finalized")] = /* @__PURE__ */ new Map(), dt == null || dt({ ReactiveElement: Ce }), (ce.reactiveElementVersions ?? (ce.reactiveElementVersions = [])).push("2.1.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const Fe = globalThis, Tt = (a) => a, Je = Fe.trustedTypes, Lt = Je ? Je.createPolicy("lit-html", { createHTML: (a) => a }) : void 0, Gt = "$lit$", ne = `lit$${Math.random().toFixed(9).slice(2)}$`, qt = "?" + ne, $i = `<${qt}>`, be = document, Ve = () => be.createComment(""), Ue = (a) => a === null || typeof a != "object" && typeof a != "function", mt = Array.isArray, wi = (a) => mt(a) || typeof (a == null ? void 0 : a[Symbol.iterator]) == "function", ot = `[ 	
-\f\r]`, Re = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Rt = /-->/g, Dt = />/g, ge = RegExp(`>|${ot}(?:([^\\s"'>=/]+)(${ot}*=${ot}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), Ft = /'/g, Vt = /"/g, Yt = /^(?:script|style|textarea|title)$/i, Xt = (a) => (e, ...t) => ({ _$litType$: a, strings: e, values: t }), h = Xt(1), B = Xt(2), we = Symbol.for("lit-noChange"), C = Symbol.for("lit-nothing"), Ut = /* @__PURE__ */ new WeakMap(), me = be.createTreeWalker(be, 129);
-function Qt(a, e) {
-  if (!mt(a) || !a.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return Lt !== void 0 ? Lt.createHTML(e) : e;
+const Ie = globalThis, Vt = (a) => a, at = Ie.trustedTypes, Ut = at ? at.createPolicy("lit-html", { createHTML: (a) => a }) : void 0, Zt = "$lit$", oe = `lit$${Math.random().toFixed(9).slice(2)}$`, Jt = "?" + oe, Oi = `<${Jt}>`, xe = document, We = () => xe.createComment(""), Be = (a) => a === null || typeof a != "object" && typeof a != "function", kt = Array.isArray, Ni = (a) => kt(a) || typeof (a == null ? void 0 : a[Symbol.iterator]) == "function", pt = `[ 	
+\f\r]`, Ue = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Ht = /-->/g, It = />/g, be = RegExp(`>|${pt}(?:([^\\s"'>=/]+)(${pt}*=${pt}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g"), Wt = /'/g, Bt = /"/g, ei = /^(?:script|style|textarea|title)$/i, ti = (a) => (e, ...t) => ({ _$litType$: a, strings: e, values: t }), p = ti(1), G = ti(2), Se = Symbol.for("lit-noChange"), C = Symbol.for("lit-nothing"), jt = /* @__PURE__ */ new WeakMap(), ke = xe.createTreeWalker(xe, 129);
+function ii(a, e) {
+  if (!kt(a) || !a.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return Ut !== void 0 ? Ut.createHTML(e) : e;
 }
-const Ci = (a, e) => {
+const Pi = (a, e) => {
   const t = a.length - 1, i = [];
-  let r, n = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", s = Re;
+  let r, n = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", s = Ue;
   for (let o = 0; o < t; o++) {
-    const l = a[o];
-    let m, d, c = -1, $ = 0;
-    for (; $ < l.length && (s.lastIndex = $, d = s.exec(l), d !== null); ) $ = s.lastIndex, s === Re ? d[1] === "!--" ? s = Rt : d[1] !== void 0 ? s = Dt : d[2] !== void 0 ? (Yt.test(d[2]) && (r = RegExp("</" + d[2], "g")), s = ge) : d[3] !== void 0 && (s = ge) : s === ge ? d[0] === ">" ? (s = r ?? Re, c = -1) : d[1] === void 0 ? c = -2 : (c = s.lastIndex - d[2].length, m = d[1], s = d[3] === void 0 ? ge : d[3] === '"' ? Vt : Ft) : s === Vt || s === Ft ? s = ge : s === Rt || s === Dt ? s = Re : (s = ge, r = void 0);
-    const E = s === ge && a[o + 1].startsWith("/>") ? " " : "";
-    n += s === Re ? l + $i : c >= 0 ? (i.push(m), l.slice(0, c) + Gt + l.slice(c) + ne + E) : l + ne + (c === -2 ? o : E);
+    const c = a[o];
+    let m, d, l = -1, _ = 0;
+    for (; _ < c.length && (s.lastIndex = _, d = s.exec(c), d !== null); ) _ = s.lastIndex, s === Ue ? d[1] === "!--" ? s = Ht : d[1] !== void 0 ? s = It : d[2] !== void 0 ? (ei.test(d[2]) && (r = RegExp("</" + d[2], "g")), s = be) : d[3] !== void 0 && (s = be) : s === be ? d[0] === ">" ? (s = r ?? Ue, l = -1) : d[1] === void 0 ? l = -2 : (l = s.lastIndex - d[2].length, m = d[1], s = d[3] === void 0 ? be : d[3] === '"' ? Bt : Wt) : s === Bt || s === Wt ? s = be : s === Ht || s === It ? s = Ue : (s = be, r = void 0);
+    const y = s === be && a[o + 1].startsWith("/>") ? " " : "";
+    n += s === Ue ? c + Oi : l >= 0 ? (i.push(m), c.slice(0, l) + Zt + c.slice(l) + oe + y) : c + oe + (l === -2 ? o : y);
   }
-  return [Qt(a, n + (a[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
+  return [ii(a, n + (a[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
 };
-class He {
+class je {
   constructor({ strings: e, _$litType$: t }, i) {
     let r;
     this.parts = [];
     let n = 0, s = 0;
-    const o = e.length - 1, l = this.parts, [m, d] = Ci(e, t);
-    if (this.el = He.createElement(m, i), me.currentNode = this.el.content, t === 2 || t === 3) {
-      const c = this.el.content.firstChild;
-      c.replaceWith(...c.childNodes);
+    const o = e.length - 1, c = this.parts, [m, d] = Pi(e, t);
+    if (this.el = je.createElement(m, i), ke.currentNode = this.el.content, t === 2 || t === 3) {
+      const l = this.el.content.firstChild;
+      l.replaceWith(...l.childNodes);
     }
-    for (; (r = me.nextNode()) !== null && l.length < o; ) {
+    for (; (r = ke.nextNode()) !== null && c.length < o; ) {
       if (r.nodeType === 1) {
-        if (r.hasAttributes()) for (const c of r.getAttributeNames()) if (c.endsWith(Gt)) {
-          const $ = d[s++], E = r.getAttribute(c).split(ne), f = /([.?@])?(.*)/.exec($);
-          l.push({ type: 1, index: n, name: f[2], strings: E, ctor: f[1] === "." ? Si : f[1] === "?" ? Ai : f[1] === "@" ? Oi : tt }), r.removeAttribute(c);
-        } else c.startsWith(ne) && (l.push({ type: 6, index: n }), r.removeAttribute(c));
-        if (Yt.test(r.tagName)) {
-          const c = r.textContent.split(ne), $ = c.length - 1;
-          if ($ > 0) {
-            r.textContent = Je ? Je.emptyScript : "";
-            for (let E = 0; E < $; E++) r.append(c[E], Ve()), me.nextNode(), l.push({ type: 2, index: ++n });
-            r.append(c[$], Ve());
+        if (r.hasAttributes()) for (const l of r.getAttributeNames()) if (l.endsWith(Zt)) {
+          const _ = d[s++], y = r.getAttribute(l).split(oe), b = /([.?@])?(.*)/.exec(_);
+          c.push({ type: 1, index: n, name: b[2], strings: y, ctor: b[1] === "." ? zi : b[1] === "?" ? Ti : b[1] === "@" ? Li : nt }), r.removeAttribute(l);
+        } else l.startsWith(oe) && (c.push({ type: 6, index: n }), r.removeAttribute(l));
+        if (ei.test(r.tagName)) {
+          const l = r.textContent.split(oe), _ = l.length - 1;
+          if (_ > 0) {
+            r.textContent = at ? at.emptyScript : "";
+            for (let y = 0; y < _; y++) r.append(l[y], We()), ke.nextNode(), c.push({ type: 2, index: ++n });
+            r.append(l[_], We());
           }
         }
-      } else if (r.nodeType === 8) if (r.data === qt) l.push({ type: 2, index: n });
+      } else if (r.nodeType === 8) if (r.data === Jt) c.push({ type: 2, index: n });
       else {
-        let c = -1;
-        for (; (c = r.data.indexOf(ne, c + 1)) !== -1; ) l.push({ type: 7, index: n }), c += ne.length - 1;
+        let l = -1;
+        for (; (l = r.data.indexOf(oe, l + 1)) !== -1; ) c.push({ type: 7, index: n }), l += oe.length - 1;
       }
       n++;
     }
   }
   static createElement(e, t) {
-    const i = be.createElement("template");
+    const i = xe.createElement("template");
     return i.innerHTML = e, i;
   }
 }
-function Ce(a, e, t = a, i) {
+function Ae(a, e, t = a, i) {
   var s, o;
-  if (e === we) return e;
+  if (e === Se) return e;
   let r = i !== void 0 ? (s = t._$Co) == null ? void 0 : s[i] : t._$Cl;
-  const n = Ue(e) ? void 0 : e._$litDirective$;
-  return (r == null ? void 0 : r.constructor) !== n && ((o = r == null ? void 0 : r._$AO) == null || o.call(r, !1), n === void 0 ? r = void 0 : (r = new n(a), r._$AT(a, t, i)), i !== void 0 ? (t._$Co ?? (t._$Co = []))[i] = r : t._$Cl = r), r !== void 0 && (e = Ce(a, r._$AS(a, e.values), r, i)), e;
+  const n = Be(e) ? void 0 : e._$litDirective$;
+  return (r == null ? void 0 : r.constructor) !== n && ((o = r == null ? void 0 : r._$AO) == null || o.call(r, !1), n === void 0 ? r = void 0 : (r = new n(a), r._$AT(a, t, i)), i !== void 0 ? (t._$Co ?? (t._$Co = []))[i] = r : t._$Cl = r), r !== void 0 && (e = Ae(a, r._$AS(a, e.values), r, i)), e;
 }
-class Ei {
+class Mi {
   constructor(e, t) {
     this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
   }
@@ -358,24 +358,24 @@ class Ei {
     return this._$AM._$AU;
   }
   u(e) {
-    const { el: { content: t }, parts: i } = this._$AD, r = ((e == null ? void 0 : e.creationScope) ?? be).importNode(t, !0);
-    me.currentNode = r;
-    let n = me.nextNode(), s = 0, o = 0, l = i[0];
-    for (; l !== void 0; ) {
-      if (s === l.index) {
+    const { el: { content: t }, parts: i } = this._$AD, r = ((e == null ? void 0 : e.creationScope) ?? xe).importNode(t, !0);
+    ke.currentNode = r;
+    let n = ke.nextNode(), s = 0, o = 0, c = i[0];
+    for (; c !== void 0; ) {
+      if (s === c.index) {
         let m;
-        l.type === 2 ? m = new Be(n, n.nextSibling, this, e) : l.type === 1 ? m = new l.ctor(n, l.name, l.strings, this, e) : l.type === 6 && (m = new Ni(n, this, e)), this._$AV.push(m), l = i[++o];
+        c.type === 2 ? m = new Ge(n, n.nextSibling, this, e) : c.type === 1 ? m = new c.ctor(n, c.name, c.strings, this, e) : c.type === 6 && (m = new Ri(n, this, e)), this._$AV.push(m), c = i[++o];
       }
-      s !== (l == null ? void 0 : l.index) && (n = me.nextNode(), s++);
+      s !== (c == null ? void 0 : c.index) && (n = ke.nextNode(), s++);
     }
-    return me.currentNode = be, r;
+    return ke.currentNode = xe, r;
   }
   p(e) {
     let t = 0;
     for (const i of this._$AV) i !== void 0 && (i.strings !== void 0 ? (i._$AI(e, i, t), t += i.strings.length - 2) : i._$AI(e[t])), t++;
   }
 }
-class Be {
+class Ge {
   get _$AU() {
     var e;
     return ((e = this._$AM) == null ? void 0 : e._$AU) ?? this._$Cv;
@@ -395,7 +395,7 @@ class Be {
     return this._$AB;
   }
   _$AI(e, t = this) {
-    e = Ce(this, e, t), Ue(e) ? e === C || e == null || e === "" ? (this._$AH !== C && this._$AR(), this._$AH = C) : e !== this._$AH && e !== we && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : wi(e) ? this.k(e) : this._(e);
+    e = Ae(this, e, t), Be(e) ? e === C || e == null || e === "" ? (this._$AH !== C && this._$AR(), this._$AH = C) : e !== this._$AH && e !== Se && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : Ni(e) ? this.k(e) : this._(e);
   }
   O(e) {
     return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -404,33 +404,33 @@ class Be {
     this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
   }
   _(e) {
-    this._$AH !== C && Ue(this._$AH) ? this._$AA.nextSibling.data = e : this.T(be.createTextNode(e)), this._$AH = e;
+    this._$AH !== C && Be(this._$AH) ? this._$AA.nextSibling.data = e : this.T(xe.createTextNode(e)), this._$AH = e;
   }
   $(e) {
     var n;
-    const { values: t, _$litType$: i } = e, r = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = He.createElement(Qt(i.h, i.h[0]), this.options)), i);
+    const { values: t, _$litType$: i } = e, r = typeof i == "number" ? this._$AC(e) : (i.el === void 0 && (i.el = je.createElement(ii(i.h, i.h[0]), this.options)), i);
     if (((n = this._$AH) == null ? void 0 : n._$AD) === r) this._$AH.p(t);
     else {
-      const s = new Ei(r, this), o = s.u(this.options);
+      const s = new Mi(r, this), o = s.u(this.options);
       s.p(t), this.T(o), this._$AH = s;
     }
   }
   _$AC(e) {
-    let t = Ut.get(e.strings);
-    return t === void 0 && Ut.set(e.strings, t = new He(e)), t;
+    let t = jt.get(e.strings);
+    return t === void 0 && jt.set(e.strings, t = new je(e)), t;
   }
   k(e) {
-    mt(this._$AH) || (this._$AH = [], this._$AR());
+    kt(this._$AH) || (this._$AH = [], this._$AR());
     const t = this._$AH;
     let i, r = 0;
-    for (const n of e) r === t.length ? t.push(i = new Be(this.O(Ve()), this.O(Ve()), this, this.options)) : i = t[r], i._$AI(n), r++;
+    for (const n of e) r === t.length ? t.push(i = new Ge(this.O(We()), this.O(We()), this, this.options)) : i = t[r], i._$AI(n), r++;
     r < t.length && (this._$AR(i && i._$AB.nextSibling, r), t.length = r);
   }
   _$AR(e = this._$AA.nextSibling, t) {
     var i;
     for ((i = this._$AP) == null ? void 0 : i.call(this, !1, !0, t); e !== this._$AB; ) {
-      const r = Tt(e).nextSibling;
-      Tt(e).remove(), e = r;
+      const r = Vt(e).nextSibling;
+      Vt(e).remove(), e = r;
     }
   }
   setConnected(e) {
@@ -438,7 +438,7 @@ class Be {
     this._$AM === void 0 && (this._$Cv = e, (t = this._$AP) == null || t.call(this, e));
   }
 }
-class tt {
+class nt {
   get tagName() {
     return this.element.tagName;
   }
@@ -451,11 +451,11 @@ class tt {
   _$AI(e, t = this, i, r) {
     const n = this.strings;
     let s = !1;
-    if (n === void 0) e = Ce(this, e, t, 0), s = !Ue(e) || e !== this._$AH && e !== we, s && (this._$AH = e);
+    if (n === void 0) e = Ae(this, e, t, 0), s = !Be(e) || e !== this._$AH && e !== Se, s && (this._$AH = e);
     else {
       const o = e;
-      let l, m;
-      for (e = n[0], l = 0; l < n.length - 1; l++) m = Ce(this, o[i + l], t, l), m === we && (m = this._$AH[l]), s || (s = !Ue(m) || m !== this._$AH[l]), m === C ? e = C : e !== C && (e += (m ?? "") + n[l + 1]), this._$AH[l] = m;
+      let c, m;
+      for (e = n[0], c = 0; c < n.length - 1; c++) m = Ae(this, o[i + c], t, c), m === Se && (m = this._$AH[c]), s || (s = !Be(m) || m !== this._$AH[c]), m === C ? e = C : e !== C && (e += (m ?? "") + n[c + 1]), this._$AH[c] = m;
     }
     s && !r && this.j(e);
   }
@@ -463,7 +463,7 @@ class tt {
     e === C ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
   }
 }
-class Si extends tt {
+class zi extends nt {
   constructor() {
     super(...arguments), this.type = 3;
   }
@@ -471,7 +471,7 @@ class Si extends tt {
     this.element[this.name] = e === C ? void 0 : e;
   }
 }
-class Ai extends tt {
+class Ti extends nt {
   constructor() {
     super(...arguments), this.type = 4;
   }
@@ -479,12 +479,12 @@ class Ai extends tt {
     this.element.toggleAttribute(this.name, !!e && e !== C);
   }
 }
-class Oi extends tt {
+class Li extends nt {
   constructor(e, t, i, r, n) {
     super(e, t, i, r, n), this.type = 5;
   }
   _$AI(e, t = this) {
-    if ((e = Ce(this, e, t, 0) ?? C) === we) return;
+    if ((e = Ae(this, e, t, 0) ?? C) === Se) return;
     const i = this._$AH, r = e === C && i !== C || e.capture !== i.capture || e.once !== i.once || e.passive !== i.passive, n = e !== C && (i === C || r);
     r && this.element.removeEventListener(this.name, this, i), n && this.element.addEventListener(this.name, this, e), this._$AH = e;
   }
@@ -493,7 +493,7 @@ class Oi extends tt {
     typeof this._$AH == "function" ? this._$AH.call(((t = this.options) == null ? void 0 : t.host) ?? this.element, e) : this._$AH.handleEvent(e);
   }
 }
-class Ni {
+class Ri {
   constructor(e, t, i) {
     this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = i;
   }
@@ -501,17 +501,17 @@ class Ni {
     return this._$AM._$AU;
   }
   _$AI(e) {
-    Ce(this, e);
+    Ae(this, e);
   }
 }
-const ct = Fe.litHtmlPolyfillSupport;
-ct == null || ct(He, Be), (Fe.litHtmlVersions ?? (Fe.litHtmlVersions = [])).push("3.3.3");
-const Pi = (a, e, t) => {
+const ut = Ie.litHtmlPolyfillSupport;
+ut == null || ut(je, Ge), (Ie.litHtmlVersions ?? (Ie.litHtmlVersions = [])).push("3.3.3");
+const Di = (a, e, t) => {
   const i = (t == null ? void 0 : t.renderBefore) ?? e;
   let r = i._$litPart$;
   if (r === void 0) {
     const n = (t == null ? void 0 : t.renderBefore) ?? null;
-    i._$litPart$ = r = new Be(e.insertBefore(Ve(), n), n, void 0, t ?? {});
+    i._$litPart$ = r = new Ge(e.insertBefore(We(), n), n, void 0, t ?? {});
   }
   return r._$AI(a), r;
 };
@@ -520,8 +520,8 @@ const Pi = (a, e, t) => {
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const he = globalThis;
-class ve extends _e {
+const fe = globalThis;
+class le extends Ce {
   constructor() {
     super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
   }
@@ -532,7 +532,7 @@ class ve extends _e {
   }
   update(e) {
     const t = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Pi(t, this.renderRoot, this.renderOptions);
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Di(t, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     var e;
@@ -543,20 +543,20 @@ class ve extends _e {
     super.disconnectedCallback(), (e = this._$Do) == null || e.setConnected(!1);
   }
   render() {
-    return we;
+    return Se;
   }
 }
-var jt;
-ve._$litElement$ = !0, ve.finalized = !0, (jt = he.litElementHydrateSupport) == null || jt.call(he, { LitElement: ve });
-const lt = he.litElementPolyfillSupport;
-lt == null || lt({ LitElement: ve });
-(he.litElementVersions ?? (he.litElementVersions = [])).push("4.2.2");
+var Xt;
+le._$litElement$ = !0, le.finalized = !0, (Xt = fe.litElementHydrateSupport) == null || Xt.call(fe, { LitElement: le });
+const gt = fe.litElementPolyfillSupport;
+gt == null || gt({ LitElement: le });
+(fe.litElementVersions ?? (fe.litElementVersions = [])).push("4.2.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const ht = (a) => (e, t) => {
+const st = (a) => (e, t) => {
   t !== void 0 ? t.addInitializer(() => {
     customElements.define(a, e);
   }) : customElements.define(a, e);
@@ -566,14 +566,14 @@ const ht = (a) => (e, t) => {
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const Mi = { attribute: !0, type: String, converter: Ze, reflect: !1, hasChanged: gt }, zi = (a = Mi, e, t) => {
+const Fi = { attribute: !0, type: String, converter: it, reflect: !1, hasChanged: bt }, Vi = (a = Fi, e, t) => {
   const { kind: i, metadata: r } = t;
   let n = globalThis.litPropertyMetadata.get(r);
   if (n === void 0 && globalThis.litPropertyMetadata.set(r, n = /* @__PURE__ */ new Map()), i === "setter" && ((a = Object.create(a)).wrapped = !0), n.set(t.name, a), i === "accessor") {
     const { name: s } = t;
     return { set(o) {
-      const l = e.get.call(this);
-      e.set.call(this, o), this.requestUpdate(s, l, a, !0, o);
+      const c = e.get.call(this);
+      e.set.call(this, o), this.requestUpdate(s, c, a, !0, o);
     }, init(o) {
       return o !== void 0 && this.C(s, void 0, a, o), o;
     } };
@@ -581,14 +581,14 @@ const Mi = { attribute: !0, type: String, converter: Ze, reflect: !1, hasChanged
   if (i === "setter") {
     const { name: s } = t;
     return function(o) {
-      const l = this[s];
-      e.call(this, o), this.requestUpdate(s, l, a, !0, o);
+      const c = this[s];
+      e.call(this, o), this.requestUpdate(s, c, a, !0, o);
     };
   }
   throw Error("Unsupported decorator location: " + i);
 };
-function oe(a) {
-  return (e, t) => typeof t == "object" ? zi(a, e, t) : ((i, r, n) => {
+function te(a) {
+  return (e, t) => typeof t == "object" ? Vi(a, e, t) : ((i, r, n) => {
     const s = r.hasOwnProperty(n);
     return r.constructor.createProperty(n, i), s ? Object.getOwnPropertyDescriptor(r, n) : void 0;
   })(a, e, t);
@@ -598,10 +598,10 @@ function oe(a) {
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-function Ti(a) {
-  return oe({ ...a, state: !0, attribute: !1 });
+function ai(a) {
+  return te({ ...a, state: !0, attribute: !1 });
 }
-const Zt = Ee`
+const ft = de`
   @layer tokens, base, components, responsive;
 
   @layer tokens {
@@ -1044,8 +1044,8 @@ const Zt = Ee`
       }
     }
   }
-`;
-function it(a) {
+`, Q = "/kia_ev_cockpit/assets/ev9.png";
+function Ye(a) {
   if (!(a != null && a.states)) return [];
   const e = /* @__PURE__ */ new Map();
   for (const [i, r] of Object.entries(a.states))
@@ -1054,7 +1054,7 @@ function it(a) {
       s && e.set(s, {
         prefix: s,
         name: String(n.vehicle_name || s.toUpperCase()),
-        heroImage: String(n.hero_image || `/local/${s}/hero.png`)
+        heroImage: String(n.hero_image || Q)
       });
     }
   const t = /^sensor\.([a-z0-9_]+)_ev_battery_level$/;
@@ -1065,7 +1065,7 @@ function it(a) {
       e.has(n) || e.set(n, {
         prefix: n,
         name: n.toUpperCase().replace(/_/g, " "),
-        heroImage: `/local/${n}/hero.png`
+        heroImage: Q
       });
     }
   }
@@ -1080,23 +1080,32 @@ function v(a, e = "light") {
     })
   );
 }
-function U(a) {
-  const i = `/${window.location.pathname.split("/").filter(Boolean)[0] || "lovelace"}/${a}`;
-  window.location.pathname !== i && (window.history.pushState(null, "", i), window.dispatchEvent(new Event("location-changed")));
+function B(a, e) {
+  if (e) {
+    const n = new CustomEvent("kia-navigate", {
+      detail: { view: a },
+      bubbles: !0,
+      composed: !0,
+      cancelable: !0
+    });
+    if (e.dispatchEvent(n), n.defaultPrevented) return;
+  }
+  const r = `/${window.location.pathname.split("/").filter(Boolean)[0] || "lovelace"}/${a}`;
+  window.location.pathname !== r && (window.history.pushState(null, "", r), window.dispatchEvent(new Event("location-changed")));
 }
-function ae(a, e, t, i = "light") {
-  let r, n = !1, s = !1, o = 0, l = 0;
+function ne(a, e, t, i = "light") {
+  let r, n = !1, s = !1, o = 0, c = 0;
   const m = () => {
     r !== void 0 && (window.clearTimeout(r), r = void 0);
   };
   return {
     onPointerDown: (d) => {
-      d.button !== 0 && d.pointerType === "mouse" || (n = !1, s = !1, o = d.clientX, l = d.clientY, m(), t && (r = window.setTimeout(() => {
+      d.button !== 0 && d.pointerType === "mouse" || (n = !1, s = !1, o = d.clientX, c = d.clientY, m(), t && (r = window.setTimeout(() => {
         s || (n = !0, v(a, "medium"), t());
       }, 480)));
     },
     onPointerMove: (d) => {
-      Math.hypot(d.clientX - o, d.clientY - l) > 12 && (s = !0, m());
+      Math.hypot(d.clientX - o, d.clientY - c) > 12 && (s = !0, m());
     },
     onPointerUp: () => {
       m(), !n && !s && (v(a, i), e());
@@ -1109,7 +1118,7 @@ function ae(a, e, t, i = "light") {
     }
   };
 }
-class Ht {
+class Kt {
   constructor(e, t) {
     this.hass = e, this.config = t, this.entityCache = /* @__PURE__ */ new Map(), this.prefix = (t.vehicle_prefix || "ev9").trim().toLowerCase(), this.vehicleName = (t.vehicle_name || "EV9").trim();
     const i = this.vehicleName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -1157,9 +1166,9 @@ class Ht {
     if (this.hass.states[n])
       return this.entityCache.set(r, n), n;
     const s = `${e}.kia_`, o = `_cockpit_${t}`;
-    for (const l of Object.keys(this.hass.states))
-      if (l.startsWith(s) && l.endsWith(o))
-        return this.entityCache.set(r, l), l;
+    for (const c of Object.keys(this.hass.states))
+      if (c.startsWith(s) && c.endsWith(o))
+        return this.entityCache.set(r, c), c;
     return i && this.hass.states[i] ? (this.entityCache.set(r, i), i) : (this.entityCache.set(r, null), null);
   }
   cockpitStr(e, t, i, r) {
@@ -1188,9 +1197,9 @@ class Ht {
   get liveVehicleName() {
     return (typeof this.cockpitMeta.vehicle_name == "string" ? this.cockpitMeta.vehicle_name.trim() : "") || this.vehicleName;
   }
-  /** Resolved hero image URL (live backend store -> card config -> default). */
+  /** Resolved hero image URL (live backend store -> card config -> bundled default). */
   get heroImage() {
-    return (typeof this.cockpitMeta.hero_image == "string" ? this.cockpitMeta.hero_image.trim() : "") || this.config.hero_image || `/local/${this.prefix}/hero.png`;
+    return (typeof this.cockpitMeta.hero_image == "string" ? this.cockpitMeta.hero_image.trim() : "") || this.config.hero_image || Q;
   }
   /** Resolved theme mode ("Auto" | "Light" | "Dark"). */
   get themeMode() {
@@ -1280,15 +1289,15 @@ class Ht {
   }
   /** Human-readable geocoded location from sensor.<prefix>_geocoded_location (zero raw lat/lon). */
   get geocodedLocation() {
-    var N;
-    const e = this.raw(`device_tracker.${this.prefix}_location`), t = ((e == null ? void 0 : e.state) || "").trim(), i = t.toLowerCase(), r = (e == null ? void 0 : e.attributes) || {}, n = this.raw(`sensor.${this.prefix}_geocoded_location`), s = ((N = n == null ? void 0 : n.attributes) == null ? void 0 : N.address) || {}, o = (...w) => {
-      for (const _ of w)
-        if (typeof _ == "string" && _.trim()) return _.trim();
+    var T;
+    const e = this.raw(`device_tracker.${this.prefix}_location`), t = ((e == null ? void 0 : e.state) || "").trim(), i = t.toLowerCase(), r = (e == null ? void 0 : e.attributes) || {}, n = this.raw(`sensor.${this.prefix}_geocoded_location`), s = ((T = n == null ? void 0 : n.attributes) == null ? void 0 : T.address) || {}, o = (...w) => {
+      for (const R of w)
+        if (typeof R == "string" && R.trim()) return R.trim();
       return "";
-    }, l = o(s.city, s.town, s.village, s.hamlet, s.municipality, s.suburb, r.city, r.locality), m = typeof s["ISO3166-2-lvl4"] == "string" ? (s["ISO3166-2-lvl4"].split("-")[1] || "").trim() : "", d = o(m, s.state, r.state, r.region), c = l && d ? `${l}, ${d}` : l || d, $ = o(s.amenity, s.shop, s.building, s.leisure), E = o(s.road), f = !e || ["unavailable", "unknown", ""].includes(i), x = f ? "Offline" : i === "home" ? "Home" : i === "not_home" || i === "away" ? c || "Away" : t.replace(/\b\w/g, (w) => w.toUpperCase()), O = f ? "Location Offline" : i === "home" ? "Parked at Home" : i === "not_home" || i === "away" ? $ || c || "Away" : t.replace(/\b\w/g, (w) => w.toUpperCase()), S = [];
-    E && S.push(E), c && O !== c && S.push(c);
-    let k = S.join(" · ");
-    return !k && n && !["unavailable", "unknown", ""].includes(n.state.toLowerCase()) && (k = n.state.split(",").slice(0, 3).join(", ").trim()), k || (k = "GPS telemetry active"), { shortLabel: x, primaryTitle: O, subtitle: k, cityState: c, road: E };
+    }, c = o(s.city, s.town, s.village, s.hamlet, s.municipality, s.suburb, r.city, r.locality), m = typeof s["ISO3166-2-lvl4"] == "string" ? (s["ISO3166-2-lvl4"].split("-")[1] || "").trim() : "", d = o(m, s.state, r.state, r.region), l = c && d ? `${c}, ${d}` : c || d, _ = o(s.amenity, s.shop, s.building, s.leisure), y = o(s.road), b = !e || ["unavailable", "unknown", ""].includes(i), x = b ? "Offline" : i === "home" ? "Home" : i === "not_home" || i === "away" ? l || "Away" : t.replace(/\b\w/g, (w) => w.toUpperCase()), S = b ? "Location Offline" : i === "home" ? "Parked at Home" : i === "not_home" || i === "away" ? _ || l || "Away" : t.replace(/\b\w/g, (w) => w.toUpperCase()), E = [];
+    y && E.push(y), l && S !== l && E.push(l);
+    let k = E.join(" · ");
+    return !k && n && !["unavailable", "unknown", ""].includes(n.state.toLowerCase()) && (k = n.state.split(",").slice(0, 3).join(", ").trim()), k || (k = "GPS telemetry active"), { shortLabel: x, primaryTitle: S, subtitle: k, cityState: l, road: y };
   }
   /** Extract raw Kia vehicleStatus payload directly from sensor.<prefix>_data if present. */
   get rawVehicleStatus() {
@@ -1298,20 +1307,23 @@ class Ht {
     const i = t.lastVehicleInfo, r = (i == null ? void 0 : i.vehicleStatusRpt) || t.vehicleStatusRpt, n = (r == null ? void 0 : r.vehicleStatus) || t.vehicleStatus;
     return n && typeof n == "object" ? n : {};
   }
-  /** Per-tire TPMS with live PSI from Kia raw payload / backend metadata, with binary sensor fallback. */
+  /** Per-tire TPMS with live pressure + auto-detected unit (PSI/bar/kPa) from Kia raw payload / backend metadata. */
   get tpmsTires() {
-    var o, l, m, d;
+    var o, c, m, d;
     const e = this.cockpitMeta.tpms, t = this.rawVehicleStatus, i = t.tirePressureDetail || {}, r = t.tirePressure || {}, n = [
       { code: "fl", label: "FL", row: "row1", side: "Left", sumKey: "frontLeft", bs: `binary_sensor.${this.prefix}_tire_pressure_front_left` },
       { code: "fr", label: "FR", row: "row1", side: "Right", sumKey: "frontRight", bs: `binary_sensor.${this.prefix}_tire_pressure_front_right` },
       { code: "rl", label: "RL", row: "row2", side: "Left", sumKey: "rearLeft", bs: `binary_sensor.${this.prefix}_tire_pressure_rear_left` },
       { code: "rr", label: "RR", row: "row2", side: "Right", sumKey: "rearRight", bs: `binary_sensor.${this.prefix}_tire_pressure_rear_right` }
     ];
-    return !!((o = e == null ? void 0 : e.fl) != null && o.pressure || (d = (m = (l = i.row1) == null ? void 0 : l.Left) == null ? void 0 : m.tire) != null && d.pressure) || this.has(n[0].bs) && this.has(n[1].bs) || r.frontLeft !== void 0 ? n.map((c) => {
-      var S, k, N, w, _, A;
-      const $ = e == null ? void 0 : e[c.code], E = ($ == null ? void 0 : $.pressure) ?? ((N = (k = (S = i[c.row]) == null ? void 0 : S[c.side]) == null ? void 0 : k.tire) == null ? void 0 : N.pressure), f = Number(E), x = Number.isFinite(f) && f > 0 ? Math.round(f) : null, O = !!($ != null && $.low) || !!((A = (_ = (w = i[c.row]) == null ? void 0 : w[c.side]) == null ? void 0 : _.tire) != null && A.pressureLow) || !!r[c.sumKey] || this.isOn(c.bs);
-      return { label: c.label, pressure: x, low: O };
-    }) : [{ label: "ALL 4 TIRES", pressure: null, low: this.isOn(`binary_sensor.${this.prefix}_tire_pressure_all`) }];
+    return !!((o = e == null ? void 0 : e.fl) != null && o.pressure || (d = (m = (c = i.row1) == null ? void 0 : c.Left) == null ? void 0 : m.tire) != null && d.pressure) || this.has(n[0].bs) && this.has(n[1].bs) || r.frontLeft !== void 0 ? n.map((l) => {
+      var w, R;
+      const _ = e == null ? void 0 : e[l.code], y = (R = (w = i[l.row]) == null ? void 0 : w[l.side]) == null ? void 0 : R.tire, b = (_ == null ? void 0 : _.pressure) ?? (y == null ? void 0 : y.pressure), x = Number(b), S = String((_ == null ? void 0 : _.unit) || (y == null ? void 0 : y.unit) || (y == null ? void 0 : y.pressureUnit) || "").trim();
+      let E = S || "PSI", k = null;
+      Number.isFinite(x) && x > 0 && (S || (E = x < 10 ? "bar" : x > 120 ? "kPa" : "PSI"), k = E.toLowerCase() === "bar" ? Number(x.toFixed(1)) : Math.round(x));
+      const T = !!(_ != null && _.low) || !!(y != null && y.pressureLow) || !!r[l.sumKey] || this.isOn(l.bs);
+      return { label: l.label, pressure: k, unit: E, low: T };
+    }) : [{ label: "ALL 4 TIRES", pressure: null, unit: "PSI", low: this.isOn(`binary_sensor.${this.prefix}_tire_pressure_all`) }];
   }
   /** Motorized charge port door state (true=open, false=closed, null=unknown). */
   get chargePortOpen() {
@@ -1349,9 +1361,53 @@ class Ht {
       rr: i((e == null ? void 0 : e.rr) ?? t.windowRR)
     };
   }
+  /** One-Shot 100% Tonight charge override armed state. */
+  get oneShot100() {
+    return typeof this.cockpitMeta.one_shot_100 == "boolean" ? this.cockpitMeta.one_shot_100 : this.isOn(`input_boolean.${this.prefix}_one_shot_100`);
+  }
+  /** Normal AC charge limit saved before arming 100% Tonight. */
+  get oneShotSavedLimit() {
+    const e = Number(this.cockpitMeta.one_shot_saved_limit);
+    if (Number.isFinite(e) && e >= 50 && e <= 100) return Math.round(e);
+    const t = this.num(`input_number.${this.prefix}_one_shot_saved_limit`, 80);
+    return Number.isFinite(t) && t >= 50 ? Math.round(t) : 80;
+  }
+  /** Elapsed parked duration label (e.g. "3h 42m", "Just parked", "Driving"). */
+  get parkedDuration() {
+    const e = typeof this.cockpitMeta.parked_duration == "string" ? this.cockpitMeta.parked_duration.trim() : "";
+    return e || this.cockpitStr("sensor", "parked_duration", "", `sensor.${this.prefix}_parked_duration`).trim() || "";
+  }
+  /** E-GMP 12V / ICCU health summary with 7-day cycle counts and SOC sparkline history. */
+  get health12v() {
+    const e = this.cockpitMeta.health_12v, t = this.num(`sensor.${this.prefix}_car_battery_level`, NaN), i = Number.isFinite(t) && t > 0 ? Math.round(t) : null;
+    if (e && typeof e == "object") {
+      const s = Array.isArray(e.daily_counts) ? e.daily_counts.map((c) => Number(c) || 0) : [0, 0, 0, 0, 0, 0, 0], o = Array.isArray(e.history) ? e.history.filter((c) => Array.isArray(c) && c.length === 2) : [];
+      return {
+        status: String(e.status || "Healthy"),
+        soc: typeof e.soc == "number" ? e.soc : i,
+        low_threshold: Number(e.low_threshold || 60),
+        topups_today: Number(e.topups_today || 0),
+        topups_7d: Number(e.topups_7d || 0),
+        last_topup: String(e.last_topup || ""),
+        daily_counts: s.slice(-7),
+        history: o
+      };
+    }
+    const r = Math.round(this.num(`input_number.${this.prefix}_12v_topups_today`, 0)), n = Math.round(this.num(`input_number.${this.prefix}_12v_topups_7d`, 0)) + r;
+    return {
+      status: this.str(`sensor.${this.prefix}_12v_health_status`, "Healthy"),
+      soc: i,
+      low_threshold: Math.round(this.num(`input_number.${this.prefix}_low_12v`, 60)),
+      topups_today: r,
+      topups_7d: n,
+      last_topup: this.str(`input_datetime.${this.prefix}_12v_last_topup`, ""),
+      daily_counts: [0, 0, 0, 0, 0, 0, r],
+      history: i !== null ? [[Math.floor(Date.now() / 1e3), i]] : []
+    };
+  }
   /** Region-supported remote command capabilities (auto-detected by v4 backend or v3.1 sensors/payload). */
   get capabilities() {
-    var E, f;
+    var y, b;
     const e = this.cockpitMeta.capabilities;
     if (e && typeof e == "object" && typeof e.windows == "boolean")
       return {
@@ -1363,24 +1419,24 @@ class Ht {
         horn_lights: !!e.horn_lights
       };
     if (this.raw(`binary_sensor.${this.prefix}_cap_windows`)) {
-      const x = this.isOn(`binary_sensor.${this.prefix}_cap_hazard_horn`);
+      const x = !!this.raw(`binary_sensor.${this.prefix}_cap_hazard_lights`), S = this.isOn(`binary_sensor.${this.prefix}_cap_hazard_horn`);
       return {
         windows: this.isOn(`binary_sensor.${this.prefix}_cap_windows`),
         charge_port: this.isOn(`binary_sensor.${this.prefix}_cap_charge_port`),
         charging_current: this.isOn(`binary_sensor.${this.prefix}_cap_charging_current`),
         off_peak: this.isOn(`binary_sensor.${this.prefix}_cap_off_peak`),
-        hazard_lights: x,
-        horn_lights: x
+        hazard_lights: x ? this.isOn(`binary_sensor.${this.prefix}_cap_hazard_lights`) : S,
+        horn_lights: x ? this.isOn(`binary_sensor.${this.prefix}_cap_horn_lights`) : S
       };
     }
-    const t = this.raw(`sensor.${this.prefix}_data`), i = (E = t == null ? void 0 : t.attributes) == null ? void 0 : E.vehicle_data, r = !!(i && typeof i == "object" && ("lastVehicleInfo" in i || "vinKey" in i)), n = this.raw(`sensor.${this.prefix}_geocoded_location`), s = ((f = n == null ? void 0 : n.attributes) == null ? void 0 : f.address) || {}, o = String(s.country_code || "").trim().toLowerCase(), l = o === "ca", m = o === "us" || r, d = o === "br", c = !!(i && typeof i == "object" && !r && ("vehicleStatus" in i || "State" in i)) || this.has(`binary_sensor.${this.prefix}_front_left_window`), $ = !r && !l && (m || c);
+    const t = this.raw(`sensor.${this.prefix}_data`), i = (y = t == null ? void 0 : t.attributes) == null ? void 0 : y.vehicle_data, r = !!(i && typeof i == "object" && ("lastVehicleInfo" in i || "vinKey" in i)), n = this.raw(`sensor.${this.prefix}_geocoded_location`), s = ((b = n == null ? void 0 : n.attributes) == null ? void 0 : b.address) || {}, o = String(s.country_code || "").trim().toLowerCase(), c = o === "ca", m = o === "us" || r, d = o === "br", l = !!(i && typeof i == "object" && !r && ("vehicleStatus" in i || "State" in i)) || this.has(`binary_sensor.${this.prefix}_front_left_window`), _ = !r && !c && (m || l);
     return {
-      windows: !m && !l && c,
-      charge_port: !m && !l && !d && c,
-      charging_current: !m && !l && c,
-      off_peak: !m && (l || c),
-      hazard_lights: $,
-      horn_lights: $
+      windows: !m && !c && l,
+      charge_port: !m && !c && !d && l,
+      charging_current: !m && !c && l,
+      off_peak: !m && (c || l),
+      hazard_lights: _,
+      horn_lights: _ && !d
     };
   }
   get charging() {
@@ -1421,25 +1477,25 @@ class Ht {
     s === "switch" || s === "input_boolean" ? await this.hass.callService(s, i ? "turn_on" : "turn_off", { entity_id: n }) : s === "select" || s === "input_select" ? await this.hass.callService(s, "select_option", { entity_id: n, option: String(i) }) : s === "number" || s === "input_number" ? await this.hass.callService(s, "set_value", { entity_id: n, value: Number(i) }) : s === "time" ? await this.hass.callService("time", "set_value", { entity_id: n, time: String(i) }) : s === "input_datetime" && await this.hass.callService("input_datetime", "set_datetime", { entity_id: n, time: String(i) });
   }
 }
-function Li(a) {
+function ri(a) {
   if (!a) return "Offline";
   const e = new Date(a).getTime();
   if (!Number.isFinite(e)) return "—";
   const t = Math.max(0, Math.round((Date.now() - e) / 6e4));
   return t < 1 ? "Just now" : t < 60 ? `${t}m ago` : t < 1440 ? `${Math.floor(t / 60)}h ago` : `${Math.floor(t / 1440)}d ago`;
 }
-function $e(a, e = !1, t = "7:30 AM") {
+function Ee(a, e = !1, t = "7:30 AM") {
   if (!a) return t;
   const i = a.split(":"), r = Number(i[0]), n = Number(i[1]);
   if (!Number.isFinite(r) || !Number.isFinite(n)) return t;
   const s = r >= 12 ? e ? "p" : " PM" : e ? "a" : " AM";
   return `${r % 12 || 12}:${String(n).padStart(2, "0")}${s}`;
 }
-function dt(a, e) {
+function ht(a, e) {
   const t = (a || "07:30").split(":"), i = Number(t[0]) || 0, r = Number(t[1]) || 0, n = (i * 60 + r + e + 1440) % 1440;
   return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}:00`;
 }
-const Ri = Ee`
+const Ui = de`
   @layer components {
     .cockpit-grid {
       display: grid;
@@ -2128,8 +2184,8 @@ const Ri = Ee`
     }
   }
 `;
-function It(a, e = !1) {
-  return h`
+function Gt(a, e = !1) {
+  return p`
     <svg
       width="13"
       height="13"
@@ -2148,8 +2204,8 @@ function It(a, e = !1) {
     </svg>
   `;
 }
-function Wt(a = 14) {
-  return h`
+function Yt(a = 14) {
+  return p`
     <svg
       width=${a}
       height=${a}
@@ -2164,18 +2220,18 @@ function Wt(a = 14) {
     </svg>
   `;
 }
-function Di(a, e, t, i, r, n, s, o) {
-  const d = e / 100 * 731, c = t / 100 * 324, $ = i ? 12 : -12, E = r ? s ? "#38bdf8" : "#22c55e" : "#38bdf8", f = s ? "#7dd3fc" : r ? "#86efac" : "#7dd3fc", x = i ? 657 : 74, O = i ? x - 12 : x + 12, S = i ? `M ${O} 196 C ${O - 18} 256, ${Math.min(621, d + 52)} ${Math.max(c + 76, 232)}, ${d + 20} ${c + 32} C ${d + 12} ${c + 16}, ${d + 6} ${c + 6}, ${d} ${c}` : `M ${O} 196 C ${O + 18} 256, ${Math.max(110, d - 52)} ${Math.max(c + 76, 232)}, ${d - 20} ${c + 32} C ${d - 12} ${c + 16}, ${d - 6} ${c + 6}, ${d} ${c}`, k = i ? `M 739 242 C 667 256, ${Math.min(641, d + 72)} 240, ${d + 30} ${c + 34} C ${d + 18} ${c + 18}, ${d + 9} ${c + 6}, ${d} ${c}` : `M -8 242 C 64 256, ${Math.max(90, d - 72)} 240, ${d - 30} ${c + 34} C ${d - 18} ${c + 18}, ${d - 9} ${c + 6}, ${d} ${c}`, N = (w) => B`
+function Hi(a, e, t, i, r, n, s, o) {
+  const d = e / 100 * 731, l = t / 100 * 324, _ = i ? 12 : -12, y = r ? s ? "#38bdf8" : "#22c55e" : "#38bdf8", b = s ? "#7dd3fc" : r ? "#86efac" : "#7dd3fc", x = i ? 657 : 74, S = i ? x - 12 : x + 12, E = i ? `M ${S} 196 C ${S - 18} 256, ${Math.min(621, d + 52)} ${Math.max(l + 76, 232)}, ${d + 20} ${l + 32} C ${d + 12} ${l + 16}, ${d + 6} ${l + 6}, ${d} ${l}` : `M ${S} 196 C ${S + 18} 256, ${Math.max(110, d - 52)} ${Math.max(l + 76, 232)}, ${d - 20} ${l + 32} C ${d - 12} ${l + 16}, ${d - 6} ${l + 6}, ${d} ${l}`, k = i ? `M 739 242 C 667 256, ${Math.min(641, d + 72)} 240, ${d + 30} ${l + 34} C ${d + 18} ${l + 18}, ${d + 9} ${l + 6}, ${d} ${l}` : `M -8 242 C 64 256, ${Math.max(90, d - 72)} 240, ${d - 30} ${l + 34} C ${d - 18} ${l + 18}, ${d - 9} ${l + 6}, ${d} ${l}`, T = (w) => G`
     <path d="${w}" fill="none" stroke-width="7.2" stroke-linecap="round" stroke="#1e293b"></path>
     <path d="${w}" fill="none" stroke-width="5" stroke-linecap="round" stroke="#0b1220"></path>
-    <path d="${w}" fill="none" stroke-width="1.9" stroke-opacity="${r ? 0.42 : 0.28}" stroke-linecap="round" stroke="${E}"></path>
-    ${r ? B`
-            <path d="${w}" fill="none" stroke-width="3.6" stroke-linecap="round" filter="url(#kiaCG)" class="kia-cm1" stroke="${E}"></path>
+    <path d="${w}" fill="none" stroke-width="1.9" stroke-opacity="${r ? 0.42 : 0.28}" stroke-linecap="round" stroke="${y}"></path>
+    ${r ? G`
+            <path d="${w}" fill="none" stroke-width="3.6" stroke-linecap="round" filter="url(#kiaCG)" class="kia-cm1" stroke="${y}"></path>
             <path d="${w}" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.90" stroke-linecap="round" class="kia-cm1"></path>
-            <path d="${w}" fill="none" stroke-width="2.5" stroke-linecap="round" filter="url(#kiaCG)" class="kia-cm2" stroke="${f}"></path>
+            <path d="${w}" fill="none" stroke-width="2.5" stroke-linecap="round" filter="url(#kiaCG)" class="kia-cm2" stroke="${b}"></path>
           ` : C}
   `;
-  return B`
+  return G`
     <svg viewBox="0 0 731 324" class="hero-svg-overlay ${s ? "kia-dc" : ""}">
       <defs>
         <filter id="kiaCG" x="-50%" y="-50%" width="200%" height="200%">
@@ -2183,87 +2239,87 @@ function Di(a, e, t, i, r, n, s, o) {
           <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
         </filter>
         <radialGradient id="kiaPH" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-opacity="${r ? 0.75 : 0.35}" stop-color="${E}"></stop>
-          <stop offset="55%" stop-opacity="${r ? 0.24 : 0.1}" stop-color="${E}"></stop>
-          <stop offset="100%" stop-opacity="0" stop-color="${E}"></stop>
+          <stop offset="0%" stop-opacity="${r ? 0.75 : 0.35}" stop-color="${y}"></stop>
+          <stop offset="55%" stop-opacity="${r ? 0.24 : 0.1}" stop-color="${y}"></stop>
+          <stop offset="100%" stop-opacity="0" stop-color="${y}"></stop>
         </radialGradient>
       </defs>
-      ${r || n ? B`
-              ${a === "Wallbox" ? B`
+      ${r || n ? G`
+              ${a === "Wallbox" ? G`
                       <rect x="${x - 28}" y="274" width="56" height="5.5" rx="2.75" fill="#475569"></rect>
                       <rect x="${x - 7}" y="196" width="14" height="79" rx="3" fill="#1e293b" stroke="rgba(255,255,255,0.12)" stroke-width="1"></rect>
                       <rect x="${x - 25}" y="114" width="50" height="86" rx="14" fill="#111a28" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"></rect>
                       <rect x="${x - 19}" y="121" width="38" height="44" rx="10" fill="#070c14" stroke="rgba(255,255,255,0.08)" stroke-width="1"></rect>
-                      <circle cx="${x}" cy="143" r="11" fill="none" stroke-width="2.6" opacity="${r ? 0.95 : 0.6}" filter="url(#kiaCG)" stroke="${E}"></circle>
-                      <circle cx="${x}" cy="143" r="4" fill="${f}"></circle>
-                      ${N(S)}
-                      <path d="M ${d + $} ${c + 11} L ${d + $ * 0.25} ${c + 2}" stroke-width="7.5" stroke-linecap="round" stroke="#334155"></path>
-                    ` : a === "Tether" ? B`
-                        ${N(k)}
-                        <path d="M ${d + $} ${c + 11} L ${d + $ * 0.25} ${c + 2}" stroke-width="8" stroke-linecap="round" stroke="#334155"></path>
-                      ` : B`<ellipse cx="365" cy="274" rx="220" ry="16" opacity="${r ? 0.19 : 0.08}" fill="${E}"></ellipse>`}
-              <circle cx="${d}" cy="${c}" r="22" fill="url(#kiaPH)"></circle>
-              ${r ? B`
-                      <circle cx="${d}" cy="${c}" r="24" fill="none" stroke-width="1.6" class="kia-rp1" stroke="${E}"></circle>
-                      <circle cx="${d}" cy="${c}" r="24" fill="none" stroke-width="1.4" class="kia-rp2" stroke="${f}"></circle>
+                      <circle cx="${x}" cy="143" r="11" fill="none" stroke-width="2.6" opacity="${r ? 0.95 : 0.6}" filter="url(#kiaCG)" stroke="${y}"></circle>
+                      <circle cx="${x}" cy="143" r="4" fill="${b}"></circle>
+                      ${T(E)}
+                      <path d="M ${d + _} ${l + 11} L ${d + _ * 0.25} ${l + 2}" stroke-width="7.5" stroke-linecap="round" stroke="#334155"></path>
+                    ` : a === "Tether" ? G`
+                        ${T(k)}
+                        <path d="M ${d + _} ${l + 11} L ${d + _ * 0.25} ${l + 2}" stroke-width="8" stroke-linecap="round" stroke="#334155"></path>
+                      ` : G`<ellipse cx="365" cy="274" rx="220" ry="16" opacity="${r ? 0.19 : 0.08}" fill="${y}"></ellipse>`}
+              <circle cx="${d}" cy="${l}" r="22" fill="url(#kiaPH)"></circle>
+              ${r ? G`
+                      <circle cx="${d}" cy="${l}" r="24" fill="none" stroke-width="1.6" class="kia-rp1" stroke="${y}"></circle>
+                      <circle cx="${d}" cy="${l}" r="24" fill="none" stroke-width="1.4" class="kia-rp2" stroke="${b}"></circle>
                     ` : C}
-              <circle cx="${d}" cy="${c}" r="6.5" stroke-width="2" filter="url(#kiaCG)" fill="#09111d" stroke="${E}"></circle>
-              <circle cx="${d}" cy="${c}" r="2.8" fill="${f}"></circle>
+              <circle cx="${d}" cy="${l}" r="6.5" stroke-width="2" filter="url(#kiaCG)" fill="#09111d" stroke="${y}"></circle>
+              <circle cx="${d}" cy="${l}" r="2.8" fill="${b}"></circle>
             ` : C}
-      ${o ? B`
+      ${o ? G`
               <g>
                 <line x1="${d}" y1="0" x2="${d}" y2="${324}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.88"></line>
-                <line x1="0" y1="${c}" x2="${731}" y2="${c}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.88"></line>
-                <circle cx="${d}" cy="${c}" r="18" fill="none" stroke="#fbbf24" stroke-width="2"></circle>
-                <rect x="${Math.min(613, Math.max(8, d + 22))}" y="${Math.max(10, c - 24)}" width="110" height="22" rx="11" fill="rgba(10,15,24,0.92)" stroke="#fbbf24" stroke-width="1.2"></rect>
-                <text x="${Math.min(668, Math.max(63, d + 77))}" y="${Math.max(25, c - 9)}" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace" fill="#fde047">${e.toFixed(1)}%, ${t.toFixed(1)}%</text>
+                <line x1="0" y1="${l}" x2="${731}" y2="${l}" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.88"></line>
+                <circle cx="${d}" cy="${l}" r="18" fill="none" stroke="#fbbf24" stroke-width="2"></circle>
+                <rect x="${Math.min(613, Math.max(8, d + 22))}" y="${Math.max(10, l - 24)}" width="110" height="22" rx="11" fill="rgba(10,15,24,0.92)" stroke="#fbbf24" stroke-width="1.2"></rect>
+                <text x="${Math.min(668, Math.max(63, d + 77))}" y="${Math.max(25, l - 9)}" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace" fill="#fde047">${e.toFixed(1)}%, ${t.toFixed(1)}%</text>
               </g>
             ` : C}
     </svg>
   `;
 }
-function Fi(a) {
+function Ii(a) {
   if (!a) return { text: "—", stale: !0 };
   const e = new Date(a).getTime();
   if (!Number.isFinite(e)) return { text: "—", stale: !0 };
   const t = Math.max(0, Math.round((Date.now() - e) / 6e4));
   return { text: t < 1 ? "now" : t < 60 ? `${t}m` : t < 1440 ? `${Math.floor(t / 60)}h` : `${Math.floor(t / 1440)}d`, stale: t >= 30 };
 }
-function Vi(a) {
+function Wi(a) {
   if (!a || !a.includes(":")) return "7:30 AM";
   const [e, t] = a.split(":").map(Number), i = /* @__PURE__ */ new Date();
   return i.setHours(e || 0, t || 0, 0, 0), i.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
-function Ui(a, e) {
-  const t = e.prefix, i = e.num(`sensor.${t}_ev_battery_level`), r = Number.isFinite(i) && i >= 0, n = r ? Math.max(0, Math.min(100, Math.round(i))) : 0, s = e.num(`sensor.${t}_ev_range`), o = Number.isFinite(s) && s >= 0, l = o ? String(Math.round(s)) : "—", m = e.raw(`device_tracker.${t}_location`), d = ((m == null ? void 0 : m.state) || "").trim(), c = d.toLowerCase(), $ = !m || ["unavailable", "unknown", ""].includes(c);
-  let E = $ ? "Offline" : "Away", f = "color:var(--kia-text-secondary);background:var(--kia-inset);border:1px solid var(--kia-border);", x = "var(--kia-text-secondary)";
-  $ ? (f = "color:var(--kia-accent-danger);background:color-mix(in srgb,var(--kia-accent-danger) 14%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-danger) 38%,transparent);", x = "var(--kia-accent-danger)") : ["not_home", "away", "none"].includes(c) ? E = e.geocodedLocation.shortLabel : (E = d.replace(/\b\w/g, (u) => u.toUpperCase()), c === "home" ? (E = "Home", f = "color:var(--kia-accent-sky);background:color-mix(in srgb,var(--kia-accent-sky) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-sky) 34%,transparent);", x = "var(--kia-accent-sky)") : ["work", "office"].includes(c) ? (f = "color:var(--kia-accent-purple);background:color-mix(in srgb,var(--kia-accent-purple) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-purple) 36%,transparent);", x = "var(--kia-accent-purple)") : (f = "color:var(--kia-accent-amber);background:color-mix(in srgb,var(--kia-accent-amber) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-amber) 36%,transparent);", x = "var(--kia-accent-amber)"));
-  const O = e.str(`sensor.${t}_last_updated_at`) || e.str(`sensor.${t}_data_last_updated_at`), S = Fi(O), k = e.charging || e.isOn(`switch.${t}_ev_charging`), N = e.pluggedIn, w = e.hvacOn, _ = e.locked, A = e.isOn(`binary_sensor.${t}_defrost`) || e.isOn(`binary_sensor.${t}_defroster`), M = e.pendingAction, j = e.targetTemp, V = e.currentCabinTemp, P = e.isWarming, z = e.num(`sensor.${t}_ev_charging_power`, 0), H = e.cockpitNum("sensor", "evse_power", 0, `sensor.${t}_evse_power`), R = k ? Math.max(z, H) : H > 0.5 ? H : 0, g = k && z > 25, p = Math.max(50, Math.min(100, Math.round(e.num(`number.${t}_ac_charging_limit`, 80)))), y = Math.max(50, Math.min(100, Math.round(e.num(`number.${t}_dc_charging_limit`, 100)))), I = g ? y : p, q = g ? `number.${t}_dc_charging_limit` : `number.${t}_ac_charging_limit`, F = e.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${t}_energy_to_limit`), X = e.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${t}_cost_to_limit`), Y = e.num(
+function Bi(a, e) {
+  const t = e.prefix, i = e.num(`sensor.${t}_ev_battery_level`), r = Number.isFinite(i) && i >= 0, n = r ? Math.max(0, Math.min(100, Math.round(i))) : 0, s = e.num(`sensor.${t}_ev_range`), o = Number.isFinite(s) && s >= 0, c = o ? String(Math.round(s)) : "—", m = e.raw(`device_tracker.${t}_location`), d = ((m == null ? void 0 : m.state) || "").trim(), l = d.toLowerCase(), _ = !m || ["unavailable", "unknown", ""].includes(l);
+  let y = _ ? "Offline" : "Away", b = "color:var(--kia-text-secondary);background:var(--kia-inset);border:1px solid var(--kia-border);", x = "var(--kia-text-secondary)";
+  _ ? (b = "color:var(--kia-accent-danger);background:color-mix(in srgb,var(--kia-accent-danger) 14%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-danger) 38%,transparent);", x = "var(--kia-accent-danger)") : ["not_home", "away", "none"].includes(l) ? y = e.geocodedLocation.shortLabel : (y = d.replace(/\b\w/g, (u) => u.toUpperCase()), l === "home" ? (y = "Home", b = "color:var(--kia-accent-sky);background:color-mix(in srgb,var(--kia-accent-sky) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-sky) 34%,transparent);", x = "var(--kia-accent-sky)") : ["work", "office"].includes(l) ? (b = "color:var(--kia-accent-purple);background:color-mix(in srgb,var(--kia-accent-purple) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-purple) 36%,transparent);", x = "var(--kia-accent-purple)") : (b = "color:var(--kia-accent-amber);background:color-mix(in srgb,var(--kia-accent-amber) 13%,transparent);border:1px solid color-mix(in srgb,var(--kia-accent-amber) 36%,transparent);", x = "var(--kia-accent-amber)"));
+  const S = e.str(`sensor.${t}_last_updated_at`) || e.str(`sensor.${t}_data_last_updated_at`), E = Ii(S), k = e.charging || e.isOn(`switch.${t}_ev_charging`), T = e.pluggedIn, w = e.hvacOn, R = e.locked, W = e.isOn(`binary_sensor.${t}_defrost`) || e.isOn(`binary_sensor.${t}_defroster`), F = e.pendingAction, O = e.targetTemp, $ = e.currentCabinTemp, N = e.isWarming, L = e.num(`sensor.${t}_ev_charging_power`, 0), P = e.cockpitNum("sensor", "evse_power", 0, `sensor.${t}_evse_power`), D = k ? Math.max(L, P) : P > 0.5 ? P : 0, h = k && L > 25, M = Math.max(50, Math.min(100, Math.round(e.num(`number.${t}_ac_charging_limit`, 80)))), z = Math.max(50, Math.min(100, Math.round(e.num(`number.${t}_dc_charging_limit`, 100)))), H = h ? z : M, j = h ? `number.${t}_dc_charging_limit` : `number.${t}_ac_charging_limit`, g = e.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${t}_energy_to_limit`), A = e.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${t}_cost_to_limit`), X = e.num(
     `sensor.${t}_ev_battery_charge_remaining_time`,
     e.num(`sensor.${t}_charging_time_left`, e.num(`sensor.${t}_ev_time_to_full_charge`, NaN))
   );
-  let K = "", Q = "";
-  if (k && Number.isFinite(Y) && Y > 0) {
-    const u = Math.round(Y), L = Math.floor(u / 60), ue = u % 60;
-    K = (L > 0 ? `${L}h ${ue}m` : `${ue}m`) + " left";
-    const At = new Date(Date.now() + u * 6e4).toLocaleTimeString([], {
+  let Y = "", Z = "";
+  if (k && Number.isFinite(X) && X > 0) {
+    const u = Math.round(X), U = Math.floor(u / 60), ve = u % 60;
+    Y = (U > 0 ? `${U}h ${ve}m` : `${ve}m`) + " left";
+    const zt = new Date(Date.now() + u * 6e4).toLocaleTimeString([], {
       hour: "numeric",
       minute: "2-digit"
     });
-    Q = ` · ${L > 0 ? `${L}h ${ue}m` : `${ue}m`} to ${I}% (${At})`;
+    Z = ` · ${U > 0 ? `${U}h ${ve}m` : `${ve}m`} to ${H}% (${zt})`;
   }
-  const ce = e.cockpitNum("sensor", "session_energy", 0, `sensor.${t}_session_kwh`), re = e.cockpitNum("sensor", "session_cost", 0, `sensor.${t}_session_cost`), Z = e.cockpitNum("sensor", "session_range_added", 0, `sensor.${t}_session_range_added`), b = e.cockpitNum("sensor", "driving_efficiency", NaN, `sensor.${t}_efficiency`), D = e.cockpitOn("switch", "departure_planner", `input_boolean.${t}_departure_enabled`), ee = e.cockpitOn("switch", "departure_weekdays_only", `input_boolean.${t}_departure_weekdays`), le = e.cockpitStr("time", "departure_ready_by", "07:30:00", `input_datetime.${t}_ready_by`), Jt = Vi(le), ei = Math.round(
+  const ue = e.cockpitNum("sensor", "session_energy", 0, `sensor.${t}_session_kwh`), se = e.cockpitNum("sensor", "session_cost", 0, `sensor.${t}_session_cost`), J = e.cockpitNum("sensor", "session_range_added", 0, `sensor.${t}_session_range_added`), f = e.cockpitNum("sensor", "driving_efficiency", NaN, `sensor.${t}_efficiency`), I = e.cockpitOn("switch", "departure_planner", `input_boolean.${t}_departure_enabled`), ie = e.cockpitOn("switch", "departure_weekdays_only", `input_boolean.${t}_departure_weekdays`), ge = e.cockpitStr("time", "departure_ready_by", "07:30:00", `input_datetime.${t}_ready_by`), ni = Wi(ge), si = Math.round(
     e.cockpitNum("number", "departure_target_temp", 70, `input_number.${t}_departure_temp`)
-  ), ti = e.heroImage, ii = e.cockpitStr("select", "charge_animation_style", "Wallbox", `input_select.${t}_charge_anim_style`), kt = e.cockpitStr("select", "closure_indicator_style", "Silhouette Pins", `input_select.${t}_closure_style`), ai = e.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${t}_port_x`), ri = e.cockpitNum("number", "charge_port_y_offset", 46, `input_number.${t}_port_y`), ni = e.cockpitStr("select", "charge_port_side", "Left", `input_select.${t}_port_side`).toLowerCase() === "right", ft = e.cockpitOn("switch", "calibrate_charge_port_crosshair", `input_boolean.${t}_calibrate_port`), J = [];
-  e.isOn(`binary_sensor.${t}_sunroof`) && J.push({ ax: 46, ay: 29, px: 43, py: 4, dir: "up", label: "SUNROOF", col: "var(--kia-accent-amber)", crit: !1 }), e.isOn(`binary_sensor.${t}_back_left_door`) && J.push({ ax: 52.5, ay: 31, px: 60, py: 19, dir: "up", label: "RL DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_front_left_door`) && J.push({ ax: 63, ay: 43, px: 84, py: 28, dir: "up", label: "FL DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_hood`) && J.push({ ax: 67, ay: 46, px: 87, py: 41, dir: "up", label: "FRUNK", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_front_right_door`) && J.push({ ax: 43, ay: 57, px: 50, py: 85, dir: "down", label: "FR DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_back_right_door`) && J.push({ ax: 37, ay: 56, px: 22, py: 85, dir: "down", label: "RR DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_trunk`) && J.push({ ax: 32, ay: 45, px: 13, py: 39, dir: "up", label: "TRUNK", col: "var(--kia-accent-danger)", crit: !0 });
-  const Ke = e.windows, te = [
-    { k: "FL", v: Ke.fl, ax: 59.5, ay: 35.5, px: 80, py: 15 },
-    { k: "FR", v: Ke.fr, ax: 43, ay: 35, px: 42, py: 15 },
-    { k: "RL", v: Ke.rl, ax: 50, ay: 30, px: 61, py: 6 },
-    { k: "RR", v: Ke.rr, ax: 38, ay: 37, px: 19, py: 17 }
+  ), oi = e.heroImage, ci = e.cockpitStr("select", "charge_animation_style", "Wallbox", `input_select.${t}_charge_anim_style`), yt = e.cockpitStr("select", "closure_indicator_style", "Silhouette Pins", `input_select.${t}_closure_style`), li = e.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${t}_port_x`), di = e.cockpitNum("number", "charge_port_y_offset", 46, `input_number.${t}_port_y`), pi = e.cockpitStr("select", "charge_port_side", "Left", `input_select.${t}_port_side`).toLowerCase() === "right", _t = e.cockpitOn("switch", "calibrate_charge_port_crosshair", `input_boolean.${t}_calibrate_port`), ee = [];
+  e.isOn(`binary_sensor.${t}_sunroof`) && ee.push({ ax: 46, ay: 29, px: 43, py: 4, dir: "up", label: "SUNROOF", col: "var(--kia-accent-amber)", crit: !1 }), e.isOn(`binary_sensor.${t}_back_left_door`) && ee.push({ ax: 52.5, ay: 31, px: 60, py: 19, dir: "up", label: "RL DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_front_left_door`) && ee.push({ ax: 63, ay: 43, px: 84, py: 28, dir: "up", label: "FL DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_hood`) && ee.push({ ax: 67, ay: 46, px: 87, py: 41, dir: "up", label: "FRUNK", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_front_right_door`) && ee.push({ ax: 43, ay: 57, px: 50, py: 85, dir: "down", label: "FR DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_back_right_door`) && ee.push({ ax: 37, ay: 56, px: 22, py: 85, dir: "down", label: "RR DOOR", col: "var(--kia-accent-danger)", crit: !0 }), e.isOn(`binary_sensor.${t}_trunk`) && ee.push({ ax: 32, ay: 45, px: 13, py: 39, dir: "up", label: "TRUNK", col: "var(--kia-accent-danger)", crit: !0 });
+  const Xe = e.windows, ae = [
+    { k: "FL", v: Xe.fl, ax: 59.5, ay: 35.5, px: 80, py: 15 },
+    { k: "FR", v: Xe.fr, ax: 43, ay: 35, px: 42, py: 15 },
+    { k: "RL", v: Xe.rl, ax: 50, ay: 30, px: 61, py: 6 },
+    { k: "RR", v: Xe.rr, ax: 38, ay: 37, px: 19, py: 17 }
   ].filter((u) => u.v === 1 || u.v === 2);
-  if (te.length === 4 && te.every((u) => u.v === 1))
-    J.push({
+  if (ae.length === 4 && ae.every((u) => u.v === 1))
+    ee.push({
       ax: 48,
       ay: 33,
       px: 50,
@@ -2273,8 +2329,8 @@ function Ui(a, e) {
       col: "var(--kia-accent-danger)",
       crit: !0
     });
-  else if (te.length === 4 && te.every((u) => u.v === 2))
-    J.push({
+  else if (ae.length === 4 && ae.every((u) => u.v === 2))
+    ee.push({
       ax: 48,
       ay: 33,
       px: 50,
@@ -2285,8 +2341,8 @@ function Ui(a, e) {
       crit: !1
     });
   else
-    for (const u of te)
-      J.push({
+    for (const u of ae)
+      ee.push({
         ax: u.ax,
         ay: u.ay,
         px: u.px,
@@ -2296,58 +2352,58 @@ function Ui(a, e) {
         col: u.v === 1 ? "var(--kia-accent-danger)" : "var(--kia-accent-amber)",
         crit: u.v === 1
       });
-  const T = [];
-  for (const u of J) {
-    const L = { ...u };
-    for (let ue = 0; ue < 6 && T.find((Ot) => Math.abs(Ot.px - L.px) < 23 && Math.abs(Ot.py - L.py) < 11.5); ue++)
-      L.dir === "down" ? L.py = Math.min(95, L.py + 12) : L.py >= 14 ? L.py = Math.max(3, L.py - 12) : L.px = L.px < 50 ? Math.max(12, L.px - 14) : Math.min(88, L.px + 14);
-    T.push(L);
+  const V = [];
+  for (const u of ee) {
+    const U = { ...u };
+    for (let ve = 0; ve < 6 && V.find((Tt) => Math.abs(Tt.px - U.px) < 23 && Math.abs(Tt.py - U.py) < 11.5); ve++)
+      U.dir === "down" ? U.py = Math.min(95, U.py + 12) : U.py >= 14 ? U.py = Math.max(3, U.py - 12) : U.px = U.px < 50 ? Math.max(12, U.px - 14) : Math.min(88, U.px + 14);
+    V.push(U);
   }
-  const de = T.some((u) => u.crit), at = T.length > 0 && kt !== "Universal Pill", si = `${at && T.some((u) => u.dir === "up") ? "12px" : "-6px"} 0 ${at && T.some((u) => u.dir === "down") ? "8px" : "-2px"} 0`, oi = (u) => {
-    const L = e.str(u, "Off");
-    return L !== "Off" && L !== "";
-  }, Ge = e.hybridAvailable ? [
+  const he = V.some((u) => u.crit), ot = V.length > 0 && yt !== "Universal Pill", ui = `${ot && V.some((u) => u.dir === "up") ? "12px" : "-6px"} 0 ${ot && V.some((u) => u.dir === "down") ? "8px" : "-2px"} 0`, gi = (u) => {
+    const U = e.str(u, "Off");
+    return U !== "Off" && U !== "";
+  }, Qe = e.hybridAvailable ? [
     `select.${t}_seat_driver_with_climate`,
     `select.${t}_seat_passenger_with_climate`,
     `select.${t}_seat_left_rear_with_climate`,
     `select.${t}_seat_right_rear_with_climate`,
     `select.${t}_steering_wheel_heat_with_climate`
-  ].filter(oi).length + (e.isOn(`switch.${t}_front_defrost_with_climate`) ? 1 : 0) + (e.isOn(`switch.${t}_rear_defrost_with_climate`) ? 1 : 0) : 0, ie = e.num(`sensor.${t}_car_battery_level`), xt = e.num(`sensor.${t}_odometer`), fe = e.num(`sensor.${t}_dtc_count`), ci = e.str(`sensor.${t}_next_service`, "—"), yt = T.length > 0 || Number.isFinite(fe) && fe > 0 || Number.isFinite(ie) && ie < 65, _t = e.socBarStyle;
-  let W = "var(--kia-text-secondary)";
-  r && (g ? W = "var(--kia-accent-sky)" : k ? W = "var(--kia-accent-emerald)" : _t === "Minimalist" ? n <= 15 ? W = "var(--kia-accent-danger)" : n <= 30 ? W = "var(--kia-accent-amber)" : W = "light-dark(#334155, #e2e8f0)" : _t === "Mint-Emerald" ? n <= 20 ? W = "var(--kia-accent-danger)" : n <= 40 ? W = "var(--kia-accent-amber)" : n <= 65 ? W = "light-dark(#0d9488, #2dd4bf)" : W = "var(--kia-accent-emerald)" : n <= 20 ? W = "var(--kia-accent-danger)" : n <= 40 ? W = "var(--kia-accent-amber)" : W = "var(--kia-accent-emerald)");
-  const li = T.length ? de ? "radial-gradient(ellipse at 50% 60%, rgba(244,63,94,0.36) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(251,191,36,0.34) 0%, transparent 72%)" : k ? g ? "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.44) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(34,197,94,0.42) 0%, transparent 72%)" : w ? P ? "radial-gradient(ellipse at 50% 60%, rgba(255,123,41,0.40) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.40) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.28) 0%, transparent 72%)", di = T.length ? de ? "var(--kia-accent-danger)" : "var(--kia-accent-amber)" : k ? g ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)" : w && P ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)", G = [];
-  if (e.isOn(`binary_sensor.${t}_front_left_door`) && G.push("FL Door"), e.isOn(`binary_sensor.${t}_front_right_door`) && G.push("FR Door"), e.isOn(`binary_sensor.${t}_back_left_door`) && G.push("RL Door"), e.isOn(`binary_sensor.${t}_back_right_door`) && G.push("RR Door"), e.isOn(`binary_sensor.${t}_hood`) && G.push("Frunk"), e.isOn(`binary_sensor.${t}_trunk`) && G.push("Trunk"), e.isOn(`binary_sensor.${t}_sunroof`) && G.push("Sunroof"), te.length === 4 && te.every((u) => u.v === 1))
-    G.push("4 Windows Open");
-  else if (te.length === 4 && te.every((u) => u.v === 2))
-    G.push("4 Windows Vented");
+  ].filter(gi).length + (e.isOn(`switch.${t}_front_defrost_with_climate`) ? 1 : 0) + (e.isOn(`switch.${t}_rear_defrost_with_climate`) ? 1 : 0) : 0, re = e.num(`sensor.${t}_car_battery_level`), $t = e.num(`sensor.${t}_odometer`), _e = e.num(`sensor.${t}_dtc_count`), hi = e.str(`sensor.${t}_next_service`, "—"), wt = V.length > 0 || Number.isFinite(_e) && _e > 0 || Number.isFinite(re) && re < 65, Ct = e.socBarStyle;
+  let K = "var(--kia-text-secondary)";
+  r && (h ? K = "var(--kia-accent-sky)" : k ? K = "var(--kia-accent-emerald)" : Ct === "Minimalist" ? n <= 15 ? K = "var(--kia-accent-danger)" : n <= 30 ? K = "var(--kia-accent-amber)" : K = "light-dark(#334155, #e2e8f0)" : Ct === "Mint-Emerald" ? n <= 20 ? K = "var(--kia-accent-danger)" : n <= 40 ? K = "var(--kia-accent-amber)" : n <= 65 ? K = "light-dark(#0d9488, #2dd4bf)" : K = "var(--kia-accent-emerald)" : n <= 20 ? K = "var(--kia-accent-danger)" : n <= 40 ? K = "var(--kia-accent-amber)" : K = "var(--kia-accent-emerald)");
+  const mi = V.length ? he ? "radial-gradient(ellipse at 50% 60%, rgba(244,63,94,0.36) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(251,191,36,0.34) 0%, transparent 72%)" : k ? h ? "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.44) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(34,197,94,0.42) 0%, transparent 72%)" : w ? N ? "radial-gradient(ellipse at 50% 60%, rgba(255,123,41,0.40) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.40) 0%, transparent 72%)" : "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.28) 0%, transparent 72%)", vi = V.length ? he ? "var(--kia-accent-danger)" : "var(--kia-accent-amber)" : k ? h ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)" : w && N ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)", q = [];
+  if (e.isOn(`binary_sensor.${t}_front_left_door`) && q.push("FL Door"), e.isOn(`binary_sensor.${t}_front_right_door`) && q.push("FR Door"), e.isOn(`binary_sensor.${t}_back_left_door`) && q.push("RL Door"), e.isOn(`binary_sensor.${t}_back_right_door`) && q.push("RR Door"), e.isOn(`binary_sensor.${t}_hood`) && q.push("Frunk"), e.isOn(`binary_sensor.${t}_trunk`) && q.push("Trunk"), e.isOn(`binary_sensor.${t}_sunroof`) && q.push("Sunroof"), ae.length === 4 && ae.every((u) => u.v === 1))
+    q.push("4 Windows Open");
+  else if (ae.length === 4 && ae.every((u) => u.v === 2))
+    q.push("4 Windows Vented");
   else
-    for (const u of te)
-      G.push(`${u.k} Win ${u.v === 1 ? "Open" : "Vented"}`);
-  let pe = `To ${p}% AC cap · Tap for caps`, rt = "", xe = "var(--kia-text-secondary)";
-  r ? G.length > 0 ? (pe = `Perimeter alert · ${G.join(", ")}`, xe = de ? "var(--kia-accent-danger)" : "var(--kia-accent-amber)") : k ? (pe = `${g ? "DC Fast" : "Charging"}${R > 0 ? ` · ${R.toFixed(1)} kW` : ""}${Q}`, xe = g ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)") : w ? (pe = `${P ? "Warming cabin" : "Cooling cabin"} to ${j}${e.tempUnit}`, xe = P ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : !_ && e.has(`lock.${t}_door_lock`) ? (pe = "Doors unlocked · Tap Lock or Car", xe = "var(--kia-accent-amber)") : F > 0 && (pe = `${N ? "Plugged in · " : ""}To ${p}% AC cap`, rt = `+${F.toFixed(1)} kWh · ${e.currency}${X.toFixed(2)}`) : (pe = "Telemetry offline · Tap Sync above", xe = "var(--kia-accent-danger)");
-  const Se = ae(
+    for (const u of ae)
+      q.push(`${u.k} Win ${u.v === 1 ? "Open" : "Vented"}`);
+  let me = `To ${M}% AC cap · Tap for caps`, ct = "", $e = "var(--kia-text-secondary)";
+  r ? q.length > 0 ? (me = `Perimeter alert · ${q.join(", ")}`, $e = he ? "var(--kia-accent-danger)" : "var(--kia-accent-amber)") : k ? (me = `${h ? "DC Fast" : "Charging"}${D > 0 ? ` · ${D.toFixed(1)} kW` : ""}${Z}`, $e = h ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)") : w ? (me = `${N ? "Warming cabin" : "Cooling cabin"} to ${O}${e.tempUnit}`, $e = N ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : !R && e.has(`lock.${t}_door_lock`) ? (me = "Doors unlocked · Tap Lock or Car", $e = "var(--kia-accent-amber)") : g > 0 && (me = `${T ? "Plugged in · " : ""}To ${M}% AC cap`, ct = `+${g.toFixed(1)} kWh · ${e.currency}${A.toFixed(2)}`) : (me = "Telemetry offline · Tap Sync above", $e = "var(--kia-accent-danger)");
+  const Pe = ne(
     a,
-    () => U("diagnostics"),
+    () => B("diagnostics", a),
     () => void e.callCockpit("refresh_vehicle")
-  ), Ae = M.startsWith("Lock") || M.startsWith("Unlock"), qe = M.startsWith("Flash"), Ye = M.startsWith("Horn"), Xe = M.startsWith("Defrost"), Oe = ae(
+  ), Me = F.startsWith("Lock") || F.startsWith("Unlock"), Ze = F.startsWith("Flash"), Je = F.startsWith("Horn"), et = F.startsWith("Defrost"), ze = ne(
     a,
     () => {
-      const u = _ ? `Unlock ${e.vehicleName} doors?` : `Lock ${e.vehicleName} doors?`;
+      const u = R ? `Unlock ${e.vehicleName} doors?` : `Lock ${e.vehicleName} doors?`;
       window.confirm(u) && e.callCockpit("safe_action", {
-        target_action: _ ? "lock.unlock" : "lock.lock",
+        target_action: R ? "lock.unlock" : "lock.lock",
         target_entity: `lock.${t}_door_lock`
       });
     },
-    () => U("diagnostics"),
+    () => B("diagnostics", a),
     "medium"
-  ), Ne = ae(
+  ), Te = ne(
     a,
     () => void e.callCockpit("safe_action", {
       target_action: "button.press",
       target_entity: `button.${t}_start_hazard_lights`
     }),
-    () => U("location")
-  ), Pe = ae(
+    () => B("location", a)
+  ), Le = ne(
     a,
     () => {
       window.confirm(`Sound ${e.liveVehicleName} horn and flash lights?`) && e.callCockpit("safe_action", {
@@ -2355,53 +2411,53 @@ function Ui(a, e) {
         target_entity: `button.${t}_start_hazard_lights_and_horn`
       });
     },
-    () => U("location"),
+    () => B("location", a),
     "medium"
-  ), Me = ae(
+  ), Re = ne(
     a,
     () => void e.callCockpit("toggle_defrost"),
-    () => U("climate"),
+    () => B("climate", a),
     "medium"
-  ), $t = () => {
+  ), Et = () => {
     const u = k ? `Stop active ${e.liveVehicleName} charging session?` : `Start ${e.liveVehicleName} charging?`;
     window.confirm(u) && (v(a, "medium"), e.callCockpit("safe_action", {
       target_action: k ? "switch.turn_off" : "switch.turn_on",
       target_entity: `switch.${t}_ev_charging`
     }));
-  }, wt = () => {
+  }, St = () => {
     v(a, "medium"), e.callCockpit(w ? "hybrid_climate_stop" : "hybrid_climate_start");
-  }, Ct = () => {
+  }, At = () => {
     v(a, "medium"), e.setEntityValue(
       "switch",
       "departure_planner",
-      !D,
+      !I,
       `input_boolean.${t}_departure_enabled`
     );
-  }, ze = ae(
+  }, De = ne(
     a,
-    () => U("charging"),
-    $t,
+    () => B("charging", a),
+    Et,
     "light"
-  ), Te = ae(
+  ), Fe = ne(
     a,
-    () => U("climate"),
-    wt,
+    () => B("climate", a),
+    St,
     "light"
-  ), Le = ae(
+  ), Ve = ne(
     a,
-    () => U("departure"),
-    Ct,
+    () => B("departure", a),
+    At,
     "light"
-  ), Et = (u) => {
+  ), Ot = (u) => {
     v(a, "light");
-    const L = Math.max(50, Math.min(100, I + u));
+    const U = Math.max(50, Math.min(100, H + u));
     e.callCockpit("safe_action", {
       target_action: "number.set_value",
-      target_entity: q,
-      action_data: { value: L }
+      target_entity: j,
+      action_data: { value: U }
     });
-  }, pi = k ? R > 0 ? `${R.toFixed(1)} kW${K ? ` · ${K}` : " active"}` : K || "Charging active" : N ? F > 0 ? `Ready · +${F.toFixed(1)} kWh` : "Ready · Tap icon to charge" : F > 0 ? `Unplugged · +${F.toFixed(1)} kWh` : "Unplugged", ui = w ? Number.isFinite(V) ? `${Math.round(V)}${e.tempUnit} → ${j}${e.tempUnit}` : P ? "Warming cabin" : "Cooling cabin" : Ge > 0 ? `${Ge} comfort preset${Ge === 1 ? "" : "s"} armed` : "Tap icon to precondition", nt = P ? "#ff7b29" : "#38bdf8", gi = T.length === 1 ? T[0].label.includes("OPEN") || T[0].label.includes("VENT") ? T[0].label : `${T[0].label} OPEN` : `${T.length} ${de ? "OPEN" : "VENT"}`, St = e.capabilities.hazard_lights || e.capabilities.horn_lights;
-  return h`
+  }, bi = k ? D > 0 ? `${D.toFixed(1)} kW${Y ? ` · ${Y}` : " active"}` : Y || "Charging active" : T ? g > 0 ? `Ready · +${g.toFixed(1)} kWh` : "Ready · Tap icon to charge" : g > 0 ? `Unplugged · +${g.toFixed(1)} kWh` : "Unplugged", ki = w ? Number.isFinite($) ? `${Math.round($)}${e.tempUnit} → ${O}${e.tempUnit}` : N ? "Warming cabin" : "Cooling cabin" : Qe > 0 ? `${Qe} comfort preset${Qe === 1 ? "" : "s"} armed` : "Tap icon to precondition", lt = N ? "#ff7b29" : "#38bdf8", fi = V.length === 1 ? V[0].label.includes("OPEN") || V[0].label.includes("VENT") ? V[0].label : `${V[0].label} OPEN` : `${V.length} ${he ? "OPEN" : "VENT"}`, Nt = e.capabilities.hazard_lights, Pt = e.capabilities.horn_lights, Mt = 2 + (Nt ? 1 : 0) + (Pt ? 1 : 0);
+  return p`
     <div class="kia-shell">
       <div class="cockpit-grid" data-layout=${e.config.layout || "auto"}>
         <!-- Column 1: Hero Showcase + Adaptive Quick Controls (+ 5-Tile Vitals on Tablet) -->
@@ -2412,31 +2468,31 @@ function Ui(a, e) {
               <button
                 class="kia-btn hero-hdr-left"
                 @click=${() => {
-    v(a, "light"), U("location");
+    v(a, "light"), B("location", a);
   }}
               >
                 <span class="hero-vname">${e.liveVehicleName}</span>
-                <span class="hero-zone-pill" style=${f}>
+                <span class="hero-zone-pill" style=${b}>
                   <span class="hero-zone-dot" style="background:${x};"></span>
-                  <span>${E}</span>
+                  <span>${y}</span>
                 </span>
-                ${kt === "Universal Pill" && T.length > 0 ? h`
-                      <span class="kia-badge ${de ? "danger" : "amber"}">
-                        ${gi}
+                ${yt === "Universal Pill" && V.length > 0 ? p`
+                      <span class="kia-badge ${he ? "danger" : "amber"}">
+                        ${fi}
                       </span>
                     ` : C}
               </button>
 
               <div style="display:inline-flex;align-items:center;gap:6px;justify-self:end;">
-                ${!M && Number.isFinite(ie) && ie > 0 && ie < 65 ? h`<span class="kia-badge amber kia-num">12V ${Math.round(ie)}%</span>` : C}
+                ${!F && Number.isFinite(re) && re > 0 && re < 65 ? p`<span class="kia-badge amber kia-num">12V ${Math.round(re)}%</span>` : C}
                 <button
-                  class="kia-btn hero-sync-btn ${M ? "busy" : S.stale ? "stale" : ""}"
+                  class="kia-btn hero-sync-btn ${F ? "busy" : E.stale ? "stale" : ""}"
                   title="Force refresh telemetry"
                   @click=${() => {
     v(a, "medium"), e.callCockpit("refresh_vehicle");
   }}
                 >
-                  ${M ? h`${It("var(--kia-accent-sky)", !0)}<span>${M}</span>` : h`${It(S.stale ? "var(--kia-accent-amber)" : "var(--kia-accent-purple)")}<span>${S.text}</span>`}
+                  ${F ? p`${Gt("var(--kia-accent-sky)", !0)}<span>${F}</span>` : p`${Gt(E.stale ? "var(--kia-accent-amber)" : "var(--kia-accent-purple)")}<span>${E.text}</span>`}
                 </button>
               </div>
 
@@ -2444,7 +2500,7 @@ function Ui(a, e) {
                 class="kia-btn hero-cfg-btn"
                 aria-label="Dashboard Configuration"
                 @click=${() => {
-    v(a, "light"), U("config");
+    v(a, "light"), B("config", a);
   }}
               >
                 <ha-icon icon="mdi:cog-outline" style="--mdc-icon-size:15px"></ha-icon>
@@ -2454,43 +2510,43 @@ function Ui(a, e) {
             <!-- Hero Car Stage (Tap -> Diagnostics, Hold -> Force Refresh) -->
             <button
               class="kia-btn hero-car-btn"
-              @pointerdown=${Se.onPointerDown}
-              @pointermove=${Se.onPointerMove}
-              @pointerup=${Se.onPointerUp}
-              @pointercancel=${Se.onPointerCancel}
-              @contextmenu=${Se.onContextMenu}
+              @pointerdown=${Pe.onPointerDown}
+              @pointermove=${Pe.onPointerMove}
+              @pointerup=${Pe.onPointerUp}
+              @pointercancel=${Pe.onPointerCancel}
+              @contextmenu=${Pe.onContextMenu}
             >
-              <div class="hero-floor-aura" style="background:${li}"></div>
+              <div class="hero-floor-aura" style="background:${mi}"></div>
               <div
                 class="hero-floor-line"
-                style="background:linear-gradient(90deg,transparent,color-mix(in srgb,${di} 52%,transparent),transparent);"
+                style="background:linear-gradient(90deg,transparent,color-mix(in srgb,${vi} 52%,transparent),transparent);"
               ></div>
-              <div class="hero-car-wrap" style="margin:${si};">
+              <div class="hero-car-wrap" style="margin:${ui};">
                 <img
                   class="hero-img"
-                  src=${ti}
+                  src=${oi}
                   alt=${e.vehicleName}
-                  style="filter:drop-shadow(0 16px 20px light-dark(rgba(17,24,39,0.32),rgba(0,0,0,0.92)))${w ? ` drop-shadow(0 0 12px ${P ? "rgba(255,123,41,0.36)" : "rgba(56,189,248,0.36)"})` : ""};"
+                  style="filter:drop-shadow(0 16px 20px light-dark(rgba(17,24,39,0.32),rgba(0,0,0,0.92)))${w ? ` drop-shadow(0 0 12px ${N ? "rgba(255,123,41,0.36)" : "rgba(56,189,248,0.36)"})` : ""};"
                 />
-                ${w ? B`
+                ${w ? G`
                       <svg viewBox="0 0 731 324" class="hero-svg-overlay">
-                        <path d="M 330 84 Q 345 64 330 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air1" stroke="${nt}"></path>
-                        <path d="M 372 78 Q 388 58 372 38" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air2" stroke="${nt}"></path>
-                        <path d="M 414 84 Q 429 64 414 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air3" stroke="${nt}"></path>
+                        <path d="M 330 84 Q 345 64 330 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air1" stroke="${lt}"></path>
+                        <path d="M 372 78 Q 388 58 372 38" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air2" stroke="${lt}"></path>
+                        <path d="M 414 84 Q 429 64 414 44" fill="none" stroke-width="2.4" stroke-linecap="round" class="kia-air3" stroke="${lt}"></path>
                       </svg>
                     ` : C}
-                ${k || N || ft ? Di(ii, ai, ri, ni, k, N, g, ft) : C}
-                ${at ? h`
+                ${k || T || _t ? Hi(ci, li, di, pi, k, T, h, _t) : C}
+                ${ot ? p`
                       <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="hero-svg-overlay">
-                        ${T.map(
-    (u) => B`
+                        ${V.map(
+    (u) => G`
                             <line x1="${u.ax}" y1="${u.ay}" x2="${u.px}" y2="${u.py}" stroke="${u.col}" stroke-width="0.6" opacity="0.9"></line>
                             <circle cx="${u.ax}" cy="${u.ay}" r="1.2" fill="${u.col}"></circle>
                           `
   )}
                       </svg>
-                      ${T.map(
-    (u) => h`
+                      ${V.map(
+    (u) => p`
                           <div
                             class="hero-pin-lbl"
                             style="left:${u.px}%;top:${u.py}%;transform:${u.dir === "down" ? "translate(-50%,0%)" : "translate(-50%,-100%)"};"
@@ -2507,128 +2563,130 @@ function Ui(a, e) {
             <button
               class="kia-btn hero-bar-btn"
               @click=${() => {
-    v(a, "light"), U("charging");
+    v(a, "light"), B("charging", a);
   }}
             >
               <div class="hero-bar-top">
                 <div class="hero-range-group">
                   <div style="display:inline-flex;align-items:baseline;gap:4px;">
-                    <span class="hero-range-val">${l}</span>
+                    <span class="hero-range-val">${c}</span>
                     <span class="hero-range-unit">${e.distUnit}</span>
                   </div>
                   <span class="hero-vdiv"></span>
                   <div style="display:inline-flex;align-items:baseline;gap:1px;">
-                    <span class="hero-soc-val" style="color:${W}">${r ? n : "—"}</span>
-                    <span style="font-size:12px;font-weight:800;color:${W};">%</span>
+                    <span class="hero-soc-val" style="color:${K}">${r ? n : "—"}</span>
+                    <span style="font-size:12px;font-weight:800;color:${K};">%</span>
                   </div>
                 </div>
 
                 <div class="hero-cap-pills">
-                  <span class="kia-badge emerald">AC ${p}%</span>
-                  <span class="kia-badge sky">DC ${y}%</span>
-                  ${Wt(14)}
+                  <span class="kia-badge emerald">AC ${M}%</span>
+                  <span class="kia-badge sky">DC ${z}%</span>
+                  ${Yt(14)}
                 </div>
               </div>
 
               <div class="soc-track">
-                <div class="soc-band-dc" style="width:${y}%;"></div>
-                <div class="soc-band-ac" style="width:${p}%;"></div>
+                <div class="soc-band-dc" style="width:${z}%;"></div>
+                <div class="soc-band-ac" style="width:${M}%;"></div>
                 <div
                   class="soc-fill"
-                  style="width:${n}%;background:linear-gradient(90deg,color-mix(in srgb,${W} 80%,transparent),${W});"
+                  style="width:${n}%;background:linear-gradient(90deg,color-mix(in srgb,${K} 80%,transparent),${K});"
                 ></div>
-                ${p === y ? h`<div class="soc-mark" style="left:${p}%;width:4px;background:linear-gradient(180deg,var(--kia-accent-emerald) 50%,var(--kia-accent-sky) 50%);"></div>` : h`
-                      <div class="soc-mark" style="left:${p}%;background:var(--kia-accent-emerald);"></div>
-                      <div class="soc-mark" style="left:${y}%;background:var(--kia-accent-sky);"></div>
+                ${M === z ? p`<div class="soc-mark" style="left:${M}%;width:4px;background:linear-gradient(180deg,var(--kia-accent-emerald) 50%,var(--kia-accent-sky) 50%);"></div>` : p`
+                      <div class="soc-mark" style="left:${M}%;background:var(--kia-accent-emerald);"></div>
+                      <div class="soc-mark" style="left:${z}%;background:var(--kia-accent-sky);"></div>
                     `}
               </div>
 
               <div class="hero-foot-row">
-                <span style="color:${xe};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pe}</span>
-                ${rt ? h`<span style="color:var(--kia-text-secondary);white-space:nowrap;flex-shrink:0;">${rt}</span>` : C}
+                <span style="color:${$e};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${me}</span>
+                ${ct ? p`<span style="color:var(--kia-text-secondary);white-space:nowrap;flex-shrink:0;">${ct}</span>` : C}
               </div>
             </button>
           </section>
 
-          <!-- Adaptive Quick Controls: 4-Col (Locked | Flash | Horn | Defrost) on supported regions; 2-Col (Locked | Defrost) on Kia USA & Canada -->
+          <!-- Adaptive Quick Controls: 4-Col (Flash+Horn) / 3-Col (Flash-only e.g. Brazil) / 2-Col (Locked | Defrost on Kia USA & CA) -->
           <div
             class="qc-grid"
             part="dock"
-            style=${St ? "" : "grid-template-columns:repeat(2,minmax(0,1fr));"}
+            style=${Mt === 4 ? "" : `grid-template-columns:repeat(${Mt},minmax(0,1fr));`}
           >
             <button
-              class="kia-btn qc-btn ${Ae ? "busy" : _ ? "" : "unlocked"}"
-              @pointerdown=${Oe.onPointerDown}
-              @pointermove=${Oe.onPointerMove}
-              @pointerup=${Oe.onPointerUp}
-              @pointercancel=${Oe.onPointerCancel}
-              @contextmenu=${Oe.onContextMenu}
+              class="kia-btn qc-btn ${Me ? "busy" : R ? "" : "unlocked"}"
+              @pointerdown=${ze.onPointerDown}
+              @pointermove=${ze.onPointerMove}
+              @pointerup=${ze.onPointerUp}
+              @pointercancel=${ze.onPointerCancel}
+              @contextmenu=${ze.onContextMenu}
             >
               <ha-icon
-                icon=${Ae ? "mdi:cloud-sync-outline" : _ ? "mdi:lock" : "mdi:lock-open-variant"}
-                style="--mdc-icon-size:21px;color:${Ae ? "var(--kia-accent-sky)" : _ ? "var(--kia-accent-emerald)" : "var(--kia-accent-amber)"}"
+                icon=${Me ? "mdi:cloud-sync-outline" : R ? "mdi:lock" : "mdi:lock-open-variant"}
+                style="--mdc-icon-size:21px;color:${Me ? "var(--kia-accent-sky)" : R ? "var(--kia-accent-emerald)" : "var(--kia-accent-amber)"}"
               ></ha-icon>
               <span
                 class="qc-lbl"
-                style="color:${Ae ? "var(--kia-accent-sky)" : _ ? "var(--kia-text-secondary)" : "var(--kia-accent-amber)"}"
+                style="color:${Me ? "var(--kia-accent-sky)" : R ? "var(--kia-text-secondary)" : "var(--kia-accent-amber)"}"
               >
-                ${Ae ? M : _ ? "Locked" : "Open"}
+                ${Me ? F : R ? "Locked" : "Open"}
               </span>
             </button>
 
-            ${St ? h`
+            ${Nt ? p`
                   <button
-                    class="kia-btn qc-btn ${qe ? "busy" : ""}"
-                    @pointerdown=${Ne.onPointerDown}
-                    @pointermove=${Ne.onPointerMove}
-                    @pointerup=${Ne.onPointerUp}
-                    @pointercancel=${Ne.onPointerCancel}
-                    @contextmenu=${Ne.onContextMenu}
+                    class="kia-btn qc-btn ${Ze ? "busy" : ""}"
+                    @pointerdown=${Te.onPointerDown}
+                    @pointermove=${Te.onPointerMove}
+                    @pointerup=${Te.onPointerUp}
+                    @pointercancel=${Te.onPointerCancel}
+                    @contextmenu=${Te.onContextMenu}
                   >
                     <ha-icon
                       icon="mdi:alarm-light-outline"
-                      style="--mdc-icon-size:21px;color:${qe ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                      style="--mdc-icon-size:21px;color:${Ze ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
                     ></ha-icon>
-                    <span class="qc-lbl" style="color:${qe ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
-                      ${qe ? "Flashing…" : "Flash"}
+                    <span class="qc-lbl" style="color:${Ze ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                      ${Ze ? "Flashing…" : "Flash"}
                     </span>
                   </button>
+                ` : C}
 
+            ${Pt ? p`
                   <button
-                    class="kia-btn qc-btn ${Ye ? "busy" : ""}"
-                    @pointerdown=${Pe.onPointerDown}
-                    @pointermove=${Pe.onPointerMove}
-                    @pointerup=${Pe.onPointerUp}
-                    @pointercancel=${Pe.onPointerCancel}
-                    @contextmenu=${Pe.onContextMenu}
+                    class="kia-btn qc-btn ${Je ? "busy" : ""}"
+                    @pointerdown=${Le.onPointerDown}
+                    @pointermove=${Le.onPointerMove}
+                    @pointerup=${Le.onPointerUp}
+                    @pointercancel=${Le.onPointerCancel}
+                    @contextmenu=${Le.onContextMenu}
                   >
                     <ha-icon
                       icon="mdi:bullhorn-outline"
-                      style="--mdc-icon-size:21px;color:${Ye ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                      style="--mdc-icon-size:21px;color:${Je ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
                     ></ha-icon>
-                    <span class="qc-lbl" style="color:${Ye ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
-                      ${Ye ? "Sending…" : "Horn"}
+                    <span class="qc-lbl" style="color:${Je ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                      ${Je ? "Sending…" : "Horn"}
                     </span>
                   </button>
                 ` : C}
 
             <button
-              class="kia-btn qc-btn ${Xe ? "busy" : A ? "active-sky" : ""}"
-              @pointerdown=${Me.onPointerDown}
-              @pointermove=${Me.onPointerMove}
-              @pointerup=${Me.onPointerUp}
-              @pointercancel=${Me.onPointerCancel}
-              @contextmenu=${Me.onContextMenu}
+              class="kia-btn qc-btn ${et ? "busy" : W ? "active-sky" : ""}"
+              @pointerdown=${Re.onPointerDown}
+              @pointermove=${Re.onPointerMove}
+              @pointerup=${Re.onPointerUp}
+              @pointercancel=${Re.onPointerCancel}
+              @contextmenu=${Re.onContextMenu}
             >
               <ha-icon
                 icon="mdi:car-defrost-front"
-                style="--mdc-icon-size:21px;color:${A || Xe ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                style="--mdc-icon-size:21px;color:${W || et ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
               ></ha-icon>
               <span
                 class="qc-lbl"
-                style="color:${A || Xe ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                style="color:${W || et ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
               >
-                ${Xe ? M : "Defrost"}
+                ${et ? F : "Defrost"}
               </span>
             </button>
           </div>
@@ -2638,18 +2696,18 @@ function Ui(a, e) {
         <div class="cockpit-col">
           <div class="bento-grid">
             <!-- 1. Charging Bento (Top-Left) -->
-            <div class="bento-card ${k ? g ? "cool" : "live-emerald" : ""}">
+            <div class="bento-card ${k ? h ? "cool" : "live-emerald" : ""}">
               <div
                 class="kia-btn bento-top-btn"
                 role="button"
                 tabindex="0"
-                @pointerdown=${ze.onPointerDown}
-                @pointermove=${ze.onPointerMove}
-                @pointerup=${ze.onPointerUp}
-                @pointercancel=${ze.onPointerCancel}
-                @contextmenu=${ze.onContextMenu}
+                @pointerdown=${De.onPointerDown}
+                @pointermove=${De.onPointerMove}
+                @pointerup=${De.onPointerUp}
+                @pointercancel=${De.onPointerCancel}
+                @contextmenu=${De.onContextMenu}
                 @keydown=${(u) => {
-    (u.key === "Enter" || u.key === " ") && (u.preventDefault(), U("charging"));
+    (u.key === "Enter" || u.key === " ") && (u.preventDefault(), B("charging", a));
   }}
               >
                 <div class="bento-hdr">
@@ -2658,11 +2716,11 @@ function Ui(a, e) {
                     class="kia-btn bento-icon-box"
                     aria-label=${k ? "Stop charging" : "Start charging"}
                     title=${k ? "Tap to stop charging" : "Tap to start charging"}
-                    style="background:${k ? g ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)" : ""}"
+                    style="background:${k ? h ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)" : ""}"
                     @pointerdown=${(u) => u.stopPropagation()}
                     @pointerup=${(u) => u.stopPropagation()}
                     @click=${(u) => {
-    u.stopPropagation(), $t();
+    u.stopPropagation(), Et();
   }}
                   >
                     <ha-icon
@@ -2670,67 +2728,67 @@ function Ui(a, e) {
                       style="--mdc-icon-size:19px;color:${k ? "#ffffff" : "var(--kia-text-secondary)"}"
                     ></ha-icon>
                   </button>
-                  <span class="kia-badge ${k ? g ? "sky" : "emerald" : N ? "sky" : ""}">
-                    ${k ? g ? "DC FAST" : "AC L2" : N ? "PLUGGED" : "IDLE"}
+                  <span class="kia-badge ${e.oneShot100 ? "amber" : k ? h ? "sky" : "emerald" : T ? "sky" : ""}">
+                    ${e.oneShot100 ? "100% 1×" : k ? h ? "DC FAST" : "AC L2" : T ? "PLUGGED" : "IDLE"}
                   </span>
                 </div>
                 <div>
                   <div class="bento-title">Charging</div>
-                  <div class="bento-sub" style="color:${k ? g ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)" : ""}">
-                    ${pi}
+                  <div class="bento-sub" style="color:${k ? h ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)" : ""}">
+                    ${bi}
                   </div>
                 </div>
               </div>
 
               <div
                 class="bento-pill-track"
-                style="border-color:${g ? "color-mix(in srgb,var(--kia-accent-sky) 30%,transparent)" : "color-mix(in srgb,var(--kia-accent-emerald) 24%,transparent)"}"
+                style="border-color:${h ? "color-mix(in srgb,var(--kia-accent-sky) 30%,transparent)" : "color-mix(in srgb,var(--kia-accent-emerald) 24%,transparent)"}"
               >
                 <button
                   class="kia-btn kia-step-btn"
                   aria-label="Decrease charge limit"
-                  @click=${() => Et(-10)}
+                  @click=${() => Ot(-10)}
                 >
                   <ha-icon
                     icon="mdi:minus"
-                    style="--mdc-icon-size:17px;color:${g ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
+                    style="--mdc-icon-size:17px;color:${h ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
                   ></ha-icon>
                 </button>
                 <button
                   class="kia-btn kia-step-val"
-                  style="font-size:12px;color:${g ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
+                  style="font-size:12px;color:${h ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
                   @click=${() => {
-    v(a, "light"), U("charging");
+    v(a, "light"), B("charging", a);
   }}
                 >
-                  ${g ? "DC" : "AC"} ${I}%
+                  ${h ? "DC" : "AC"} ${H}%
                 </button>
                 <button
                   class="kia-btn kia-step-btn"
                   aria-label="Increase charge limit"
-                  @click=${() => Et(10)}
+                  @click=${() => Ot(10)}
                 >
                   <ha-icon
                     icon="mdi:plus"
-                    style="--mdc-icon-size:17px;color:${g ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
+                    style="--mdc-icon-size:17px;color:${h ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
                   ></ha-icon>
                 </button>
               </div>
             </div>
 
             <!-- 2. Climate Bento (Top-Right — Tap card -> Climate Studio, Tap icon / Hold -> Start/Stop) -->
-            <div class="bento-card ${w ? P ? "warm" : "cool" : ""}">
+            <div class="bento-card ${w ? N ? "warm" : "cool" : ""}">
               <div
                 class="kia-btn bento-top-btn"
                 role="button"
                 tabindex="0"
-                @pointerdown=${Te.onPointerDown}
-                @pointermove=${Te.onPointerMove}
-                @pointerup=${Te.onPointerUp}
-                @pointercancel=${Te.onPointerCancel}
-                @contextmenu=${Te.onContextMenu}
+                @pointerdown=${Fe.onPointerDown}
+                @pointermove=${Fe.onPointerMove}
+                @pointerup=${Fe.onPointerUp}
+                @pointercancel=${Fe.onPointerCancel}
+                @contextmenu=${Fe.onContextMenu}
                 @keydown=${(u) => {
-    (u.key === "Enter" || u.key === " ") && (u.preventDefault(), U("climate"));
+    (u.key === "Enter" || u.key === " ") && (u.preventDefault(), B("climate", a));
   }}
               >
                 <div class="bento-hdr">
@@ -2739,29 +2797,29 @@ function Ui(a, e) {
                     class="kia-btn bento-icon-box"
                     aria-label=${w ? "Stop climate" : "Start climate"}
                     title=${w ? "Tap to stop climate" : "Tap to start climate"}
-                    style="background:${w ? P ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)" : ""}"
+                    style="background:${w ? N ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)" : ""}"
                     @pointerdown=${(u) => u.stopPropagation()}
                     @pointerup=${(u) => u.stopPropagation()}
                     @click=${(u) => {
-    u.stopPropagation(), wt();
+    u.stopPropagation(), St();
   }}
                   >
                     <ha-icon
-                      icon=${w ? P ? "mdi:fire" : "mdi:snowflake" : "mdi:fan"}
+                      icon=${w ? N ? "mdi:fire" : "mdi:snowflake" : "mdi:fan"}
                       style="--mdc-icon-size:19px;color:${w ? "#ffffff" : "var(--kia-text-secondary)"}"
                     ></ha-icon>
                   </button>
-                  <span class="kia-badge ${w ? P ? "orange" : "sky" : ""}">
-                    ${w ? P ? "HEAT" : "A/C" : "OFF"}
+                  <span class="kia-badge ${w ? N ? "orange" : "sky" : ""}">
+                    ${w ? N ? "HEAT" : "A/C" : "OFF"}
                   </span>
                 </div>
                 <div>
                   <div class="bento-title">Climate</div>
                   <div
                     class="bento-sub"
-                    style="color:${w ? P ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)" : Ge > 0 ? "var(--kia-accent-orange)" : ""}"
+                    style="color:${w ? N ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)" : Qe > 0 ? "var(--kia-accent-orange)" : ""}"
                   >
-                    ${ui}
+                    ${ki}
                   </div>
                 </div>
               </div>
@@ -2779,10 +2837,10 @@ function Ui(a, e) {
                 <button
                   class="kia-btn kia-step-val"
                   @click=${() => {
-    v(a, "light"), U("climate");
+    v(a, "light"), B("climate", a);
   }}
                 >
-                  ${j}${e.tempUnit}
+                  ${O}${e.tempUnit}
                 </button>
                 <button
                   class="kia-btn kia-step-btn"
@@ -2801,7 +2859,7 @@ function Ui(a, e) {
               class="kia-btn bento-card bottom-row ${k ? "live-emerald" : ""}"
               style="align-items:stretch;"
               @click=${() => {
-    v(a, "light"), U("analytics");
+    v(a, "light"), B("analytics", a);
   }}
             >
               <div class="bento-top-btn">
@@ -2820,9 +2878,9 @@ function Ui(a, e) {
                 <div>
                   <div class="bento-title">${k ? "Live Session" : "Last Charge"}</div>
                   <div class="bento-sub">
-                    <span style="color:var(--kia-accent-emerald);font-weight:700;">${ce.toFixed(1)} kWh</span>
+                    <span style="color:var(--kia-accent-emerald);font-weight:700;">${ue.toFixed(1)} kWh</span>
                     ·
-                    <span style="color:var(--kia-accent-purple);font-weight:700;">+${Math.round(Z)} ${e.distUnit}</span>
+                    <span style="color:var(--kia-accent-purple);font-weight:700;">+${Math.round(J)} ${e.distUnit}</span>
                   </div>
                 </div>
               </div>
@@ -2830,30 +2888,30 @@ function Ui(a, e) {
               <div class="bento-split-pill">
                 <div style="display:flex;align-items:baseline;justify-content:center;gap:2px;min-width:0;">
                   <span style="font-size:11.5px;font-weight:800;color:var(--kia-accent-sky);">
-                    ${Number.isFinite(b) && b > 0 ? b.toFixed(1) : "—"}
+                    ${Number.isFinite(f) && f > 0 ? f.toFixed(1) : "—"}
                   </span>
-                  ${Number.isFinite(b) && b > 0 ? h`<span style="font-size:8.5px;font-weight:700;color:var(--kia-text-secondary);">${e.distUnit}/kWh</span>` : C}
+                  ${Number.isFinite(f) && f > 0 ? p`<span style="font-size:8.5px;font-weight:700;color:var(--kia-text-secondary);">${e.distUnit}/kWh</span>` : C}
                 </div>
                 <div style="width:1px;height:16px;background:var(--kia-border);"></div>
                 <div style="text-align:center;font-size:11.5px;font-weight:800;color:var(--kia-accent-amber);">
-                  ${e.currency}${re.toFixed(2)}
+                  ${e.currency}${se.toFixed(2)}
                 </div>
               </div>
             </button>
 
             <!-- 4. Departure Bento (Bottom-Right — Tap card -> Departure, Tap icon / Hold -> Toggle ON/OFF) -->
             <div
-              class="kia-btn bento-card bottom-row ${D ? "live-emerald" : ""}"
+              class="kia-btn bento-card bottom-row ${I ? "live-emerald" : ""}"
               role="button"
               tabindex="0"
               style="align-items:stretch;"
-              @pointerdown=${Le.onPointerDown}
-              @pointermove=${Le.onPointerMove}
-              @pointerup=${Le.onPointerUp}
-              @pointercancel=${Le.onPointerCancel}
-              @contextmenu=${Le.onContextMenu}
+              @pointerdown=${Ve.onPointerDown}
+              @pointermove=${Ve.onPointerMove}
+              @pointerup=${Ve.onPointerUp}
+              @pointercancel=${Ve.onPointerCancel}
+              @contextmenu=${Ve.onContextMenu}
               @keydown=${(u) => {
-    (u.key === "Enter" || u.key === " ") && (u.preventDefault(), U("departure"));
+    (u.key === "Enter" || u.key === " ") && (u.preventDefault(), B("departure", a));
   }}
             >
               <div class="bento-top-btn">
@@ -2861,38 +2919,38 @@ function Ui(a, e) {
                   <button
                     type="button"
                     class="kia-btn bento-icon-box"
-                    aria-label=${D ? "Disable departure planner" : "Enable departure planner"}
-                    title=${D ? "Tap to disable departure" : "Tap to enable departure"}
-                    style="background:${D ? "var(--kia-accent-emerald)" : "color-mix(in srgb,var(--kia-accent-purple) 14%,transparent)"};border:1px solid ${D ? "color-mix(in srgb,var(--kia-accent-emerald) 60%,transparent)" : "color-mix(in srgb,var(--kia-accent-purple) 30%,transparent)"};"
+                    aria-label=${I ? "Disable departure planner" : "Enable departure planner"}
+                    title=${I ? "Tap to disable departure" : "Tap to enable departure"}
+                    style="background:${I ? "var(--kia-accent-emerald)" : "color-mix(in srgb,var(--kia-accent-purple) 14%,transparent)"};border:1px solid ${I ? "color-mix(in srgb,var(--kia-accent-emerald) 60%,transparent)" : "color-mix(in srgb,var(--kia-accent-purple) 30%,transparent)"};"
                     @pointerdown=${(u) => u.stopPropagation()}
                     @pointerup=${(u) => u.stopPropagation()}
                     @click=${(u) => {
-    u.stopPropagation(), Ct();
+    u.stopPropagation(), At();
   }}
                   >
                     <ha-icon
                       icon="mdi:clock-check-outline"
-                      style="--mdc-icon-size:19px;color:${D ? "#ffffff" : "var(--kia-accent-purple)"}"
+                      style="--mdc-icon-size:19px;color:${I ? "#ffffff" : "var(--kia-accent-purple)"}"
                     ></ha-icon>
                   </button>
-                  <span class="kia-badge ${D ? "emerald" : ""}">${D ? "ON" : "OFF"}</span>
+                  <span class="kia-badge ${I ? "emerald" : ""}">${I ? "ON" : "OFF"}</span>
                 </div>
                 <div>
                   <div class="bento-title">Departure</div>
-                  <div class="bento-sub" style="color:${D ? "var(--kia-accent-emerald)" : ""}">
-                    ${D ? `${ee ? "Weekdays" : "Daily"} · ${ei}${e.tempUnit}` : "Tap to schedule"}
+                  <div class="bento-sub" style="color:${I ? "var(--kia-accent-emerald)" : ""}">
+                    ${I ? `${ie ? "Weekdays" : "Daily"} · ${si}${e.tempUnit}` : "Tap to schedule"}
                   </div>
                 </div>
               </div>
 
               <div class="bento-dep-pill">
-                ${D ? h`
+                ${I ? p`
                       <span style="display:inline-flex;align-items:center;gap:6px;color:var(--kia-accent-emerald);font-size:11.5px;font-weight:800;">
                         <span style="width:6px;height:6px;border-radius:999px;background:var(--kia-accent-emerald);"></span>
-                        ${Jt}
+                        ${ni}
                       </span>
-                    ` : h`<span style="color:var(--kia-text-secondary);font-size:11.5px;font-weight:700;">Not Set</span>`}
-                ${Wt(13)}
+                    ` : p`<span style="color:var(--kia-text-secondary);font-size:11.5px;font-weight:700;">Not Set</span>`}
+                ${Yt(13)}
               </div>
             </div>
           </div>
@@ -2901,35 +2959,35 @@ function Ui(a, e) {
           <section class="vitals-card">
             <div class="kia-card-hdr" style="margin-bottom:9px;">
               <span class="kia-eyebrow">VEHICLE VITALS &amp; PERIMETER</span>
-              <span class="kia-badge ${yt ? "amber" : "emerald"}">
-                ${T.length > 0 ? `${T.length} PERIMETER` : yt ? "CHECK" : "ALL CLEAR"}
+              <span class="kia-badge ${wt ? "amber" : "emerald"}">
+                ${V.length > 0 ? `${V.length} PERIMETER` : wt ? "CHECK" : "ALL CLEAR"}
               </span>
             </div>
             <div class="vitals-5">
               <div class="v5-tile">
                 <div class="v5-cap">ODOMETER</div>
-                <div class="v5-val">${Number.isFinite(xt) ? `${Math.round(xt).toLocaleString()} ${e.distUnit}` : "—"}</div>
+                <div class="v5-val">${Number.isFinite($t) ? `${Math.round($t).toLocaleString()} ${e.distUnit}` : "—"}</div>
               </div>
               <div class="v5-tile">
                 <div class="v5-cap">12V AUX</div>
-                <div class="v5-val" style="color:${Number.isFinite(ie) && ie < 65 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}">
-                  ${Number.isFinite(ie) ? `${Math.round(ie)}%` : "—"}
+                <div class="v5-val" style="color:${Number.isFinite(re) && re < 65 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}">
+                  ${Number.isFinite(re) ? `${Math.round(re)}%` : "—"}
                 </div>
               </div>
               <div class="v5-tile">
                 <div class="v5-cap">PORT</div>
-                <div class="v5-val" style="color:${N ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
-                  ${N ? "Plugged" : "Idle"}
+                <div class="v5-val" style="color:${T ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                  ${T ? "Plugged" : "Idle"}
                 </div>
               </div>
               <div class="v5-tile">
                 <div class="v5-cap">SERVICE</div>
-                <div class="v5-val">${ci}</div>
+                <div class="v5-val">${hi}</div>
               </div>
               <div class="v5-tile">
                 <div class="v5-cap">DTC</div>
-                <div class="v5-val" style="color:${Number.isFinite(fe) && fe > 0 ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)"}">
-                  ${Number.isFinite(fe) ? String(fe) : "—"}
+                <div class="v5-val" style="color:${Number.isFinite(_e) && _e > 0 ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)"}">
+                  ${Number.isFinite(_e) ? String(_e) : "—"}
                 </div>
               </div>
             </div>
@@ -2956,13 +3014,13 @@ function Ui(a, e) {
           <section class="kia-card">
             <div class="kia-card-hdr">
               <span class="kia-eyebrow">RANGE PROJECTIONS</span>
-              <span class="kia-badge emerald">CAP ${I}%</span>
+              <span class="kia-badge emerald">CAP ${H}%</span>
             </div>
             <div class="kia-grid-2">
               <div class="kia-tile">
-                <div class="kia-tile-cap">AT ${I}% CAP</div>
+                <div class="kia-tile-cap">AT ${H}% CAP</div>
                 <div class="kia-tile-val" style="color:var(--kia-accent-emerald)">
-                  ${r && o && i > 0 ? Math.round(Math.max(s, s * (100 / i)) * (I / 100)) : "—"}
+                  ${r && o && i > 0 ? Math.round(Math.max(s, s * (100 / i)) * (H / 100)) : "—"}
                   <span style="font-size:10px;color:var(--kia-text-muted)">${e.distUnit}</span>
                 </div>
               </div>
@@ -2979,12 +3037,12 @@ function Ui(a, e) {
           <section class="kia-card">
             <div class="kia-card-hdr">
               <span class="kia-eyebrow">SECURITY &amp; PERIMETER</span>
-              <span class="kia-badge ${T.length > 0 ? de ? "danger" : "amber" : "emerald"}">
-                ${T.length > 0 ? `${T.length} ${de ? "OPEN" : "VENT"}` : "ALL SECURED"}
+              <span class="kia-badge ${V.length > 0 ? he ? "danger" : "amber" : "emerald"}">
+                ${V.length > 0 ? `${V.length} ${he ? "OPEN" : "VENT"}` : "ALL SECURED"}
               </span>
             </div>
             <div style="font-size:11px;font-weight:700;color:var(--kia-text-secondary);">
-              ${G.length > 0 ? `Active alerts: ${G.join(", ")}` : "Doors, hood, trunk, roof, and windows closed."}
+              ${q.length > 0 ? `Active alerts: ${q.join(", ")}` : "Doors, hood, trunk, roof, and windows closed."}
             </div>
           </section>
 
@@ -3002,12 +3060,12 @@ function Ui(a, e) {
     { v: "departure", l: "Departure", ic: "mdi:clock-outline" },
     { v: "location", l: "Location", ic: "mdi:map-marker-outline" }
   ].map(
-    (u) => h`
+    (u) => p`
                   <button
                     class="kia-btn kia-pill-btn"
                     style="height:34px;font-size:10.5px;"
                     @click=${() => {
-      v(a, "light"), U(u.v);
+      v(a, "light"), B(u.v, a);
     }}
                   >
                     <ha-icon icon=${u.ic} style="--mdc-icon-size:14px;color:var(--kia-accent-sky)"></ha-icon>
@@ -3022,7 +3080,7 @@ function Ui(a, e) {
     </div>
   `;
 }
-const Hi = Ee`
+const ji = de`
   @layer components {
     .temp-bar {
       display: grid;
@@ -3285,24 +3343,24 @@ const Hi = Ee`
     }
   }
 `;
-function Ii(a, e) {
-  const t = e.prefix, i = e.hvacOn, r = e.targetTemp, n = e.currentCabinTemp, s = e.pendingAction, o = e.hybridInstalled, l = e.hybridAvailable, m = e.cockpitOn("switch", "climate_preset_save_mode", `input_boolean.${t}_preset_save_mode`), d = [
+function Ki(a, e) {
+  const t = e.prefix, i = e.hvacOn, r = e.targetTemp, n = e.currentCabinTemp, s = e.pendingAction, o = e.hybridInstalled, c = e.hybridAvailable, m = e.cockpitOn("switch", "climate_preset_save_mode", `input_boolean.${t}_preset_save_mode`), d = [
     { name: "Driver", sel: `select.${t}_seat_driver_with_climate`, live: `sensor.${t}_seat_driver` },
     { name: "Passenger", sel: `select.${t}_seat_passenger_with_climate`, live: `sensor.${t}_seat_passenger` },
     { name: "Rear Left", sel: `select.${t}_seat_left_rear_with_climate`, live: `sensor.${t}_seat_left_rear` },
     { name: "Rear Right", sel: `select.${t}_seat_right_rear_with_climate`, live: `sensor.${t}_seat_right_rear` }
-  ], c = `select.${t}_steering_wheel_heat_with_climate`, $ = e.str(c, "Off"), E = `switch.${t}_front_defrost_with_climate`, f = `switch.${t}_rear_defrost_with_climate`, x = e.isOn(E), O = e.isOn(f), S = (g) => g !== "Off" && g !== "", k = d.filter((g) => S(e.str(g.sel, "Off"))).length + (S($) ? 1 : 0) + (x ? 1 : 0) + (O ? 1 : 0), N = ae(
+  ], l = `select.${t}_steering_wheel_heat_with_climate`, _ = e.str(l, "Off"), y = `switch.${t}_front_defrost_with_climate`, b = `switch.${t}_rear_defrost_with_climate`, x = e.isOn(y), S = e.isOn(b), E = (h) => h !== "Off" && h !== "", k = d.filter((h) => E(e.str(h.sel, "Off"))).length + (E(_) ? 1 : 0) + (x ? 1 : 0) + (S ? 1 : 0), T = ne(
     a,
     () => void e.callCockpit("apply_comfort_preset", { preset: "winter" }),
     () => void e.callCockpit("save_comfort_preset", { preset: "winter" })
-  ), w = ae(
+  ), w = ne(
     a,
     () => void e.callCockpit("apply_comfort_preset", { preset: "summer" }),
     () => void e.callCockpit("save_comfort_preset", { preset: "summer" })
-  ), _ = e.cockpitMeta, A = (g, p) => {
-    const y = { ...p, ...g && typeof g == "object" ? g : {} };
-    return r === Number(y.t) && e.str(d[0].sel, "Off") === String(y.d) && e.str(d[1].sel, "Off") === String(y.p) && e.str(d[2].sel, "Off") === String(y.lr) && e.str(d[3].sel, "Off") === String(y.rr) && $ === String(y.w) && (x ? 1 : 0) === Number(y.fd) && (O ? 1 : 0) === Number(y.rd);
-  }, M = A(_.preset_winter, {
+  ), R = e.cockpitMeta, W = (h, M) => {
+    const z = { ...M, ...h && typeof h == "object" ? h : {} };
+    return r === Number(z.t) && e.str(d[0].sel, "Off") === String(z.d) && e.str(d[1].sel, "Off") === String(z.p) && e.str(d[2].sel, "Off") === String(z.lr) && e.str(d[3].sel, "Off") === String(z.rr) && _ === String(z.w) && (x ? 1 : 0) === Number(z.fd) && (S ? 1 : 0) === Number(z.rd);
+  }, F = W(R.preset_winter, {
     t: e.isFahrenheit ? 74 : 23,
     d: "High Heat",
     p: "Off",
@@ -3311,7 +3369,7 @@ function Ii(a, e) {
     w: "High",
     fd: 1,
     rd: 1
-  }), j = A(_.preset_summer, {
+  }), O = W(R.preset_summer, {
     t: e.isFahrenheit ? 68 : 20,
     d: "High Cool",
     p: "High Cool",
@@ -3320,86 +3378,86 @@ function Ii(a, e) {
     w: "Off",
     fd: 0,
     rd: 0
-  }), V = i ? Number.isFinite(n) ? `HVAC Active · Cabin ${Math.round(n)}${e.tempUnit}` : "HVAC Running" : Number.isFinite(n) ? `Standby · Cabin ${Math.round(n)}${e.tempUnit}` : "Target Setpoint", P = m ? { cls: "amber", text: "TAP WINTER OR SUMMER TO SAVE" } : l ? i ? { cls: "emerald", text: k > 0 ? `ACTIVE · ${k} ARMED` : "CLIMATE ACTIVE" } : k > 0 ? { cls: "orange", text: `${k} ARMED` } : { cls: "sky", text: "HYBRID READY" } : { cls: "amber", text: "HYBRID OFFLINE · RELOAD HA_KIA_HYUNDAI" }, z = [];
-  if ((e.has(`switch.${t}_climate`) || e.has(`binary_sensor.${t}_hvac`)) && z.push({
+  }), $ = i ? Number.isFinite(n) ? `HVAC Active · Cabin ${Math.round(n)}${e.tempUnit}` : "HVAC Running" : Number.isFinite(n) ? `Standby · Cabin ${Math.round(n)}${e.tempUnit}` : "Target Setpoint", N = m ? { cls: "amber", text: "TAP WINTER OR SUMMER TO SAVE" } : c ? i ? { cls: "emerald", text: k > 0 ? `ACTIVE · ${k} ARMED` : "CLIMATE ACTIVE" } : k > 0 ? { cls: "orange", text: `${k} ARMED` } : { cls: "sky", text: "HYBRID READY" } : { cls: "amber", text: "HYBRID OFFLINE · RELOAD HA_KIA_HYUNDAI" }, L = [];
+  if ((e.has(`switch.${t}_climate`) || e.has(`binary_sensor.${t}_hvac`)) && L.push({
     lbl: "Cabin HVAC",
     val: i ? "ON" : "OFF",
     icon: "mdi:fan",
     col: i ? "var(--kia-accent-emerald)" : "var(--kia-text-muted)",
     active: i
   }), e.has(`binary_sensor.${t}_air_conditioner`)) {
-    const g = e.isOn(`binary_sensor.${t}_air_conditioner`);
-    z.push({
+    const h = e.isOn(`binary_sensor.${t}_air_conditioner`);
+    L.push({
       lbl: "A/C Comp.",
-      val: g ? "ON" : "OFF",
+      val: h ? "ON" : "OFF",
       icon: "mdi:snowflake",
-      col: g ? "var(--kia-accent-sky)" : "var(--kia-text-muted)",
-      active: g
+      col: h ? "var(--kia-accent-sky)" : "var(--kia-text-muted)",
+      active: h
     });
   }
   if (e.has(`binary_sensor.${t}_ev_battery_precondition`)) {
-    const g = e.isOn(`binary_sensor.${t}_ev_battery_precondition`);
-    z.push({
+    const h = e.isOn(`binary_sensor.${t}_ev_battery_precondition`);
+    L.push({
       lbl: "Battery Precond",
-      val: g ? "ON" : "OFF",
+      val: h ? "ON" : "OFF",
       icon: "mdi:battery-heart-variant",
-      col: g ? "var(--kia-accent-emerald)" : "var(--kia-text-muted)",
-      active: g
+      col: h ? "var(--kia-accent-emerald)" : "var(--kia-text-muted)",
+      active: h
     });
   }
   if (e.has(`binary_sensor.${t}_defrost`) || e.has(`binary_sensor.${t}_defroster`)) {
-    const g = e.isOn(`binary_sensor.${t}_defrost`) || e.isOn(`binary_sensor.${t}_defroster`);
-    z.push({
+    const h = e.isOn(`binary_sensor.${t}_defrost`) || e.isOn(`binary_sensor.${t}_defroster`);
+    L.push({
       lbl: "Front Defrost",
-      val: g ? "ON" : "OFF",
+      val: h ? "ON" : "OFF",
       icon: "mdi:car-defrost-front",
-      col: g ? "var(--kia-accent-sky)" : "var(--kia-text-muted)",
-      active: g
+      col: h ? "var(--kia-accent-sky)" : "var(--kia-text-muted)",
+      active: h
     });
   }
   if (e.has(`binary_sensor.${t}_back_window_heater`) || e.has(`binary_sensor.${t}_rear_window_heater`)) {
-    const g = e.isOn(`binary_sensor.${t}_back_window_heater`) || e.isOn(`binary_sensor.${t}_rear_window_heater`);
-    z.push({
+    const h = e.isOn(`binary_sensor.${t}_back_window_heater`) || e.isOn(`binary_sensor.${t}_rear_window_heater`);
+    L.push({
       lbl: "Rear Defrost",
-      val: g ? "ON" : "OFF",
+      val: h ? "ON" : "OFF",
       icon: "mdi:car-defrost-rear",
-      col: g ? "var(--kia-accent-amber)" : "var(--kia-text-muted)",
-      active: g
+      col: h ? "var(--kia-accent-amber)" : "var(--kia-text-muted)",
+      active: h
     });
   }
   if (e.has(`binary_sensor.${t}_side_mirror_heater`)) {
-    const g = e.isOn(`binary_sensor.${t}_side_mirror_heater`);
-    z.push({
+    const h = e.isOn(`binary_sensor.${t}_side_mirror_heater`);
+    L.push({
       lbl: "Side Mirrors",
-      val: g ? "ON" : "OFF",
+      val: h ? "ON" : "OFF",
       icon: "mdi:car-side",
-      col: g ? "var(--kia-accent-amber)" : "var(--kia-text-muted)",
-      active: g
+      col: h ? "var(--kia-accent-amber)" : "var(--kia-text-muted)",
+      active: h
     });
   }
   if (e.has(`binary_sensor.${t}_steering_wheel_heater`) || e.has(`binary_sensor.${t}_steering_wheel_heater_2`)) {
-    const g = e.isOn(`binary_sensor.${t}_steering_wheel_heater`) || e.isOn(`binary_sensor.${t}_steering_wheel_heater_2`);
-    z.push({
+    const h = e.isOn(`binary_sensor.${t}_steering_wheel_heater`) || e.isOn(`binary_sensor.${t}_steering_wheel_heater_2`);
+    L.push({
       lbl: "Wheel Heater",
-      val: g ? "ON" : "OFF",
+      val: h ? "ON" : "OFF",
       icon: "mdi:steering",
-      col: g ? "var(--kia-accent-orange)" : "var(--kia-text-muted)",
-      active: g
+      col: h ? "var(--kia-accent-orange)" : "var(--kia-text-muted)",
+      active: h
     });
   }
-  const H = d.filter((g) => e.has(g.live));
-  if (H.length > 0) {
-    const g = H.map((y) => e.str(y.live, "Off")).filter(S), p = g.some((y) => y.includes("Heat"));
-    z.push({
+  const P = d.filter((h) => e.has(h.live));
+  if (P.length > 0) {
+    const h = P.map((z) => e.str(z.live, "Off")).filter(E), M = h.some((z) => z.includes("Heat"));
+    L.push({
       lbl: "Seat Climate",
-      val: g.length > 0 ? `${g.length} ON` : "OFF",
+      val: h.length > 0 ? `${h.length} ON` : "OFF",
       icon: "mdi:car-seat",
-      col: g.length > 0 ? p ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)" : "var(--kia-text-muted)",
-      active: g.length > 0
+      col: h.length > 0 ? M ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)" : "var(--kia-text-muted)",
+      active: h.length > 0
     });
   }
-  const R = z.filter((g) => g.active).length;
-  return h`
+  const D = L.filter((h) => h.active).length;
+  return p`
     <div class="kia-studio">
       <!-- Compact 60px Cabin Temperature Stepper -->
       <section class="kia-card temp-bar">
@@ -3408,7 +3466,7 @@ function Ii(a, e) {
           <div
             style="font-size:11px;font-weight:700;margin-top:3px;color:${i ? "var(--kia-accent-emerald)" : "var(--kia-text-secondary)"}"
           >
-            ${V}
+            ${$}
           </div>
         </div>
         <button
@@ -3435,23 +3493,23 @@ function Ii(a, e) {
       </section>
 
       <!-- Hybrid Cabin Seats & Comfort Presets (always shown when ha_kia_hyundai is installed, even if briefly offline) -->
-      ${o ? h`
+      ${o ? p`
             <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
               <div class="kia-card-hdr" style="margin-bottom:0;">
                 <span class="kia-eyebrow">CABIN SEATS &amp; COMFORT</span>
-                <span class="kia-badge ${P.cls}">${P.text}</span>
+                <span class="kia-badge ${N.cls}">${N.text}</span>
               </div>
 
               <!-- 4 Equal Preset Pills (Winter / Summer / Save / Clear) -->
               <div class="kia-grid-4">
                 <button
-                  class="kia-btn kia-pill-btn ${m || M ? "active-orange" : ""}"
+                  class="kia-btn kia-pill-btn ${m || F ? "active-orange" : ""}"
                   style="height:34px;font-size:10px;padding:0 4px;"
-                  @pointerdown=${N.onPointerDown}
-                  @pointermove=${N.onPointerMove}
-                  @pointerup=${N.onPointerUp}
-                  @pointercancel=${N.onPointerCancel}
-                  @contextmenu=${N.onContextMenu}
+                  @pointerdown=${T.onPointerDown}
+                  @pointermove=${T.onPointerMove}
+                  @pointerup=${T.onPointerUp}
+                  @pointercancel=${T.onPointerCancel}
+                  @contextmenu=${T.onContextMenu}
                 >
                   <ha-icon
                     icon=${m ? "mdi:content-save-outline" : "mdi:snowflake-melt"}
@@ -3461,7 +3519,7 @@ function Ii(a, e) {
                 </button>
 
                 <button
-                  class="kia-btn kia-pill-btn ${m || j ? "active-sky" : ""}"
+                  class="kia-btn kia-pill-btn ${m || O ? "active-sky" : ""}"
                   style="height:34px;font-size:10px;padding:0 4px;"
                   @pointerdown=${w.onPointerDown}
                   @pointermove=${w.onPointerMove}
@@ -3509,48 +3567,48 @@ function Ii(a, e) {
 
               <!-- 2x2 Seat Grid -->
               <div class="kia-grid-2">
-                ${d.map((g) => {
-    const p = e.str(g.sel, "Off"), y = e.str(g.live, "Off"), I = S(y), q = p.includes("Heat"), F = p.includes("Cool"), X = p.startsWith("High") ? 3 : p.startsWith("Medium") ? 2 : p.startsWith("Low") ? 1 : 0, Y = X === 0 ? "OFF" : `${X === 3 ? "HI" : X === 2 ? "MED" : "LO"} ${q ? "HEAT" : "COOL"}`, K = q ? "var(--kia-accent-orange)" : F ? "var(--kia-accent-sky)" : "var(--kia-text-muted)";
-    return h`
-                    <div class="seat-box ${q ? "heat" : F ? "cool" : ""}">
+                ${d.map((h) => {
+    const M = e.str(h.sel, "Off"), z = e.str(h.live, "Off"), H = E(z), j = M.includes("Heat"), g = M.includes("Cool"), A = M.startsWith("High") ? 3 : M.startsWith("Medium") ? 2 : M.startsWith("Low") ? 1 : 0, X = A === 0 ? "OFF" : `${A === 3 ? "HI" : A === 2 ? "MED" : "LO"} ${j ? "HEAT" : "COOL"}`, Y = j ? "var(--kia-accent-orange)" : g ? "var(--kia-accent-sky)" : "var(--kia-text-muted)";
+    return p`
+                    <div class="seat-box ${j ? "heat" : g ? "cool" : ""}">
                       <button
                         class="kia-btn seat-top-btn"
-                        title="Tap to turn ${g.name} off"
+                        title="Tap to turn ${h.name} off"
                         @click=${() => {
-      v(a, "light"), e.callCockpit("cycle_seat_climate", { seat_entity: g.sel, mode: "off" });
+      v(a, "light"), e.callCockpit("cycle_seat_climate", { seat_entity: h.sel, mode: "off" });
     }}
                       >
                         <div>
                           <div style="display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;">
-                            ${I ? h`<span style="width:5px;height:5px;border-radius:50%;background:var(--kia-accent-emerald);display:inline-block;"></span>` : C}
-                            ${g.name}
+                            ${H ? p`<span style="width:5px;height:5px;border-radius:50%;background:var(--kia-accent-emerald);display:inline-block;"></span>` : C}
+                            ${h.name}
                           </div>
                           <div class="seat-bars">
                             ${[1, 2, 3].map(
-      (Q) => h`<span class="seat-bar" style="background:${Q <= X ? K : "var(--kia-border)"}"></span>`
+      (Z) => p`<span class="seat-bar" style="background:${Z <= A ? Y : "var(--kia-border)"}"></span>`
     )}
                           </div>
                         </div>
-                        <span style="font-size:9.5px;font-weight:900;color:${K};white-space:nowrap;">${Y}</span>
+                        <span style="font-size:9.5px;font-weight:900;color:${Y};white-space:nowrap;">${X}</span>
                       </button>
 
                       <div class="kia-grid-2" style="gap:6px;">
                         <button
-                          class="kia-btn seat-act ${F ? "active-sky" : ""}"
+                          class="kia-btn seat-act ${g ? "active-sky" : ""}"
                           @click=${() => {
-      v(a, "light"), e.callCockpit("cycle_seat_climate", { seat_entity: g.sel, mode: "cool" });
+      v(a, "light"), e.callCockpit("cycle_seat_climate", { seat_entity: h.sel, mode: "cool" });
     }}
                         >
-                          <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:13px;color:${F ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"></ha-icon>
+                          <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:13px;color:${g ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"></ha-icon>
                           Cool
                         </button>
                         <button
-                          class="kia-btn seat-act ${q ? "active-orange" : ""}"
+                          class="kia-btn seat-act ${j ? "active-orange" : ""}"
                           @click=${() => {
-      v(a, "light"), e.callCockpit("cycle_seat_climate", { seat_entity: g.sel, mode: "heat" });
+      v(a, "light"), e.callCockpit("cycle_seat_climate", { seat_entity: h.sel, mode: "heat" });
     }}
                         >
-                          <ha-icon icon="mdi:fire" style="--mdc-icon-size:13px;color:${q ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}"></ha-icon>
+                          <ha-icon icon="mdi:fire" style="--mdc-icon-size:13px;color:${j ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}"></ha-icon>
                           Heat
                         </button>
                       </div>
@@ -3562,25 +3620,25 @@ function Ii(a, e) {
               <!-- 3-col Aux Comfort Cards (exact v3.1 Wheel / Front / Rear+Mir) -->
               <div class="kia-grid-3" style="gap:7px;">
                 <button
-                  class="kia-btn aux-tile ${S($) ? "active-orange" : ""}"
+                  class="kia-btn aux-tile ${E(_) ? "active-orange" : ""}"
                   @click=${() => {
     v(a, "light"), e.callCockpit("cycle_steering_heat");
   }}
                 >
                   <ha-icon
                     icon="mdi:steering"
-                    style="--mdc-icon-size:17px;color:${S($) ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}"
+                    style="--mdc-icon-size:17px;color:${E(_) ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}"
                   ></ha-icon>
                   <span class="aux-lbl">Wheel</span>
-                  <span class="aux-st" style="color:${S($) ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}">
-                    ${S($) ? $.toUpperCase() : "OFF"}
+                  <span class="aux-st" style="color:${E(_) ? "var(--kia-accent-orange)" : "var(--kia-text-secondary)"}">
+                    ${E(_) ? _.toUpperCase() : "OFF"}
                   </span>
                 </button>
 
                 <button
                   class="kia-btn aux-tile ${x ? "active-sky" : ""}"
                   @click=${() => {
-    v(a, "light"), e.hass.callService("switch", x ? "turn_off" : "turn_on", { entity_id: E });
+    v(a, "light"), e.hass.callService("switch", x ? "turn_off" : "turn_on", { entity_id: y });
   }}
                 >
                   <ha-icon
@@ -3594,18 +3652,18 @@ function Ii(a, e) {
                 </button>
 
                 <button
-                  class="kia-btn aux-tile ${O ? "active-amber" : ""}"
+                  class="kia-btn aux-tile ${S ? "active-amber" : ""}"
                   @click=${() => {
-    v(a, "light"), e.hass.callService("switch", O ? "turn_off" : "turn_on", { entity_id: f });
+    v(a, "light"), e.hass.callService("switch", S ? "turn_off" : "turn_on", { entity_id: b });
   }}
                 >
                   <ha-icon
                     icon="mdi:car-defrost-rear"
-                    style="--mdc-icon-size:17px;color:${O ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}"
+                    style="--mdc-icon-size:17px;color:${S ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}"
                   ></ha-icon>
                   <span class="aux-lbl">Rear+Mir</span>
-                  <span class="aux-st" style="color:${O ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}">
-                    ${O ? "ON" : "OFF"}
+                  <span class="aux-st" style="color:${S ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}">
+                    ${S ? "ON" : "OFF"}
                   </span>
                 </button>
               </div>
@@ -3639,7 +3697,7 @@ function Ii(a, e) {
                 </button>
               </div>
             </section>
-          ` : h`
+          ` : p`
             <section class="kia-card">
               <div class="cta-row">
                 <button
@@ -3665,29 +3723,29 @@ function Ii(a, e) {
           `}
 
       <!-- Exact v3.1 Live Cabin Telemetry (2-column icon+label+status rows) -->
-      ${z.length > 0 ? h`
+      ${L.length > 0 ? p`
             <section class="kia-card">
               <div class="kia-card-hdr" style="margin-bottom:8px;">
                 <span class="kia-eyebrow">LIVE CABIN TELEMETRY</span>
-                <span class="kia-badge ${R > 0 ? "emerald" : ""}">
-                  ${R > 0 ? `${R} ACTIVE` : "ALL OFF"}
+                <span class="kia-badge ${D > 0 ? "emerald" : ""}">
+                  ${D > 0 ? `${D} ACTIVE` : "ALL OFF"}
                 </span>
               </div>
               <div class="kia-grid-2" style="gap:6px;">
-                ${z.map(
-    (g) => h`
+                ${L.map(
+    (h) => p`
                     <div
                       class="telem-row-cell"
-                      style=${g.active ? `border-color:color-mix(in srgb,${g.col} 38%,transparent)` : ""}
+                      style=${h.active ? `border-color:color-mix(in srgb,${h.col} 38%,transparent)` : ""}
                     >
                       <div class="telem-row-left">
                         <ha-icon
-                          icon=${g.icon}
-                          style="--mdc-icon-size:14px;color:${g.active ? g.col : "var(--kia-text-secondary)"}"
+                          icon=${h.icon}
+                          style="--mdc-icon-size:14px;color:${h.active ? h.col : "var(--kia-text-secondary)"}"
                         ></ha-icon>
-                        <span>${g.lbl}</span>
+                        <span>${h.lbl}</span>
                       </div>
-                      <span class="telem-row-val" style="color:${g.col}">${g.val}</span>
+                      <span class="telem-row-val" style="color:${h.col}">${h.val}</span>
                     </div>
                   `
   )}
@@ -3697,17 +3755,17 @@ function Ii(a, e) {
     </div>
   `;
 }
-function Wi(a, e) {
-  const t = e.prefix, i = e.charging, r = e.pluggedIn, n = Math.round(e.num(`number.${t}_ac_charging_limit`, 80)), s = Math.round(e.num(`number.${t}_dc_charging_limit`, 80)), o = e.cockpitStr("select", "off_peak_charging_mode", "Off", `input_select.${t}_off_peak_mode`), l = e.cockpitStr("time", "off_peak_window_start", "00:00:00", `input_datetime.${t}_off_peak_start`), m = e.cockpitStr("time", "off_peak_window_end", "06:00:00", `input_datetime.${t}_off_peak_end`), d = o !== "Off", c = d ? `${$e(l, !0)}–${$e(m, !0)}` : "DISABLED", $ = (f, x) => {
+function Gi(a, e) {
+  const t = e.prefix, i = e.charging, r = e.pluggedIn, n = Math.round(e.num(`number.${t}_ac_charging_limit`, 80)), s = Math.round(e.num(`number.${t}_dc_charging_limit`, 80)), o = e.cockpitStr("select", "off_peak_charging_mode", "Off", `input_select.${t}_off_peak_mode`), c = e.cockpitStr("time", "off_peak_window_start", "00:00:00", `input_datetime.${t}_off_peak_start`), m = e.cockpitStr("time", "off_peak_window_end", "06:00:00", `input_datetime.${t}_off_peak_end`), d = o !== "Off", l = d ? `${Ee(c, !0)}–${Ee(m, !0)}` : "DISABLED", _ = (b, x) => {
     v(a, "light");
-    const O = Math.max(50, Math.min(100, x));
+    const S = Math.max(50, Math.min(100, x));
     e.callCockpit("safe_action", {
       target_action: "number.set_value",
-      target_entity: f,
-      action_data: { value: O }
+      target_entity: b,
+      action_data: { value: S }
     });
-  }, E = [50, 60, 70, 80, 90, 100];
-  return h`
+  }, y = [50, 60, 70, 80, 90, 100];
+  return p`
     <div class="kia-studio">
       <!-- Top Action Pill Row: Start/Stop Charge + Plugged/Refresh -->
       <div class="kia-grid-2">
@@ -3715,8 +3773,8 @@ function Wi(a, e) {
           class="kia-btn kia-pill-btn ${i ? "active-emerald" : ""}"
           style="height:36px;border-radius:999px;"
           @click=${() => {
-    const f = i ? `Stop active ${e.liveVehicleName} charging session?` : `Start ${e.liveVehicleName} charging?`;
-    window.confirm(f) && (v(a, "medium"), e.callCockpit("safe_action", {
+    const b = i ? `Stop active ${e.liveVehicleName} charging session?` : `Start ${e.liveVehicleName} charging?`;
+    window.confirm(b) && (v(a, "medium"), e.callCockpit("safe_action", {
       target_action: i ? "switch.turn_off" : "switch.turn_on",
       target_entity: `switch.${t}_ev_charging`
     }));
@@ -3744,6 +3802,45 @@ function Wi(a, e) {
         </button>
       </div>
 
+      <!-- 100% Tonight Only One-Shot Charge Override -->
+      ${(() => {
+    const b = e.oneShot100, x = b ? e.oneShotSavedLimit : n < 100 ? n : e.oneShotSavedLimit;
+    return p`
+          <button
+            type="button"
+            class="kia-btn kia-card"
+            style="width:100%;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;${b ? "background:linear-gradient(155deg,light-dark(#fffbeb,rgba(245,158,11,0.20)) 0%,light-dark(#ffffff,rgba(18,15,10,0.95)) 85%);border:1.5px solid var(--kia-accent-amber);" : ""}"
+            @click=${() => {
+      v(a, "medium"), e.callCockpit("toggle_one_shot_100");
+    }}
+          >
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <div
+                style="width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:${b ? "color-mix(in srgb,var(--kia-accent-amber) 18%,transparent)" : "var(--kia-surface-pill-track)"};border:1px solid ${b ? "color-mix(in srgb,var(--kia-accent-amber) 45%,transparent)" : "var(--kia-border-soft)"};"
+              >
+                <ha-icon
+                  icon="mdi:battery-charging-100"
+                  style="--mdc-icon-size:17px;color:${b ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}"
+                ></ha-icon>
+              </div>
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:800;color:var(--kia-text-primary);line-height:1.15;">
+                  100% Tonight Only
+                </div>
+                <div
+                  style="font-size:10px;font-weight:600;color:${b ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+                >
+                  ${b ? `AC bumped to 100% · Auto-resets to ${x}%` : `Road-trip top-off · Auto-resets to ${x}% after charge`}
+                </div>
+              </div>
+            </div>
+            <span class="kia-badge ${b ? "amber" : ""}" style="flex-shrink:0;">
+              ${b ? "ARMED · CANCEL" : "ONE-SHOT"}
+            </span>
+          </button>
+        `;
+  })()}
+
       <!-- AC HOME CAP (6 direct 1-tap percentage pills) -->
       <section class="kia-card" style="padding:9px 11px 10px;">
         <div class="kia-card-hdr" style="margin-bottom:6px;">
@@ -3751,13 +3848,13 @@ function Wi(a, e) {
           <span class="kia-badge emerald">${n}%</span>
         </div>
         <div class="cap-grid-6">
-          ${E.map(
-    (f) => h`
+          ${y.map(
+    (b) => p`
               <button
-                class="kia-btn cap-btn ${n === f ? "active-emerald" : ""}"
-                @click=${() => $(`number.${t}_ac_charging_limit`, f)}
+                class="kia-btn cap-btn ${n === b ? "active-emerald" : ""}"
+                @click=${() => _(`number.${t}_ac_charging_limit`, b)}
               >
-                ${f}%
+                ${b}%
               </button>
             `
   )}
@@ -3771,13 +3868,13 @@ function Wi(a, e) {
           <span class="kia-badge sky">${s}%</span>
         </div>
         <div class="cap-grid-6">
-          ${E.map(
-    (f) => h`
+          ${y.map(
+    (b) => p`
               <button
-                class="kia-btn cap-btn ${s === f ? "active-sky" : ""}"
-                @click=${() => $(`number.${t}_dc_charging_limit`, f)}
+                class="kia-btn cap-btn ${s === b ? "active-sky" : ""}"
+                @click=${() => _(`number.${t}_dc_charging_limit`, b)}
               >
-                ${f}%
+                ${b}%
               </button>
             `
   )}
@@ -3786,8 +3883,8 @@ function Wi(a, e) {
 
       <!-- CHARGE PORT & AC CURRENT (region-gated controls; clean read-only port door badge on US/CA) -->
       ${(() => {
-    const f = e.capabilities, x = f.charge_port, O = f.charging_current;
-    return !x && !O ? h`
+    const b = e.capabilities, x = b.charge_port, S = b.charging_current;
+    return !x && !S ? p`
             <section class="kia-card" style="padding:10px 13px;">
               <div class="kia-card-hdr" style="margin-bottom:0;">
                 <span class="kia-eyebrow">CHARGE PORT DOOR</span>
@@ -3798,17 +3895,17 @@ function Wi(a, e) {
                 </span>
               </div>
             </section>
-          ` : h`
+          ` : p`
           <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;padding:9px 11px 10px;">
             <div class="kia-card-hdr" style="margin-bottom:0;">
-              <span class="kia-eyebrow">${x && O ? "CHARGE PORT & AC CURRENT" : x ? "CHARGE PORT DOOR" : "AC CHARGING CURRENT"}</span>
-              ${e.pendingAction.includes("Port") ? h`<span class="kia-badge sky">${e.pendingAction.toUpperCase()}</span>` : e.chargePortOpen !== null ? h`
+              <span class="kia-eyebrow">${x && S ? "CHARGE PORT & AC CURRENT" : x ? "CHARGE PORT DOOR" : "AC CHARGING CURRENT"}</span>
+              ${e.pendingAction.includes("Port") ? p`<span class="kia-badge sky">${e.pendingAction.toUpperCase()}</span>` : e.chargePortOpen !== null ? p`
                       <span class="kia-badge ${e.chargePortOpen ? "amber" : "emerald"}">
                         ${e.chargePortOpen ? "PORT OPEN" : "PORT CLOSED"}
                       </span>
                     ` : C}
             </div>
-            ${x ? h`
+            ${x ? p`
                   <div class="kia-grid-2" style="gap:6px;">
                     <button
                       class="kia-btn kia-pill-btn ${e.pendingAction.startsWith("Opening Port") ? "active-sky" : e.chargePortOpen === !0 ? "active-amber" : ""}"
@@ -3838,14 +3935,14 @@ function Wi(a, e) {
                     </button>
                   </div>
                 ` : C}
-            ${O ? h`
+            ${S ? p`
                   <div class="kia-grid-3" style="gap:6px;">
                     ${[
       { val: "60%", lbl: "Min 60%", cls: "active-amber" },
       { val: "90%", lbl: "Reduced 90%", cls: "active-sky" },
       { val: "100%", lbl: "Max 100%", cls: "active-emerald" }
     ].map(
-      (k) => h`
+      (k) => p`
                         <button
                           class="kia-btn kia-pill-btn ${e.liveChargingCurrent === k.val ? k.cls : ""}"
                           style="height:32px;font-size:10.5px;padding:0 4px;"
@@ -3864,11 +3961,11 @@ function Wi(a, e) {
   })()}
 
       <!-- OFF-PEAK TOU SCHEDULE (region-gated: EU / CA / AU / NZ / IN / CN / BR) -->
-      ${e.capabilities.off_peak ? h`
+      ${e.capabilities.off_peak ? p`
             <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;padding:9px 11px 10px;">
               <div class="kia-card-hdr" style="margin-bottom:0;">
                 <span class="kia-eyebrow">OFF-PEAK TOU SCHEDULE</span>
-                <span class="kia-badge ${d ? "emerald" : ""}">${c}</span>
+                <span class="kia-badge ${d ? "emerald" : ""}">${l}</span>
               </div>
 
               <div class="kia-grid-3" style="gap:6px;">
@@ -3877,15 +3974,15 @@ function Wi(a, e) {
     { val: "Off-Peak Only", cls: "active-emerald" },
     { val: "Prefer Off-Peak", cls: "active-emerald" }
   ].map(
-    (f) => h`
+    (b) => p`
                     <button
-                      class="kia-btn kia-pill-btn ${o === f.val ? f.cls : ""}"
+                      class="kia-btn kia-pill-btn ${o === b.val ? b.cls : ""}"
                       style="height:32px;font-size:10px;padding:0 4px;"
                       @click=${() => {
-      v(a, "light"), e.setEntityValue("select", "off_peak_charging_mode", f.val, `input_select.${t}_off_peak_mode`);
+      v(a, "light"), e.setEntityValue("select", "off_peak_charging_mode", b.val, `input_select.${t}_off_peak_mode`);
     }}
                     >
-                      ${f.val}
+                      ${b.val}
                     </button>
                   `
   )}
@@ -3905,7 +4002,7 @@ function Wi(a, e) {
                   <div style="text-align:center;line-height:1.15;" class="kia-num">
                     <div style="font-size:9px;font-weight:800;color:var(--kia-text-muted);">START</div>
                     <div style="font-size:11.5px;font-weight:900;color:var(--kia-text-primary);margin-top:1px;">
-                      ${$e(l)}
+                      ${Ee(c)}
                     </div>
                   </div>
                   <button
@@ -3932,7 +4029,7 @@ function Wi(a, e) {
                   <div style="text-align:center;line-height:1.15;" class="kia-num">
                     <div style="font-size:9px;font-weight:800;color:var(--kia-text-muted);">END</div>
                     <div style="font-size:11.5px;font-weight:900;color:var(--kia-text-primary);margin-top:1px;">
-                      ${$e(m)}
+                      ${Ee(m)}
                     </div>
                   </div>
                   <button
@@ -3961,8 +4058,40 @@ function Wi(a, e) {
     </div>
   `;
 }
-const Bi = Ee`
+const Yi = de`
   @layer components {
+    .cfg-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--kia-surface-pill-track);
+      border: 1px solid var(--kia-border-soft);
+    }
+    .cfg-tab-btn {
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--kia-text-secondary);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .cfg-tab-btn.active {
+      background: var(--kia-surface-card);
+      border-color: color-mix(in srgb, var(--kia-accent-sky) 42%, transparent);
+      color: var(--kia-accent-sky);
+      box-shadow: var(--kia-shadow-card);
+    }
+    .iccu-chart-box {
+      background: var(--kia-inset-alt);
+      border: 1px solid var(--kia-border-soft);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
     .perim-cell {
       display: flex;
       justify-content: space-between;
@@ -4293,7 +4422,7 @@ const Bi = Ee`
     }
   }
 `;
-function ji(a, e) {
+function qi(a, e) {
   e && a.dispatchEvent(
     new CustomEvent("hass-more-info", {
       detail: { entityId: e },
@@ -4302,26 +4431,26 @@ function ji(a, e) {
     })
   );
 }
-const Bt = /* @__PURE__ */ new WeakMap();
-function Ki(a, e) {
-  const t = e.prefix, i = e.locked, r = e.num(`sensor.${t}_ev_battery_level`), n = e.num(`sensor.${t}_ev_range`), s = Number.isFinite(r) && r > 0, o = Number.isFinite(n) && n >= 0, l = e.charging && e.num(`sensor.${t}_ev_charging_power`, 0) > 25, m = Math.round(e.num(l ? `number.${t}_dc_charging_limit` : `number.${t}_ac_charging_limit`, 80)), d = s && o ? Math.max(Math.round(n), Math.round(n * (100 / r))) : NaN, c = Number.isFinite(d) ? Math.round(d * (m / 100)) : NaN, $ = e.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${t}_energy_to_limit`), E = e.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${t}_cost_to_limit`), f = e.num(`sensor.${t}_odometer`), x = e.num(`sensor.${t}_car_battery_level`), O = e.num(`sensor.${t}_12v_battery_voltage_est`), S = e.num(`sensor.${t}_dtc_count`), k = e.num(`sensor.${t}_ev_state_of_health_battery`), N = e.str(`sensor.${t}_next_service`, ""), w = Number(N), _ = N ? Number.isFinite(w) ? `${Math.round(w).toLocaleString()} ${e.distUnit}` : N : "—", A = Li(e.str(`sensor.${t}_last_updated_at`)), M = Number.isFinite(S) && S > 0 || Number.isFinite(x) && x < 65, j = Number.isFinite(x) ? x < 65 ? "Check" : Number.isFinite(O) ? `${O.toFixed(1)}V` : "Nominal" : "Offline", V = [
+const qt = /* @__PURE__ */ new WeakMap();
+function Xi(a, e) {
+  const t = e.prefix, i = e.locked, r = e.num(`sensor.${t}_ev_battery_level`), n = e.num(`sensor.${t}_ev_range`), s = Number.isFinite(r) && r > 0, o = Number.isFinite(n) && n >= 0, c = e.charging && e.num(`sensor.${t}_ev_charging_power`, 0) > 25, m = Math.round(e.num(c ? `number.${t}_dc_charging_limit` : `number.${t}_ac_charging_limit`, 80)), d = s && o ? Math.max(Math.round(n), Math.round(n * (100 / r))) : NaN, l = Number.isFinite(d) ? Math.round(d * (m / 100)) : NaN, _ = e.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${t}_energy_to_limit`), y = e.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${t}_cost_to_limit`), b = e.num(`sensor.${t}_odometer`), x = e.num(`sensor.${t}_car_battery_level`), S = e.num(`sensor.${t}_12v_battery_voltage_est`), E = e.num(`sensor.${t}_dtc_count`), k = e.num(`sensor.${t}_ev_state_of_health_battery`), T = e.str(`sensor.${t}_next_service`, ""), w = Number(T), R = T ? Number.isFinite(w) ? `${Math.round(w).toLocaleString()} ${e.distUnit}` : T : "—", W = ri(e.str(`sensor.${t}_last_updated_at`)), F = Number.isFinite(E) && E > 0 || Number.isFinite(x) && x < 65, O = Number.isFinite(x) ? x < 65 ? "Check" : Number.isFinite(S) ? `${S.toFixed(1)}V` : "Nominal" : "Offline", $ = [
     { l: "Front Left", e: `binary_sensor.${t}_front_left_door` },
     { l: "Front Right", e: `binary_sensor.${t}_front_right_door` },
     { l: "Rear Left", e: `binary_sensor.${t}_back_left_door` },
     { l: "Rear Right", e: `binary_sensor.${t}_back_right_door` }
-  ].map((b) => ({ l: b.l, open: e.isOn(b.e) })), P = [
+  ].map((f) => ({ l: f.l, open: e.isOn(f.e) })), N = [
     { l: "Frunk", e: `binary_sensor.${t}_hood`, ic: "mdi:car" },
     { l: "Trunk", e: `binary_sensor.${t}_trunk`, ic: "mdi:car" },
     { l: "Sunroof", e: `binary_sensor.${t}_sunroof`, ic: "mdi:window-closed-variant" }
-  ].filter((b) => e.has(b.e)).map((b) => ({ l: b.l, open: e.isOn(b.e), ic: b.ic })), z = e.tpmsTires, H = e.windows, R = [
-    { key: "fl", code: "FL", name: "Front Left", val: H.fl },
-    { key: "fr", code: "FR", name: "Front Right", val: H.fr },
-    { key: "rl", code: "RL", name: "Rear Left", val: H.rl },
-    { key: "rr", code: "RR", name: "Rear Right", val: H.rr }
-  ], g = Bt.get(a) || "fl", p = R.find((b) => b.key === g) || R[0], y = R.filter((b) => b.val === 1).length, I = R.filter((b) => b.val === 2).length, q = y === 0 && I === 0, F = y === 4, X = I === 4, Y = /^(Closing|Opening|Venting)\b/.test(e.pendingAction) ? e.pendingAction : "", K = Y ? Y.toUpperCase() : q ? "ALL CLOSED" : F ? "ALL 4 OPEN" : X ? "ALL 4 VENTED" : `${y + I} ${y > 0 ? "OPEN" : "VENTED"}`, Q = Y ? "sky" : q ? "emerald" : y > 0 ? "danger" : "amber", ce = V.filter((b) => b.open).length + P.filter((b) => b.open).length + z.filter((b) => b.low).length + y + I, re = (b) => `color:${b};background:color-mix(in srgb,${b} 13%,transparent);border:1px solid color-mix(in srgb,${b} 34%,transparent);`, Z = (b, D, ee) => {
-    ee && !window.confirm(ee) || (v(a, "medium"), e.callCockpit("set_windows_action", { scope: b, mode: D }));
+  ].filter((f) => e.has(f.e)).map((f) => ({ l: f.l, open: e.isOn(f.e), ic: f.ic })), L = e.tpmsTires, P = e.windows, D = [
+    { key: "fl", code: "FL", name: "Front Left", val: P.fl },
+    { key: "fr", code: "FR", name: "Front Right", val: P.fr },
+    { key: "rl", code: "RL", name: "Rear Left", val: P.rl },
+    { key: "rr", code: "RR", name: "Rear Right", val: P.rr }
+  ], h = qt.get(a) || "fl", M = D.find((f) => f.key === h) || D[0], z = D.filter((f) => f.val === 1).length, H = D.filter((f) => f.val === 2).length, j = z === 0 && H === 0, g = z === 4, A = H === 4, X = /^(Closing|Opening|Venting)\b/.test(e.pendingAction) ? e.pendingAction : "", Y = X ? X.toUpperCase() : j ? "ALL CLOSED" : g ? "ALL 4 OPEN" : A ? "ALL 4 VENTED" : `${z + H} ${z > 0 ? "OPEN" : "VENTED"}`, Z = X ? "sky" : j ? "emerald" : z > 0 ? "danger" : "amber", ue = $.filter((f) => f.open).length + N.filter((f) => f.open).length + L.filter((f) => f.low).length + z + H, se = (f) => `color:${f};background:color-mix(in srgb,${f} 13%,transparent);border:1px solid color-mix(in srgb,${f} 34%,transparent);`, J = (f, I, ie) => {
+    ie && !window.confirm(ie) || (v(a, "medium"), e.callCockpit("set_windows_action", { scope: f, mode: I }));
   };
-  return h`
+  return p`
     <div class="kia-studio">
       <!-- Lock / Unlock Pair -->
       <div class="kia-grid-2">
@@ -4355,51 +4484,51 @@ function Ki(a, e) {
       </div>
 
       <!-- Windows Control (region-gated: EU / AU / NZ / IN / CN / BR) -->
-      ${e.capabilities.windows ? h`
+      ${e.capabilities.windows ? p`
             <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
               <div class="kia-card-hdr" style="margin-bottom:0;">
                 <span class="kia-eyebrow">WINDOWS CONTROL</span>
-                <span class="kia-badge ${Q}">${K}</span>
+                <span class="kia-badge ${Z}">${Y}</span>
               </div>
 
               <div class="kia-grid-3" style="gap:6px;">
                 <button
-                  class="kia-btn kia-pill-btn ${q ? "active-emerald" : ""}"
+                  class="kia-btn kia-pill-btn ${j ? "active-emerald" : ""}"
                   style="height:31px;font-size:10.5px;"
-                  @click=${() => Z("all", "0")}
+                  @click=${() => J("all", "0")}
                 >
                   Close All
                 </button>
                 <button
-                  class="kia-btn kia-pill-btn ${X ? "active-amber" : ""}"
+                  class="kia-btn kia-pill-btn ${A ? "active-amber" : ""}"
                   style="height:31px;font-size:10.5px;"
-                  @click=${() => Z("all", "2")}
+                  @click=${() => J("all", "2")}
                 >
                   Vent All
                 </button>
                 <button
-                  class="kia-btn kia-pill-btn ${F ? "active-danger" : ""}"
-                  style="height:31px;font-size:10.5px;${F ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
-                  @click=${() => Z("all", "1", `Open all 4 ${e.liveVehicleName} windows?`)}
+                  class="kia-btn kia-pill-btn ${g ? "active-danger" : ""}"
+                  style="height:31px;font-size:10.5px;${g ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
+                  @click=${() => J("all", "1", `Open all 4 ${e.liveVehicleName} windows?`)}
                 >
                   Open All
                 </button>
               </div>
 
               <div class="kia-grid-4" style="gap:6px;">
-                ${R.map((b) => {
-    const D = b.val === 1 ? "OPEN" : b.val === 2 ? "VENT" : "CLOSED", ee = b.val === 1 ? "var(--kia-accent-danger)" : b.val === 2 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)";
-    return h`
+                ${D.map((f) => {
+    const I = f.val === 1 ? "OPEN" : f.val === 2 ? "VENT" : "CLOSED", ie = f.val === 1 ? "var(--kia-accent-danger)" : f.val === 2 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)";
+    return p`
                     <button
                       type="button"
-                      class="kia-btn win-tile ${g === b.key ? "selected" : ""}"
+                      class="kia-btn win-tile ${h === f.key ? "selected" : ""}"
                       @click=${() => {
-      var le;
-      v(a, "selection"), Bt.set(a, b.key), (le = a.requestUpdate) == null || le.call(a);
+      var ge;
+      v(a, "selection"), qt.set(a, f.key), (ge = a.requestUpdate) == null || ge.call(a);
     }}
                     >
-                      <span class="win-tile-code">${b.code}</span>
-                      <span class="win-tile-state" style="color:${ee};">${D}</span>
+                      <span class="win-tile-code">${f.code}</span>
+                      <span class="win-tile-state" style="color:${ie};">${I}</span>
                     </button>
                   `;
   })}
@@ -4407,27 +4536,27 @@ function Ki(a, e) {
 
               <div class="win-drawer">
                 <span style="font-size:11.5px;font-weight:800;color:var(--kia-text-primary);white-space:nowrap;">
-                  ${p.name}
+                  ${M.name}
                 </span>
                 <div class="win-drawer-btns">
                   <button
-                    class="kia-btn kia-pill-btn ${p.val === 0 ? "active-emerald" : ""}"
+                    class="kia-btn kia-pill-btn ${M.val === 0 ? "active-emerald" : ""}"
                     style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
-                    @click=${() => Z(p.key, "0")}
+                    @click=${() => J(M.key, "0")}
                   >
                     Close
                   </button>
                   <button
-                    class="kia-btn kia-pill-btn ${p.val === 2 ? "active-amber" : ""}"
+                    class="kia-btn kia-pill-btn ${M.val === 2 ? "active-amber" : ""}"
                     style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
-                    @click=${() => Z(p.key, "2")}
+                    @click=${() => J(M.key, "2")}
                   >
                     Vent
                   </button>
                   <button
                     class="kia-btn kia-pill-btn"
-                    style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;${p.val === 1 ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
-                    @click=${() => Z(p.key, "1")}
+                    style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;${M.val === 1 ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
+                    @click=${() => J(M.key, "1")}
                   >
                     Open
                   </button>
@@ -4446,7 +4575,7 @@ function Ki(a, e) {
           <div class="kia-tile">
             <div class="kia-tile-cap">TARGET (${m}%)</div>
             <div class="kia-tile-val" style="font-size:19px;color:var(--kia-accent-emerald)">
-              ${Number.isFinite(c) ? c : "—"}
+              ${Number.isFinite(l) ? l : "—"}
               <span style="font-size:11px;font-weight:600;color:var(--kia-text-muted)">${e.distUnit}</span>
             </div>
           </div>
@@ -4458,11 +4587,11 @@ function Ki(a, e) {
             </div>
           </div>
         </div>
-        ${$ > 0 ? h`
+        ${_ > 0 ? p`
               <div class="session-ftr">
                 <span>Needed to ${m}% Cap</span>
                 <span style="color:var(--kia-text-primary)">
-                  +${$.toFixed(1)} kWh · ${e.currency}${E.toFixed(2)}
+                  +${_.toFixed(1)} kWh · ${e.currency}${y.toFixed(2)}
                 </span>
               </div>
             ` : C}
@@ -4472,13 +4601,13 @@ function Ki(a, e) {
       <section class="kia-card">
         <div class="kia-card-hdr">
           <span class="kia-eyebrow">VEHICLE VITALS</span>
-          <span class="kia-badge ${M ? "amber" : "emerald"}">${M ? "CHECK" : "ALL CLEAR"}</span>
+          <span class="kia-badge ${F ? "amber" : "emerald"}">${F ? "CHECK" : "ALL CLEAR"}</span>
         </div>
         <div class="kia-grid-3">
           <div class="kia-tile">
             <div class="kia-tile-cap">ODOMETER</div>
             <div class="kia-tile-val">
-              ${Number.isFinite(f) ? `${Math.round(f).toLocaleString()} ${e.distUnit}` : "—"}
+              ${Number.isFinite(b) ? `${Math.round(b).toLocaleString()} ${e.distUnit}` : "—"}
             </div>
             <div class="kia-tile-sub">Cumulative</div>
           </div>
@@ -4492,11 +4621,11 @@ function Ki(a, e) {
             </div>
             <span
               class="vital-pill"
-              style=${re(
+              style=${se(
     Number.isFinite(x) ? x < 55 ? "var(--kia-accent-danger)" : x < 65 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)" : "var(--kia-text-muted)"
   )}
             >
-              ${j}
+              ${O}
             </span>
           </div>
           <div class="kia-tile">
@@ -4504,10 +4633,10 @@ function Ki(a, e) {
             <div class="kia-tile-val" style="color:${Number.isFinite(k) || e.pluggedIn ? "var(--kia-accent-sky)" : "var(--kia-text-muted)"}">
               ${Number.isFinite(k) ? `${Math.round(k)}%` : e.pluggedIn ? "Plugged" : "Unplugged"}
             </div>
-            ${Number.isFinite(k) ? h`<div class="kia-tile-sub">Battery Health</div>` : h`
+            ${Number.isFinite(k) ? p`<div class="kia-tile-sub">Battery Health</div>` : p`
                   <span
                     class="vital-pill"
-                    style=${re(e.pluggedIn ? "var(--kia-accent-sky)" : "var(--kia-text-muted)")}
+                    style=${se(e.pluggedIn ? "var(--kia-accent-sky)" : "var(--kia-text-muted)")}
                   >
                     ${e.pluggedIn ? "CONNECTED" : "IDLE"}
                   </span>
@@ -4515,73 +4644,76 @@ function Ki(a, e) {
           </div>
           <div class="kia-tile">
             <div class="kia-tile-cap">SERVICE</div>
-            <div class="kia-tile-val">${_}</div>
+            <div class="kia-tile-val">${R}</div>
             <div class="kia-tile-sub">Upcoming</div>
           </div>
           <div class="kia-tile">
             <div class="kia-tile-cap">DTC CODES</div>
             <div
               class="kia-tile-val"
-              style="color:${Number.isFinite(S) ? S > 0 ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)" : "var(--kia-text-muted)"}"
+              style="color:${Number.isFinite(E) ? E > 0 ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)" : "var(--kia-text-muted)"}"
             >
-              ${Number.isFinite(S) ? String(S) : "—"}
+              ${Number.isFinite(E) ? String(E) : "—"}
             </div>
             <span
               class="vital-pill"
-              style=${re(
-    Number.isFinite(S) ? S > 0 ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)" : "var(--kia-text-muted)"
+              style=${se(
+    Number.isFinite(E) ? E > 0 ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)" : "var(--kia-text-muted)"
   )}
             >
-              ${Number.isFinite(S) ? S > 0 ? "FAULT" : "CLEAR" : "N/A"}
+              ${Number.isFinite(E) ? E > 0 ? "FAULT" : "CLEAR" : "N/A"}
             </span>
           </div>
           <div class="kia-tile">
             <div class="kia-tile-cap">SYNC</div>
-            <div class="kia-tile-val" style="color:var(--kia-accent-purple)">${A}</div>
+            <div class="kia-tile-val" style="color:var(--kia-accent-purple)">${W}</div>
             <div class="kia-tile-sub">Telemetry</div>
           </div>
         </div>
       </section>
 
+      <!-- E-GMP 12V & ICCU Health Monitor (v4.0-native 7-day SVG Sparkline + Parked Top-Up Cycle Bars) -->
+      ${Qi(e)}
+
       <!-- Perimeter & TPMS -->
       <section class="kia-card">
         <div class="kia-card-hdr" style="margin-bottom:8px;">
           <span class="kia-eyebrow">PERIMETER &amp; TPMS</span>
-          <span class="kia-badge ${ce > 0 ? "danger" : "emerald"}">
-            ${ce > 0 ? `${ce} ALERT` : "ALL SECURED"}
+          <span class="kia-badge ${ue > 0 ? "danger" : "emerald"}">
+            ${ue > 0 ? `${ue} ALERT` : "ALL SECURED"}
           </span>
         </div>
 
         <div class="kia-grid-2" style="gap:6px;">
-          ${V.map(
-    (b) => h`
-              <div class="perim-cell ${b.open ? "alert" : ""}">
+          ${$.map(
+    (f) => p`
+              <div class="perim-cell ${f.open ? "alert" : ""}">
                 <span style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;">
                   <ha-icon
                     icon="mdi:car-door"
-                    style="--mdc-icon-size:14px;color:${b.open ? "var(--kia-accent-danger)" : "var(--kia-text-secondary)"}"
+                    style="--mdc-icon-size:14px;color:${f.open ? "var(--kia-accent-danger)" : "var(--kia-text-secondary)"}"
                   ></ha-icon>
-                  ${b.l}
+                  ${f.l}
                 </span>
-                <span style="font-size:9.5px;font-weight:900;color:${b.open ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)"}">
-                  ${b.open ? "OPEN" : "OK"}
+                <span style="font-size:9.5px;font-weight:900;color:${f.open ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)"}">
+                  ${f.open ? "OPEN" : "OK"}
                 </span>
               </div>
             `
   )}
         </div>
 
-        ${P.length > 0 ? h`
-              <div style="display:grid;grid-template-columns:repeat(${P.length},minmax(0,1fr));gap:6px;margin-top:6px;">
-                ${P.map(
-    (b) => h`
-                    <div class="perim-cell ${b.open ? "alert" : ""}">
+        ${N.length > 0 ? p`
+              <div style="display:grid;grid-template-columns:repeat(${N.length},minmax(0,1fr));gap:6px;margin-top:6px;">
+                ${N.map(
+    (f) => p`
+                    <div class="perim-cell ${f.open ? "alert" : ""}">
                       <span style="display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;">
-                        <ha-icon icon=${b.ic} style="--mdc-icon-size:13px"></ha-icon>
-                        ${b.l}
+                        <ha-icon icon=${f.ic} style="--mdc-icon-size:13px"></ha-icon>
+                        ${f.l}
                       </span>
-                      <span style="font-size:9px;font-weight:900;color:${b.open ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)"}">
-                        ${b.open ? "OPEN" : "OK"}
+                      <span style="font-size:9px;font-weight:900;color:${f.open ? "var(--kia-accent-danger)" : "var(--kia-accent-emerald)"}">
+                        ${f.open ? "OPEN" : "OK"}
                       </span>
                     </div>
                   `
@@ -4589,40 +4721,40 @@ function Ki(a, e) {
               </div>
             ` : C}
 
-        ${e.capabilities.windows ? C : h`
+        ${e.capabilities.windows ? C : p`
               <div class="kia-grid-4" style="gap:6px;margin-top:6px;">
-                ${R.map((b) => {
-    const D = b.val === 1 ? "OPEN" : b.val === 2 ? "VENT" : "CLOSED", ee = b.val === 1 ? "var(--kia-accent-danger)" : b.val === 2 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)", le = b.val === 1 || b.val === 2;
-    return h`
+                ${D.map((f) => {
+    const I = f.val === 1 ? "OPEN" : f.val === 2 ? "VENT" : "CLOSED", ie = f.val === 1 ? "var(--kia-accent-danger)" : f.val === 2 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)", ge = f.val === 1 || f.val === 2;
+    return p`
                     <div
                       class="tpms-cell"
-                      style="flex-direction:column;gap:2px;padding:7px 4px;${le ? `border-color:color-mix(in srgb,${ee} 44%,transparent);` : ""}"
+                      style="flex-direction:column;gap:2px;padding:7px 4px;${ge ? `border-color:color-mix(in srgb,${ie} 44%,transparent);` : ""}"
                     >
                       <span style="display:flex;align-items:center;gap:4px;font-size:10px;font-weight:800;">
                         <ha-icon
                           icon="mdi:window-closed-variant"
-                          style="--mdc-icon-size:12px;color:${le ? ee : "var(--kia-text-secondary)"}"
+                          style="--mdc-icon-size:12px;color:${ge ? ie : "var(--kia-text-secondary)"}"
                         ></ha-icon>
-                        ${b.code}
+                        ${f.code}
                       </span>
-                      <span style="font-size:9.5px;font-weight:900;color:${ee};">${D}</span>
+                      <span style="font-size:9.5px;font-weight:900;color:${ie};">${I}</span>
                     </div>
                   `;
   })}
               </div>
             `}
 
-        <div style="display:grid;grid-template-columns:repeat(${z.length},minmax(0,1fr));gap:6px;margin-top:6px;">
-          ${z.map(
-    (b) => h`
-              <div class="tpms-cell kia-num ${b.low ? "alert" : ""}">
+        <div style="display:grid;grid-template-columns:repeat(${L.length},minmax(0,1fr));gap:6px;margin-top:6px;">
+          ${L.map(
+    (f) => p`
+              <div class="tpms-cell kia-num ${f.low ? "alert" : ""}">
                 <ha-icon
                   icon="mdi:tire"
-                  style="--mdc-icon-size:13px;color:${b.low ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}"
+                  style="--mdc-icon-size:13px;color:${f.low ? "var(--kia-accent-amber)" : "var(--kia-text-secondary)"}"
                 ></ha-icon>
-                <span>${b.label}</span>
-                <span style="color:${b.low ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}">
-                  ${b.pressure !== null ? `${b.pressure} PSI` : b.low ? "LOW" : "OK"}
+                <span>${f.label}</span>
+                <span style="color:${f.low ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}">
+                  ${f.pressure !== null ? `${f.pressure} ${f.unit}` : f.low ? "LOW" : "OK"}
                 </span>
               </div>
             `
@@ -4632,27 +4764,157 @@ function Ki(a, e) {
     </div>
   `;
 }
-function Gi(a, e) {
-  var re, Z, b, D;
-  const t = e.prefix, i = e.currency, r = { $: "USD", "€": "EUR", "£": "GBP", C$: "CAD", A$: "AUD" }[i] || i, n = e.str(`device_tracker.${t}_location`).toLowerCase() === "home", s = e.cockpitEntity("sensor", "evse_power", `sensor.${t}_evse_power`), o = e.cockpitEntity("sensor", "evse_status", `sensor.${t}_evse_status`), l = s ? e.num(s, 0) : 0, m = (o ? e.str(o, "") : "").toLowerCase(), d = ["charging", "in_use", "on", "active", "delivering"].includes(m) || l > 0.5, c = e.charging || n && d, $ = e.cockpitNum("sensor", "session_energy", 0, `sensor.${t}_session_kwh`), E = e.cockpitNum("sensor", "session_cost", 0, `sensor.${t}_session_cost`), f = e.cockpitNum("sensor", "session_range_added", 0, `sensor.${t}_session_range_added`), x = e.cockpitEntity("sensor", "session_energy", `sensor.${t}_session_kwh`), O = String((x ? (Z = (re = e.raw(x)) == null ? void 0 : re.attributes) == null ? void 0 : Z.source : void 0) || "").toUpperCase(), S = O === "EVSE" || O === "CPH50", k = c && (O === "DCFC" || e.num(`sensor.${t}_ev_charging_power`, 0) > 25), N = c && n && d || !c && S, w = k || !c && O === "DCFC", _ = e.cockpitNum("sensor", "driving_efficiency", 0, `sensor.${t}_efficiency`), A = e.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${t}_energy_to_limit`), M = e.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${t}_cost_to_limit`), j = Math.round(e.num(k ? `number.${t}_dc_charging_limit` : `number.${t}_ac_charging_limit`, 80)), V = k ? e.dcRate : e.electricityRate, P = e.cockpitEntity("sensor", "monthly_energy", `sensor.${t}_monthly_kwh`), z = e.cockpitEntity("sensor", "monthly_cost", `sensor.${t}_monthly_cost`), H = (P ? (b = e.raw(P)) == null ? void 0 : b.attributes : void 0) || {}, R = (z ? (D = e.raw(z)) == null ? void 0 : D.attributes : void 0) || {}, g = Number(H.week_kwh ?? e.num(`input_number.${t}_week_kwh`, 0)), p = e.cockpitNum("sensor", "monthly_energy", 0, `sensor.${t}_monthly_kwh`), y = Number(H.year_kwh ?? e.num(`input_number.${t}_year_kwh`, 0)), I = Number(H.month_sessions ?? e.num(`input_number.${t}_month_sessions`, 0)), q = Number(R.week_cost ?? e.num(`input_number.${t}_week_cost`, 0)), F = e.cockpitNum("sensor", "monthly_cost", 0, `sensor.${t}_monthly_cost`), X = Number(R.year_cost ?? e.num(`input_number.${t}_year_cost`, 0)), Y = p > 0.5 && F > 0 ? F / p : NaN, K = [];
-  l > 0.05 && K.push(`${l.toFixed(1)} kW`), m ? K.push(m.replace(/_/g, " ")) : K.push("Ready");
-  const Q = [];
-  s && Q.push({ entity: s, name: "Charger" }), e.raw(`sensor.${t}_ev_charging_power`) && Q.push({ entity: `sensor.${t}_ev_charging_power`, name: "Vehicle" });
-  const ce = {
+function Qi(a) {
+  const e = a.health12v, t = e.status.toLowerCase(), i = t.includes("attention") || t.includes("low") ? "danger" : t.includes("elevated") ? "amber" : "emerald", r = e.soc === null ? "var(--kia-text-muted)" : e.soc < e.low_threshold ? "var(--kia-accent-danger)" : e.soc < e.low_threshold + 10 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)", n = e.topups_today >= 3 ? "var(--kia-accent-amber)" : e.topups_today >= 1 ? "var(--kia-accent-sky)" : "var(--kia-text-primary)", s = e.topups_7d >= 14 ? "var(--kia-accent-danger)" : e.topups_7d >= 8 ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)", o = e.history.filter(($) => Number.isFinite($[1]) && $[1] > 0), c = o.length >= 2 ? o : e.soc !== null ? [
+    [0, e.soc],
+    [1, e.soc]
+  ] : [], m = c.map(($) => $[1]), d = m.length ? Math.min(...m) : e.low_threshold, l = Math.max(0, Math.min(40, e.low_threshold - 10, d - 5)), _ = 100, y = Math.max(10, _ - l), b = ($) => Number((54 - (Math.max(l, Math.min(_, $)) - l) / y * 46).toFixed(1)), x = b(e.low_threshold);
+  let S = "", E = "", k = 274, T = b(e.soc ?? 80);
+  if (c.length >= 2) {
+    const $ = c[0][0], N = c[c.length - 1][0], L = N > $ ? N - $ : c.length - 1, P = c.map((D, h) => {
+      const M = N > $ ? (D[0] - $) / L : h / (c.length - 1), z = Number((6 + M * 268).toFixed(1)), H = b(D[1]);
+      return [z, H];
+    });
+    S = P.map((D, h) => `${h === 0 ? "M" : "L"} ${D[0]} ${D[1]}`).join(" "), E = `${S} L ${P[P.length - 1][0]} 56 L ${P[0][0]} 56 Z`, k = P[P.length - 1][0], T = P[P.length - 1][1];
+  }
+  const w = e.daily_counts.slice(-7), R = [...Array(Math.max(0, 7 - w.length)).fill(0), ...w], W = Math.max(3, ...R), F = ["D-6", "D-5", "D-4", "D-3", "D-2", "Yest", "Today"], O = e.last_topup ? ri(e.last_topup) : "None logged";
+  return p`
+    <section class="kia-card" style="display:flex;flex-direction:column;gap:9px;">
+      <div class="kia-card-hdr" style="margin-bottom:0;">
+        <span class="kia-eyebrow">12V &amp; ICCU HEALTH</span>
+        <span class="kia-badge ${i}">${e.status.toUpperCase()}</span>
+      </div>
+
+      <div class="kia-grid-3" style="gap:6px;">
+        <div class="kia-tile">
+          <div class="kia-tile-cap">12V SOC</div>
+          <div class="kia-tile-val kia-num" style="color:${r}">
+            ${e.soc !== null ? `${e.soc}%` : "—"}
+          </div>
+          <div class="kia-tile-sub">Warn &lt; ${e.low_threshold}%</div>
+        </div>
+        <div class="kia-tile">
+          <div class="kia-tile-cap">TOP-UPS TODAY</div>
+          <div class="kia-tile-val kia-num" style="color:${n}">${e.topups_today}×</div>
+          <div class="kia-tile-sub">Parked HV</div>
+        </div>
+        <div class="kia-tile">
+          <div class="kia-tile-cap">7-DAY CYCLES</div>
+          <div class="kia-tile-val kia-num" style="color:${s}">${e.topups_7d}×</div>
+          <div class="kia-tile-sub">ICCU Load</div>
+        </div>
+      </div>
+
+      <div class="iccu-chart-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:9px;font-weight:800;letter-spacing:0.06em;color:var(--kia-text-muted);text-transform:uppercase;">
+            12V SOC TREND (7D)
+          </span>
+          <span class="kia-num" style="font-size:9.5px;font-weight:700;color:var(--kia-text-secondary);">
+            ${o.length >= 2 ? `${o.length} samples` : "Tracking live"}
+          </span>
+        </div>
+        ${c.length >= 2 ? G`
+              <svg viewBox="0 0 280 62" style="width:100%;height:62px;display:block;overflow:visible;">
+                <defs>
+                  <linearGradient id="kia-12v-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--kia-accent-emerald)" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="var(--kia-accent-emerald)" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <line
+                  x1="6"
+                  y1=${x}
+                  x2="274"
+                  y2=${x}
+                  stroke="var(--kia-accent-amber)"
+                  stroke-width="1"
+                  stroke-dasharray="3 3"
+                  opacity="0.72"
+                />
+                <text
+                  x="274"
+                  y=${Math.max(10, x - 3)}
+                  text-anchor="end"
+                  fill="var(--kia-accent-amber)"
+                  font-size="8"
+                  font-weight="700"
+                >
+                  ${e.low_threshold}%
+                </text>
+                <path d=${E} fill="url(#kia-12v-grad)" />
+                <path
+                  d=${S}
+                  fill="none"
+                  stroke=${r}
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle cx=${k} cy=${T} r="3.5" fill=${r} />
+              </svg>
+            ` : p`
+              <div style="font-size:10.5px;font-weight:600;color:var(--kia-text-muted);text-align:center;padding:12px 0;">
+                Waiting for 12V telemetry samples…
+              </div>
+            `}
+      </div>
+
+      <!-- 7-Day Parked HV Top-Up Cycle Bars -->
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:9px;font-weight:800;letter-spacing:0.06em;color:var(--kia-text-muted);text-transform:uppercase;">
+            PARKED HV TOP-UP CYCLES (7D)
+          </span>
+          <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-secondary);">
+            Last: ${O}
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:end;height:48px;">
+          ${R.map(($, N) => {
+    const L = $ > 0 ? Math.max(20, Math.round($ / W * 100)) : 8, P = $ >= 3 ? "var(--kia-accent-amber)" : $ > 0 ? "var(--kia-accent-sky)" : "var(--kia-border-soft)";
+    return p`
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;">
+                <span class="kia-num" style="font-size:8.5px;font-weight:800;color:${$ > 0 ? "var(--kia-text-primary)" : "var(--kia-text-muted)"};">
+                  ${$}
+                </span>
+                <div style="width:100%;height:22px;display:flex;align-items:flex-end;justify-content:center;">
+                  <div
+                    style="width:72%;height:${L}%;border-radius:4px 4px 2px 2px;background:${P};transition:height 0.25s ease;"
+                  ></div>
+                </div>
+                <span style="font-size:8.5px;font-weight:700;color:${N === 6 ? "var(--kia-text-primary)" : "var(--kia-text-muted)"};">
+                  ${F[N]}
+                </span>
+              </div>
+            `;
+  })}
+        </div>
+      </div>
+    </section>
+  `;
+}
+function Zi(a, e) {
+  var se, J, f, I;
+  const t = e.prefix, i = e.currency, r = { $: "USD", "€": "EUR", "£": "GBP", C$: "CAD", A$: "AUD" }[i] || i, n = e.str(`device_tracker.${t}_location`).toLowerCase() === "home", s = e.cockpitEntity("sensor", "evse_power", `sensor.${t}_evse_power`), o = e.cockpitEntity("sensor", "evse_status", `sensor.${t}_evse_status`), c = s ? e.num(s, 0) : 0, m = (o ? e.str(o, "") : "").toLowerCase(), d = ["charging", "in_use", "on", "active", "delivering"].includes(m) || c > 0.5, l = e.charging || n && d, _ = e.cockpitNum("sensor", "session_energy", 0, `sensor.${t}_session_kwh`), y = e.cockpitNum("sensor", "session_cost", 0, `sensor.${t}_session_cost`), b = e.cockpitNum("sensor", "session_range_added", 0, `sensor.${t}_session_range_added`), x = e.cockpitEntity("sensor", "session_energy", `sensor.${t}_session_kwh`), S = String((x ? (J = (se = e.raw(x)) == null ? void 0 : se.attributes) == null ? void 0 : J.source : void 0) || "").toUpperCase(), E = S === "EVSE" || S === "CPH50", k = l && (S === "DCFC" || e.num(`sensor.${t}_ev_charging_power`, 0) > 25), T = l && n && d || !l && E, w = k || !l && S === "DCFC", R = e.cockpitNum("sensor", "driving_efficiency", 0, `sensor.${t}_efficiency`), W = e.cockpitNum("sensor", "energy_to_limit", 0, `sensor.${t}_energy_to_limit`), F = e.cockpitNum("sensor", "cost_to_limit", 0, `sensor.${t}_cost_to_limit`), O = Math.round(e.num(k ? `number.${t}_dc_charging_limit` : `number.${t}_ac_charging_limit`, 80)), $ = k ? e.dcRate : e.electricityRate, N = e.cockpitEntity("sensor", "monthly_energy", `sensor.${t}_monthly_kwh`), L = e.cockpitEntity("sensor", "monthly_cost", `sensor.${t}_monthly_cost`), P = (N ? (f = e.raw(N)) == null ? void 0 : f.attributes : void 0) || {}, D = (L ? (I = e.raw(L)) == null ? void 0 : I.attributes : void 0) || {}, h = Number(P.week_kwh ?? e.num(`input_number.${t}_week_kwh`, 0)), M = e.cockpitNum("sensor", "monthly_energy", 0, `sensor.${t}_monthly_kwh`), z = Number(P.year_kwh ?? e.num(`input_number.${t}_year_kwh`, 0)), H = Number(P.month_sessions ?? e.num(`input_number.${t}_month_sessions`, 0)), j = Number(D.week_cost ?? e.num(`input_number.${t}_week_cost`, 0)), g = e.cockpitNum("sensor", "monthly_cost", 0, `sensor.${t}_monthly_cost`), A = Number(D.year_cost ?? e.num(`input_number.${t}_year_cost`, 0)), X = M > 0.5 && g > 0 ? g / M : NaN, Y = [];
+  c > 0.05 && Y.push(`${c.toFixed(1)} kW`), m ? Y.push(m.replace(/_/g, " ")) : Y.push("Ready");
+  const Z = [];
+  s && Z.push({ entity: s, name: "Charger" }), e.raw(`sensor.${t}_ev_charging_power`) && Z.push({ entity: `sensor.${t}_ev_charging_power`, name: "Vehicle" });
+  const ue = {
     type: "history-graph",
     title: "6-Hour Charge Power (kW)",
     hours_to_show: 6,
-    entities: Q.length > 0 ? Q : [{ entity: `sensor.${t}_ev_charging_power`, name: "Vehicle" }]
+    entities: Z.length > 0 ? Z : [{ entity: `sensor.${t}_ev_charging_power`, name: "Vehicle" }]
   };
-  return h`
+  return p`
     <div class="kia-studio">
       <!-- Live / Last Charge Session (exact v3.1 4-column grid + EVSE bar + To-Cap footer) -->
       <section class="kia-card">
         <div class="kia-card-hdr">
-          <span class="kia-eyebrow">${c ? "LIVE CHARGE SESSION" : "LAST CHARGE SESSION"}</span>
+          <span class="kia-eyebrow">${l ? "LIVE CHARGE SESSION" : "LAST CHARGE SESSION"}</span>
           <div style="display:flex;align-items:center;gap:5px;">
-            ${N ? h`<span class="kia-badge sky">EVSE</span>` : w ? h`<span class="kia-badge sky">DCFC</span>` : C}
-            <span class="kia-badge ${c ? "emerald" : ""}">${c ? "LIVE" : "COMPLETED"}</span>
+            ${T ? p`<span class="kia-badge sky">EVSE</span>` : w ? p`<span class="kia-badge sky">DCFC</span>` : C}
+            <span class="kia-badge ${l ? "emerald" : ""}">${l ? "LIVE" : "COMPLETED"}</span>
           </div>
         </div>
 
@@ -4660,34 +4922,34 @@ function Gi(a, e) {
           <div class="kia-tile" style="padding:7px 5px;">
             <div class="kia-tile-cap">EFF</div>
             <div class="kia-tile-val" style="font-size:15px;color:var(--kia-accent-sky)">
-              ${_ > 0 ? _.toFixed(1) : "—"}
+              ${R > 0 ? R.toFixed(1) : "—"}
             </div>
             <div class="kia-tile-sub">${e.distUnit}/kWh</div>
           </div>
           <div class="kia-tile" style="padding:7px 5px;">
             <div class="kia-tile-cap">ENERGY</div>
             <div class="kia-tile-val" style="font-size:15px;color:var(--kia-accent-emerald)">
-              ${$.toFixed(1)}
+              ${_.toFixed(1)}
             </div>
             <div class="kia-tile-sub">kWh</div>
           </div>
           <div class="kia-tile" style="padding:7px 5px;">
             <div class="kia-tile-cap">COST</div>
             <div class="kia-tile-val" style="font-size:15px;color:var(--kia-accent-amber)">
-              ${i}${E.toFixed(2)}
+              ${i}${y.toFixed(2)}
             </div>
             <div class="kia-tile-sub">${r}</div>
           </div>
           <div class="kia-tile" style="padding:7px 5px;">
             <div class="kia-tile-cap">ADDED</div>
             <div class="kia-tile-val" style="font-size:15px;color:var(--kia-accent-purple)">
-              +${Math.round(f)}
+              +${Math.round(b)}
             </div>
             <div class="kia-tile-sub">${e.distUnit === "km" ? "km" : "miles"}</div>
           </div>
         </div>
 
-        ${e.evseEnabled || s || o ? h`
+        ${e.evseEnabled || s || o ? p`
               <div class="evse-bar">
                 <span style="color:var(--kia-text-secondary);display:inline-flex;align-items:center;gap:6px;">
                   <span
@@ -4695,17 +4957,17 @@ function Gi(a, e) {
                   ></span>
                   ${e.evseName}
                 </span>
-                <span style="color:var(--kia-text-primary);">${K.join(" · ")}</span>
+                <span style="color:var(--kia-text-primary);">${Y.join(" · ")}</span>
               </div>
             ` : C}
 
-        ${A > 0 ? h`
+        ${W > 0 ? p`
               <div class="session-ftr">
                 <span>
-                  To ${j}% ${k ? "DC " : ""}Cap${V > 0 ? ` · ${i}${V.toFixed(k ? 2 : 3)}/kWh` : ""}
+                  To ${O}% ${k ? "DC " : ""}Cap${$ > 0 ? ` · ${i}${$.toFixed(k ? 2 : 3)}/kWh` : ""}
                 </span>
                 <span style="color:var(--kia-text-primary);white-space:nowrap;">
-                  +${A.toFixed(1)} kWh · ${i}${M.toFixed(2)}
+                  +${W.toFixed(1)} kWh · ${i}${F.toFixed(2)}
                 </span>
               </div>
             ` : C}
@@ -4716,42 +4978,42 @@ function Gi(a, e) {
         <div class="kia-card-hdr">
           <span class="kia-eyebrow">ENERGY &amp; COST LEDGER</span>
           <span class="kia-badge emerald">
-            ${I > 0 ? `${I} SESSION${I === 1 ? "" : "S"} · MO` : "LEDGER READY"}
+            ${H > 0 ? `${H} SESSION${H === 1 ? "" : "S"} · MO` : "LEDGER READY"}
           </span>
         </div>
         <div class="kia-grid-3" style="gap:7px;">
           <div class="kia-tile">
             <div class="kia-tile-cap">THIS WEEK</div>
             <div class="kia-tile-val" style="color:var(--kia-accent-sky)">
-              ${g.toFixed(1)}<span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted)"> kWh</span>
+              ${h.toFixed(1)}<span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted)"> kWh</span>
             </div>
             <div class="kia-tile-sub" style="color:var(--kia-text-primary);font-weight:800;">
-              ${i}${q.toFixed(2)}
+              ${i}${j.toFixed(2)}
             </div>
           </div>
           <div class="kia-tile">
             <div class="kia-tile-cap">THIS MONTH</div>
             <div class="kia-tile-val" style="color:var(--kia-accent-emerald)">
-              ${p.toFixed(1)}<span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted)"> kWh</span>
+              ${M.toFixed(1)}<span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted)"> kWh</span>
             </div>
             <div class="kia-tile-sub" style="color:var(--kia-text-primary);font-weight:800;">
-              ${i}${F.toFixed(2)}
+              ${i}${g.toFixed(2)}
             </div>
           </div>
           <div class="kia-tile">
             <div class="kia-tile-cap">YEAR TO DATE</div>
             <div class="kia-tile-val" style="color:var(--kia-accent-amber)">
-              ${y.toFixed(1)}<span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted)"> kWh</span>
+              ${z.toFixed(1)}<span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted)"> kWh</span>
             </div>
             <div class="kia-tile-sub" style="color:var(--kia-text-primary);font-weight:800;">
-              ${i}${X.toFixed(2)}
+              ${i}${A.toFixed(2)}
             </div>
           </div>
         </div>
-        ${Number.isFinite(Y) ? h`
+        ${Number.isFinite(X) ? p`
               <div class="session-ftr">
                 <span>Monthly Blended Rate</span>
-                <span style="color:var(--kia-text-primary);">${i}${Y.toFixed(3)}/kWh</span>
+                <span style="color:var(--kia-text-primary);">${i}${X.toFixed(3)}/kWh</span>
               </div>
             ` : C}
       </section>
@@ -4759,15 +5021,17 @@ function Gi(a, e) {
       <!-- Real 6-Hour Charge Power (kW) Native HA History Graph -->
       <kia-ha-card-embed
         .hass=${e.hass}
-        .cardConfig=${ce}
+        .cardConfig=${ue}
         fallbackText="6-Hour Charge Power graph unavailable."
       ></kia-ha-card-embed>
     </div>
   `;
 }
-function qi(a, e) {
-  const t = e.prefix, i = e.cockpitOn("switch", "departure_planner", `input_boolean.${t}_departure_enabled`), r = e.cockpitOn("switch", "departure_weekdays_only", `input_boolean.${t}_departure_weekdays`), n = e.cockpitEntity("time", "departure_ready_by", `input_datetime.${t}_ready_by`), s = e.cockpitStr("time", "departure_ready_by", "07:30:00", `input_datetime.${t}_ready_by`), o = $e(s), l = Math.round(e.cockpitNum("number", "departure_preconditioning_lead", 15, `input_number.${t}_departure_lead`)), m = Math.round(e.cockpitNum("number", "departure_target_temp", 70, `input_number.${t}_departure_temp`)), d = Math.round(e.cockpitNum("number", "departure_charge_buffer", 15, `input_number.${t}_departure_buffer`)), c = e.cockpitNum("number", "home_charge_rate", 9.6, `input_number.${t}_home_charge_kw`), $ = $e(dt(s, -l));
-  return h`
+function Ji(a, e) {
+  const t = e.prefix, i = e.cockpitOn("switch", "departure_planner", `input_boolean.${t}_departure_enabled`), r = e.cockpitOn("switch", "departure_weekdays_only", `input_boolean.${t}_departure_weekdays`), n = e.cockpitEntity("time", "departure_ready_by", `input_datetime.${t}_ready_by`), s = e.cockpitStr("time", "departure_ready_by", "07:30:00", `input_datetime.${t}_ready_by`), o = Ee(s), c = Math.round(e.cockpitNum("number", "departure_preconditioning_lead", 15, `input_number.${t}_departure_lead`)), m = Math.round(
+    e.cockpitNum("number", "departure_target_temp", e.isFahrenheit ? 70 : 21, `input_number.${t}_departure_temp`)
+  ), d = Math.round(e.cockpitNum("number", "departure_charge_buffer", 15, `input_number.${t}_departure_buffer`)), l = e.cockpitNum("number", "home_charge_rate", 9.6, `input_number.${t}_home_charge_kw`), _ = Ee(ht(s, -c));
+  return p`
     <div class="kia-studio">
       <!-- Hero Toggle Header Card -->
       <button
@@ -4821,7 +5085,7 @@ function qi(a, e) {
             class="kia-btn kia-pill-btn"
             style="height:36px;border-radius:999px;font-size:11px;"
             @click=${() => {
-    v(a, "light"), e.setEntityValue("time", "departure_ready_by", dt(s, -15), `input_datetime.${t}_ready_by`);
+    v(a, "light"), e.setEntityValue("time", "departure_ready_by", ht(s, -15), `input_datetime.${t}_ready_by`);
   }}
           >
             -15m
@@ -4830,7 +5094,7 @@ function qi(a, e) {
             class="kia-btn kia-num"
             style="height:36px;border-radius:999px;background:var(--kia-surface-pill-track);border:1px solid var(--kia-border-soft);font-size:16px;font-weight:900;color:var(--kia-text-primary);width:100%;"
             @click=${() => {
-    v(a, "light"), ji(a, n);
+    v(a, "light"), qi(a, n);
   }}
           >
             ${o}
@@ -4839,7 +5103,7 @@ function qi(a, e) {
             class="kia-btn kia-pill-btn"
             style="height:36px;border-radius:999px;font-size:11px;"
             @click=${() => {
-    v(a, "light"), e.setEntityValue("time", "departure_ready_by", dt(s, 15), `input_datetime.${t}_ready_by`);
+    v(a, "light"), e.setEntityValue("time", "departure_ready_by", ht(s, 15), `input_datetime.${t}_ready_by`);
   }}
           >
             +15m
@@ -4852,14 +5116,14 @@ function qi(a, e) {
     { lbl: "7:30 AM", val: "07:30:00" },
     { lbl: "8:00 AM", val: "08:00:00" }
   ].map(
-    (f) => h`
+    (b) => p`
               <button
-                class="kia-btn dep-chip ${s.startsWith(f.val.slice(0, 5)) ? "active" : ""}"
+                class="kia-btn dep-chip ${s.startsWith(b.val.slice(0, 5)) ? "active" : ""}"
                 @click=${() => {
-      v(a, "light"), e.setEntityValue("time", "departure_ready_by", f.val, `input_datetime.${t}_ready_by`);
+      v(a, "light"), e.setEntityValue("time", "departure_ready_by", b.val, `input_datetime.${t}_ready_by`);
     }}
               >
-                ${f.lbl}
+                ${b.lbl}
               </button>
             `
   )}
@@ -4874,8 +5138,9 @@ function qi(a, e) {
             <button
               class="kia-btn kia-step-btn"
               style="width:34px;height:34px;"
+              aria-label="Decrease departure cabin temperature"
               @click=${() => {
-    v(a, "light"), e.setEntityValue("number", "departure_target_temp", Math.max(62, m - 1), `input_number.${t}_departure_temp`);
+    v(a, "light"), e.callCockpit("step_departure_temp", { delta: -1 });
   }}
             >
               <ha-icon icon="mdi:minus" style="--mdc-icon-size:16px"></ha-icon>
@@ -4889,8 +5154,9 @@ function qi(a, e) {
             <button
               class="kia-btn kia-step-btn"
               style="width:34px;height:34px;"
+              aria-label="Increase departure cabin temperature"
               @click=${() => {
-    v(a, "light"), e.setEntityValue("number", "departure_target_temp", Math.min(82, m + 1), `input_number.${t}_departure_temp`);
+    v(a, "light"), e.callCockpit("step_departure_temp", { delta: 1 });
   }}
             >
               <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px"></ha-icon>
@@ -4905,7 +5171,7 @@ function qi(a, e) {
               class="kia-btn kia-step-btn"
               style="width:34px;height:34px;"
               @click=${() => {
-    v(a, "light"), e.setEntityValue("number", "departure_preconditioning_lead", Math.max(5, l - 5), `input_number.${t}_departure_lead`);
+    v(a, "light"), e.setEntityValue("number", "departure_preconditioning_lead", Math.max(5, c - 5), `input_number.${t}_departure_lead`);
   }}
             >
               <ha-icon icon="mdi:minus" style="--mdc-icon-size:16px"></ha-icon>
@@ -4914,13 +5180,13 @@ function qi(a, e) {
               class="kia-num"
               style="height:34px;border-radius:999px;background:var(--kia-surface-pill-track);border:1px solid var(--kia-border-soft);display:grid;place-items:center;font-size:14px;font-weight:900;color:var(--kia-accent-sky);"
             >
-              ${l} min
+              ${c} min
             </div>
             <button
               class="kia-btn kia-step-btn"
               style="width:34px;height:34px;"
               @click=${() => {
-    v(a, "light"), e.setEntityValue("number", "departure_preconditioning_lead", Math.min(60, l + 5), `input_number.${t}_departure_lead`);
+    v(a, "light"), e.setEntityValue("number", "departure_preconditioning_lead", Math.min(60, c + 5), `input_number.${t}_departure_lead`);
   }}
             >
               <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px"></ha-icon>
@@ -4971,16 +5237,16 @@ function qi(a, e) {
               <button
                 class="kia-btn kia-step-btn"
                 @click=${() => {
-    v(a, "light"), e.setEntityValue("number", "home_charge_rate", Math.max(1.4, Number((c - 0.4).toFixed(1))), `input_number.${t}_home_charge_kw`);
+    v(a, "light"), e.setEntityValue("number", "home_charge_rate", Math.max(1.4, Number((l - 0.4).toFixed(1))), `input_number.${t}_home_charge_kw`);
   }}
               >
                 <ha-icon icon="mdi:minus" style="--mdc-icon-size:14px"></ha-icon>
               </button>
-              <span class="kia-step-val" style="font-size:11.5px;">${c.toFixed(1)} kW</span>
+              <span class="kia-step-val" style="font-size:11.5px;">${l.toFixed(1)} kW</span>
               <button
                 class="kia-btn kia-step-btn"
                 @click=${() => {
-    v(a, "light"), e.setEntityValue("number", "home_charge_rate", Math.min(19.2, Number((c + 0.4).toFixed(1))), `input_number.${t}_home_charge_kw`);
+    v(a, "light"), e.setEntityValue("number", "home_charge_rate", Math.min(19.2, Number((l + 0.4).toFixed(1))), `input_number.${t}_home_charge_kw`);
   }}
               >
                 <ha-icon icon="mdi:plus" style="--mdc-icon-size:14px"></ha-icon>
@@ -4990,7 +5256,7 @@ function qi(a, e) {
         </div>
 
         <div style="font-size:11px;font-weight:700;color:var(--kia-text-secondary);text-align:center;">
-          Preconditioning starts at <strong style="color:var(--kia-accent-sky)">${$}</strong>
+          Preconditioning starts at <strong style="color:var(--kia-accent-sky)">${_}</strong>
           (${m}${e.tempUnit}) · Charging finishes ${d}m before
           <strong style="color:var(--kia-accent-emerald)">${o}</strong>.
         </div>
@@ -4998,25 +5264,25 @@ function qi(a, e) {
     </div>
   `;
 }
-function Yi(a, e) {
-  const t = e.prefix, i = e.raw(`device_tracker.${t}_location`), r = (i == null ? void 0 : i.attributes) || {}, n = e.geocodedLocation, s = Number(r.latitude), o = Number(r.longitude), l = Number.isFinite(s) && Number.isFinite(o), m = l ? `https://maps.google.com/?q=${s},${o}` : "", c = {
+function ea(a, e) {
+  const t = e.prefix, i = e.raw(`device_tracker.${t}_location`), r = (i == null ? void 0 : i.attributes) || {}, n = e.geocodedLocation, s = Number(r.latitude), o = Number(r.longitude), c = Number.isFinite(s) && Number.isFinite(o), m = c ? `https://maps.apple.com/?daddr=${s},${o}&dirflg=w` : "", d = c ? `https://www.google.com/maps/dir/?api=1&destination=${s},${o}` : "", l = e.parkedDuration, _ = l.toLowerCase() === "driving", y = l ? _ ? "DRIVING" : l.toLowerCase() === "just parked" ? "JUST PARKED" : `PARKED · ${l}` : "", x = {
     type: "map",
     theme_mode: e.themeMode === "Dark" ? "dark" : e.themeMode === "Light" ? "light" : "auto",
     default_zoom: 16,
     aspect_ratio: "4:3",
     entities: [{ entity: `device_tracker.${t}_location` }]
   };
-  return h`
+  return p`
     <div class="kia-studio">
       <!-- Real Interactive Native Home Assistant Map -->
       <kia-ha-card-embed
         style="--kia-embed-radius:20px;"
         .hass=${e.hass}
-        .cardConfig=${c}
+        .cardConfig=${x}
         fallbackText="Interactive Home Assistant map unavailable."
       ></kia-ha-card-embed>
 
-      <!-- Parked Status + Human-Readable Geocoded Address + SECURED/UNLOCKED Badge -->
+      <!-- Parked Status + Human-Readable Geocoded Address + Parked Duration & SECURED/UNLOCKED Badges -->
       <section class="kia-card" style="padding:13px 15px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;">
           <div style="min-width:0;text-align:left;">
@@ -5029,184 +5295,243 @@ function Yi(a, e) {
               ${n.subtitle}
             </div>
           </div>
-          <span class="kia-badge ${e.locked ? "emerald" : "amber"}">${e.locked ? "SECURED" : "UNLOCKED"}</span>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+            <span class="kia-badge ${e.locked ? "emerald" : "amber"}">${e.locked ? "SECURED" : "UNLOCKED"}</span>
+            ${y ? p`<span class="kia-badge ${_ ? "sky" : ""}" style="font-size:9px;">${y}</span>` : C}
+          </div>
         </div>
       </section>
 
-      <!-- Flash Lights + Horn & Lights (region-gated: EU / AU / NZ / IN / CN / BR / Hyundai-Genesis USA) -->
-      ${e.capabilities.hazard_lights || e.capabilities.horn_lights ? h`
-            <div class="kia-grid-2">
-              <button
-                class="kia-btn kia-pill-btn"
-                style="height:44px;border-radius:999px;"
-                @click=${() => {
+      <!-- Flash Lights + Horn & Lights (region-gated: split for Brazil Flash-only vs full Flash+Horn regions) -->
+      ${e.capabilities.hazard_lights || e.capabilities.horn_lights ? p`
+            <div class=${e.capabilities.hazard_lights && e.capabilities.horn_lights ? "kia-grid-2" : ""}>
+              ${e.capabilities.hazard_lights ? p`
+                    <button
+                      class="kia-btn kia-pill-btn"
+                      style="height:44px;border-radius:999px;width:100%;"
+                      @click=${() => {
     v(a, "light"), e.callCockpit("safe_action", {
       target_action: "button.press",
       target_entity: `button.${t}_start_hazard_lights`
     });
   }}
-              >
-                <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-sky)"></ha-icon>
-                Flash Lights
-              </button>
-
-              <button
-                class="kia-btn kia-pill-btn"
-                style="height:44px;border-radius:999px;"
-                @click=${() => {
+                    >
+                      <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-sky)"></ha-icon>
+                      Flash Lights
+                    </button>
+                  ` : C}
+              ${e.capabilities.horn_lights ? p`
+                    <button
+                      class="kia-btn kia-pill-btn"
+                      style="height:44px;border-radius:999px;width:100%;"
+                      @click=${() => {
     window.confirm(`Sound ${e.liveVehicleName} horn and flash lights?`) && (v(a, "heavy"), e.callCockpit("safe_action", {
       target_action: "button.press",
       target_entity: `button.${t}_start_hazard_lights_and_horn`
     }));
   }}
-              >
-                <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-amber)"></ha-icon>
-                Horn &amp; Lights
-              </button>
+                    >
+                      <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-amber)"></ha-icon>
+                      Horn &amp; Lights
+                    </button>
+                  ` : C}
             </div>
           ` : C}
 
-      <!-- Open Directions + Force Refresh -->
-      <div class="kia-grid-2">
-        ${l ? h`
+      <!-- One-Tap Navigate to Car (Apple Maps + Google Maps) -->
+      ${c ? p`
+            <div class="kia-grid-2">
               <a
                 class="kia-btn kia-pill-btn active-sky map-link"
-                style="height:38px;border-radius:999px;"
+                style="height:40px;border-radius:999px;"
                 href=${m}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ha-icon icon="mdi:map-search-outline" style="--mdc-icon-size:16px"></ha-icon>
-                Directions
+                <ha-icon icon="mdi:apple" style="--mdc-icon-size:16px"></ha-icon>
+                Apple Maps
               </a>
-            ` : C}
-        <button
-          class="kia-btn kia-pill-btn"
-          style="height:38px;border-radius:999px;${l ? "" : "grid-column:1 / -1;"}"
-          @click=${() => {
+              <a
+                class="kia-btn kia-pill-btn active-emerald map-link"
+                style="height:40px;border-radius:999px;"
+                href=${d}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ha-icon icon="mdi:google-maps" style="--mdc-icon-size:16px"></ha-icon>
+                Google Maps
+              </a>
+            </div>
+          ` : C}
+
+      <!-- Force GPS Refresh -->
+      <button
+        class="kia-btn kia-pill-btn"
+        style="height:38px;border-radius:999px;width:100%;"
+        @click=${() => {
     v(a, "medium"), e.callCockpit("refresh_vehicle");
   }}
-        >
-          <ha-icon icon="mdi:refresh" style="--mdc-icon-size:16px;color:var(--kia-accent-sky)"></ha-icon>
-          Refresh GPS
-        </button>
-      </div>
+      >
+        <ha-icon icon="mdi:refresh" style="--mdc-icon-size:16px;color:var(--kia-accent-sky)"></ha-icon>
+        Refresh GPS
+      </button>
     </div>
   `;
 }
-function Xi(a, e) {
-  const t = e.prefix, i = e.liveVehicleName, r = e.heroImage, n = e.themeMode, s = e.cockpitStr("select", "charge_animation_style", "Wallbox", `input_select.${t}_charge_anim_style`), o = e.cockpitStr("select", "closure_indicator_style", "Silhouette Pins", `input_select.${t}_closure_style`), l = e.cockpitStr("select", "charge_port_side", "Left", `input_select.${t}_port_side`), m = e.cockpitOn("switch", "calibrate_charge_port_crosshair", `input_boolean.${t}_calibrate_port`), d = e.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${t}_port_x`), c = e.cockpitNum("number", "charge_port_y_offset", 46, `input_number.${t}_port_y`), $ = e.currency, E = e.cockpitOn("switch", "alerts", `input_boolean.${t}_notifications`), f = Math.round(e.cockpitNum("number", "low_12v_warning_threshold", 60, `input_number.${t}_low_12v`)), x = e.cockpitNum("number", "home_charge_rate", 9.6, `input_number.${t}_home_charge_kw`), O = [
+function ta(a, e) {
+  const t = e.prefix, i = e.liveVehicleName, r = e.heroImage, n = e.themeMode, s = e.cockpitStr("select", "charge_animation_style", "Wallbox", `input_select.${t}_charge_anim_style`), o = e.cockpitStr("select", "closure_indicator_style", "Silhouette Pins", `input_select.${t}_closure_style`), c = e.cockpitStr("select", "charge_port_side", "Left", `input_select.${t}_port_side`), m = e.cockpitOn("switch", "calibrate_charge_port_crosshair", `input_boolean.${t}_calibrate_port`), d = e.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${t}_port_x`), l = e.cockpitNum("number", "charge_port_y_offset", 46, `input_number.${t}_port_y`), _ = e.currency, y = e.cockpitOn("switch", "alerts", `input_boolean.${t}_notifications`), b = Math.round(e.cockpitNum("number", "low_12v_warning_threshold", 60, `input_number.${t}_low_12v`)), x = e.cockpitNum("number", "home_charge_rate", 9.6, `input_number.${t}_home_charge_kw`), S = a, E = S._cfgTab || "appearance", k = (g) => {
+    var A;
+    v(a, "light"), S._cfgTab = g, (A = S.requestUpdate) == null || A.call(S);
+  }, T = [
     { id: "ev9", label: "EV9" },
     { id: "ev6", label: "EV6" },
     { id: "niro_ev", label: "Niro EV" },
     { id: "ev3", label: "EV3" }
-  ], S = 731, k = 324, N = d > 5 ? d : 27.6, w = c > 10 ? c : 46, _ = N / 100 * S, A = w / 100 * k, M = l.toLowerCase() === "right", j = M ? 12 : -12, V = M ? S - 74 : 74, P = M ? V - 12 : V + 12, z = M ? `M ${P} 196 C ${P - 18} 256, ${Math.min(S - 110, _ + 52)} ${Math.max(A + 76, 232)}, ${_ + 20} ${A + 32} C ${_ + 12} ${A + 16}, ${_ + 6} ${A + 6}, ${_} ${A}` : `M ${P} 196 C ${P + 18} 256, ${Math.max(110, _ - 52)} ${Math.max(A + 76, 232)}, ${_ - 20} ${A + 32} C ${_ - 12} ${A + 16}, ${_ - 6} ${A + 6}, ${_} ${A}`, H = M ? `M ${S + 8} 242 C ${S - 64} 256, ${Math.min(S - 90, _ + 72)} 240, ${_ + 30} ${A + 34} C ${_ + 18} ${A + 18}, ${_ + 9} ${A + 6}, ${_} ${A}` : `M -8 242 C 64 256, ${Math.max(90, _ - 72)} 240, ${_ - 30} ${A + 34} C ${_ - 18} ${A + 18}, ${_ - 9} ${A + 6}, ${_} ${A}`, R = (p) => B`
-    <path d=${p} fill="none" stroke-width="7.2" stroke-linecap="round" stroke="var(--kia-text-muted)" stroke-opacity="0.55" />
-    <path d=${p} fill="none" stroke-width="5" stroke-linecap="round" stroke="#0b1220" stroke-opacity="0.72" />
-    <path d=${p} fill="none" stroke-width="2.2" stroke-opacity="0.45" stroke-linecap="round" stroke="var(--kia-accent-emerald)" />
-    <path d=${p} fill="none" stroke-width="3.6" stroke-linecap="round" class="pv-cm" stroke="var(--kia-accent-emerald)" />
-  `, g = n === "Light" ? "ALABASTER" : n === "Dark" ? "MIDNIGHT" : "AUTO · LIVE";
-  return h`
+  ], w = 731, R = 324, W = d > 5 ? d : 27.6, F = l > 10 ? l : 46, O = W / 100 * w, $ = F / 100 * R, N = c.toLowerCase() === "right", L = N ? 12 : -12, P = N ? w - 74 : 74, D = N ? P - 12 : P + 12, h = N ? `M ${D} 196 C ${D - 18} 256, ${Math.min(w - 110, O + 52)} ${Math.max($ + 76, 232)}, ${O + 20} ${$ + 32} C ${O + 12} ${$ + 16}, ${O + 6} ${$ + 6}, ${O} ${$}` : `M ${D} 196 C ${D + 18} 256, ${Math.max(110, O - 52)} ${Math.max($ + 76, 232)}, ${O - 20} ${$ + 32} C ${O - 12} ${$ + 16}, ${O - 6} ${$ + 6}, ${O} ${$}`, M = N ? `M ${w + 8} 242 C ${w - 64} 256, ${Math.min(w - 90, O + 72)} 240, ${O + 30} ${$ + 34} C ${O + 18} ${$ + 18}, ${O + 9} ${$ + 6}, ${O} ${$}` : `M -8 242 C 64 256, ${Math.max(90, O - 72)} 240, ${O - 30} ${$ + 34} C ${O - 18} ${$ + 18}, ${O - 9} ${$ + 6}, ${O} ${$}`, z = (g) => G`
+    <path d=${g} fill="none" stroke-width="7.2" stroke-linecap="round" stroke="var(--kia-text-muted)" stroke-opacity="0.55" />
+    <path d=${g} fill="none" stroke-width="5" stroke-linecap="round" stroke="#0b1220" stroke-opacity="0.72" />
+    <path d=${g} fill="none" stroke-width="2.2" stroke-opacity="0.45" stroke-linecap="round" stroke="var(--kia-accent-emerald)" />
+    <path d=${g} fill="none" stroke-width="3.6" stroke-linecap="round" class="pv-cm" stroke="var(--kia-accent-emerald)" />
+  `, H = n === "Light" ? "ALABASTER" : n === "Dark" ? "MIDNIGHT" : "AUTO · LIVE", j = p`
+    <section class="cfg-preview-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;">
+        <span class="kia-eyebrow">LIVE HERO PREVIEW · ${i}</span>
+        <span class="kia-badge amber kia-num">
+          Port ${W.toFixed(1)}%, ${F.toFixed(1)}% · ${N ? "Right" : "Left"}
+        </span>
+      </div>
+      <div class="cfg-preview-stage">
+        <img
+          class="cfg-preview-img"
+          src=${r}
+          alt=${i}
+          @error=${(g) => {
+    const A = g.target;
+    A.src.endsWith(Q) || (A.src = Q);
+  }}
+        />
+        <svg class="cfg-preview-svg" viewBox="0 0 731 324">
+          ${s === "Wallbox" ? G`
+                <rect x=${P - 28} y="274" width="56" height="5.5" rx="2.75" fill="#475569" />
+                <rect x=${P - 7} y="196" width="14" height="79" rx="3" fill="#1e293b" />
+                <rect x=${P - 25} y="114" width="50" height="86" rx="14" stroke-width="1.4" fill="#111a28" stroke="rgba(255,255,255,0.22)" />
+                <circle cx=${P} cy="143" r="11" stroke-width="2.6" fill="none" stroke="var(--kia-accent-emerald)" />
+                <circle cx=${P} cy="143" r="4" fill="#86efac" />
+                ${z(h)}
+                <path d="M ${O + L} ${$ + 11} L ${O + L * 0.25} ${$ + 2}" stroke-width="7.5" stroke-linecap="round" stroke="#334155" />
+              ` : s === "Tether" ? G`
+                  ${z(M)}
+                  <path d="M ${O + L} ${$ + 11} L ${O + L * 0.25} ${$ + 2}" stroke-width="8" stroke-linecap="round" stroke="#334155" />
+                ` : G`
+                  <ellipse cx="365" cy="274" rx="210" ry="14" opacity="0.22" fill="var(--kia-accent-emerald)" />
+                  <g transform="translate(${O} ${$})">
+                    <circle cx="0" cy="0" r="14" fill="none" stroke-width="2.2" class="pv-b1" stroke="var(--kia-accent-emerald)" />
+                    <circle cx="0" cy="0" r="14" fill="none" stroke-width="1.6" class="pv-b2" stroke="#86efac" />
+                  </g>
+                `}
+          <circle cx=${O} cy=${$} r="6.5" stroke-width="2" fill="#09111d" stroke="var(--kia-accent-emerald)" />
+          <circle cx=${O} cy=${$} r="2.8" fill="#86efac" />
+          <line
+            x1=${O}
+            y1="0"
+            x2=${O}
+            y2=${R}
+            stroke-width=${m ? 1.5 : 0.9}
+            stroke-dasharray="5 5"
+            opacity=${m ? 0.85 : 0.38}
+            stroke="var(--kia-accent-amber)"
+          />
+          <line
+            x1="0"
+            y1=${$}
+            x2=${w}
+            y2=${$}
+            stroke-width=${m ? 1.5 : 0.9}
+            stroke-dasharray="5 5"
+            opacity=${m ? 0.85 : 0.38}
+            stroke="var(--kia-accent-amber)"
+          />
+          <circle
+            cx=${O}
+            cy=${$}
+            r="18"
+            fill="none"
+            stroke-width=${m ? 2 : 1.2}
+            opacity=${m ? 0.95 : 0.48}
+            stroke="var(--kia-accent-amber)"
+          />
+        </svg>
+      </div>
+    </section>
+  `;
+  return p`
     <div class="kia-studio">
-      <!-- 1. Live Hero & Port Calibration Mini-Preview (exact v3.1) -->
-      <section class="cfg-preview-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;">
-          <span class="kia-eyebrow">LIVE HERO PREVIEW · ${i}</span>
-          <span class="kia-badge amber kia-num">
-            Port ${N.toFixed(1)}%, ${w.toFixed(1)}% · ${M ? "Right" : "Left"}
-          </span>
-        </div>
-        <div class="cfg-preview-stage">
-          <img class="cfg-preview-img" src=${r} alt=${i} />
-          <svg class="cfg-preview-svg" viewBox="0 0 731 324">
-            ${s === "Wallbox" ? B`
-                  <rect x=${V - 28} y="274" width="56" height="5.5" rx="2.75" fill="#475569" />
-                  <rect x=${V - 7} y="196" width="14" height="79" rx="3" fill="#1e293b" />
-                  <rect x=${V - 25} y="114" width="50" height="86" rx="14" stroke-width="1.4" fill="#111a28" stroke="rgba(255,255,255,0.22)" />
-                  <circle cx=${V} cy="143" r="11" stroke-width="2.6" fill="none" stroke="var(--kia-accent-emerald)" />
-                  <circle cx=${V} cy="143" r="4" fill="#86efac" />
-                  ${R(z)}
-                  <path d="M ${_ + j} ${A + 11} L ${_ + j * 0.25} ${A + 2}" stroke-width="7.5" stroke-linecap="round" stroke="#334155" />
-                ` : s === "Tether" ? B`
-                    ${R(H)}
-                    <path d="M ${_ + j} ${A + 11} L ${_ + j * 0.25} ${A + 2}" stroke-width="8" stroke-linecap="round" stroke="#334155" />
-                  ` : B`
-                    <ellipse cx="365" cy="274" rx="210" ry="14" opacity="0.22" fill="var(--kia-accent-emerald)" />
-                    <g transform="translate(${_} ${A})">
-                      <circle cx="0" cy="0" r="14" fill="none" stroke-width="2.2" class="pv-b1" stroke="var(--kia-accent-emerald)" />
-                      <circle cx="0" cy="0" r="14" fill="none" stroke-width="1.6" class="pv-b2" stroke="#86efac" />
-                    </g>
-                  `}
-            <circle cx=${_} cy=${A} r="6.5" stroke-width="2" fill="#09111d" stroke="var(--kia-accent-emerald)" />
-            <circle cx=${_} cy=${A} r="2.8" fill="#86efac" />
-            <line
-              x1=${_}
-              y1="0"
-              x2=${_}
-              y2=${k}
-              stroke-width=${m ? 1.5 : 0.9}
-              stroke-dasharray="5 5"
-              opacity=${m ? 0.85 : 0.38}
-              stroke="var(--kia-accent-amber)"
-            />
-            <line
-              x1="0"
-              y1=${A}
-              x2=${S}
-              y2=${A}
-              stroke-width=${m ? 1.5 : 0.9}
-              stroke-dasharray="5 5"
-              opacity=${m ? 0.85 : 0.38}
-              stroke="var(--kia-accent-amber)"
-            />
-            <circle
-              cx=${_}
-              cy=${A}
-              r="18"
-              fill="none"
-              stroke-width=${m ? 2 : 1.2}
-              opacity=${m ? 0.95 : 0.48}
-              stroke="var(--kia-accent-amber)"
-            />
-          </svg>
-        </div>
-      </section>
+      <!-- Pinned 3-Tab Studio Switcher -->
+      <div class="cfg-tab-bar" role="tablist" aria-label="Configuration sections">
+        <button
+          class="kia-btn cfg-tab-btn ${E === "appearance" ? "active" : ""}"
+          role="tab"
+          aria-selected=${E === "appearance"}
+          @click=${() => k("appearance")}
+        >
+          Appearance
+        </button>
+        <button
+          class="kia-btn cfg-tab-btn ${E === "vehicle" ? "active" : ""}"
+          role="tab"
+          aria-selected=${E === "vehicle"}
+          @click=${() => k("vehicle")}
+        >
+          Vehicle
+        </button>
+        <button
+          class="kia-btn cfg-tab-btn ${E === "charger" ? "active" : ""}"
+          role="tab"
+          aria-selected=${E === "charger"}
+          @click=${() => k("charger")}
+        >
+          Charger &amp; Rates
+        </button>
+      </div>
 
-      <!-- 2. Appearance & Theme -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="kia-card-hdr" style="margin-bottom:0;">
-          <span class="kia-eyebrow">APPEARANCE &amp; THEME</span>
-          <span class="kia-badge sky">${g}</span>
-        </div>
-        <div class="kia-grid-3" style="gap:6px;">
-          ${[
+      ${E === "appearance" ? p`
+            ${j}
+
+            <!-- Appearance & Theme -->
+            <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="kia-card-hdr" style="margin-bottom:0;">
+                <span class="kia-eyebrow">APPEARANCE &amp; THEME</span>
+                <span class="kia-badge sky">${H}</span>
+              </div>
+              <div class="kia-grid-3" style="gap:6px;">
+                ${[
     { m: "Auto", ic: "mdi:theme-light-dark" },
     { m: "Dark", ic: "mdi:weather-night" },
     { m: "Light", ic: "mdi:white-balance-sunny" }
   ].map(
-    (p) => h`
-              <button
-                class="kia-btn kia-pill-btn ${n === p.m ? "active-sky" : ""}"
-                style="height:32px;font-size:10.5px;"
-                @click=${() => {
-      v(a, "light"), e.setEntityValue("select", "theme_mode", p.m, `input_select.${t}_theme_mode`);
+    (g) => p`
+                    <button
+                      class="kia-btn kia-pill-btn ${n === g.m ? "active-sky" : ""}"
+                      style="height:32px;font-size:10.5px;"
+                      @click=${() => {
+      v(a, "light"), e.setEntityValue("select", "theme_mode", g.m, `input_select.${t}_theme_mode`);
     }}
-              >
-                <ha-icon icon=${p.ic} style="--mdc-icon-size:14px"></ha-icon>
-                ${p.m}
-              </button>
-            `
+                    >
+                      <ha-icon icon=${g.ic} style="--mdc-icon-size:14px"></ha-icon>
+                      ${g.m}
+                    </button>
+                  `
   )}
-        </div>
+              </div>
 
-        <div
-          style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--kia-border-soft);"
-        >
-          <span class="kia-eyebrow">SOC BAR STYLE</span>
-          <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted);">Blue = DC Fast</span>
-        </div>
-        <div class="kia-grid-3" style="gap:6px;">
-          ${[
+              <div
+                style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--kia-border-soft);"
+              >
+                <span class="kia-eyebrow">SOC BAR STYLE</span>
+                <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted);">Blue = DC Fast</span>
+              </div>
+              <div class="kia-grid-3" style="gap:6px;">
+                ${[
     {
       val: "Classic EV",
       activeStyle: "background:color-mix(in srgb,var(--kia-accent-emerald) 16%,transparent);border-color:var(--kia-accent-emerald);color:light-dark(#15803d,#ffffff);"
@@ -5219,382 +5544,384 @@ function Xi(a, e) {
       val: "Mint-Emerald",
       activeStyle: "background:light-dark(rgba(13,148,136,0.12),rgba(45,212,191,0.18));border-color:light-dark(#0d9488,#2dd4bf);color:light-dark(#0f766e,#ffffff);"
     }
-  ].map((p) => {
-    const y = e.socBarStyle === p.val;
-    return h`
-              <button
-                class="kia-btn kia-pill-btn"
-                style="height:32px;font-size:10.5px;padding:0 4px;${y ? p.activeStyle : ""}"
-                @click=${() => {
-      v(a, "light"), e.callCockpit("update_config", { soc_bar_style: p.val });
+  ].map((g) => {
+    const A = e.socBarStyle === g.val;
+    return p`
+                    <button
+                      class="kia-btn kia-pill-btn"
+                      style="height:32px;font-size:10.5px;padding:0 4px;${A ? g.activeStyle : ""}"
+                      @click=${() => {
+      v(a, "light"), e.callCockpit("update_config", { soc_bar_style: g.val });
     }}
-              >
-                ${p.val}
-              </button>
-            `;
+                    >
+                      ${g.val}
+                    </button>
+                  `;
   })}
-        </div>
-      </section>
+              </div>
+            </section>
 
-      <!-- 3. Charging Visual, Cable Side, Crosshair & Equal Model Pickers -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
-        <div class="kia-eyebrow">CHARGING VISUAL &amp; PORT</div>
-        <div class="kia-grid-3" style="gap:6px;">
-          ${[
+            <!-- Closure Alerts & Currency -->
+            <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
+              <div class="kia-eyebrow">CLOSURE ALERTS &amp; CURRENCY</div>
+              <div class="kia-grid-2" style="gap:6px;">
+                ${[
+    { cs: "Silhouette Pins", ic: "mdi:map-marker-radius-outline" },
+    { cs: "Universal Pill", ic: "mdi:tag-outline" }
+  ].map(
+    (g) => p`
+                    <button
+                      class="kia-btn kia-pill-btn ${o === g.cs ? "active-sky" : ""}"
+                      style="height:32px;font-size:10.5px;"
+                      @click=${() => {
+      v(a, "light"), e.setEntityValue("select", "closure_indicator_style", g.cs, `input_select.${t}_closure_style`);
+    }}
+                    >
+                      <ha-icon icon=${g.ic} style="--mdc-icon-size:14px"></ha-icon>
+                      ${g.cs}
+                    </button>
+                  `
+  )}
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
+                ${["$", "€", "£", "C$", "A$"].map(
+    (g) => p`
+                    <button
+                      class="kia-btn kia-pill-btn ${_ === g ? "active-emerald" : ""}"
+                      style="height:30px;padding:0;font-size:11px;"
+                      @click=${() => {
+      v(a, "light"), e.setEntityValue("select", "currency_symbol", g, `input_select.${t}_currency`);
+    }}
+                    >
+                      ${g}
+                    </button>
+                  `
+  )}
+              </div>
+            </section>
+          ` : E === "vehicle" ? p`
+              ${j}
+
+              <!-- Charging Visual, Cable Side, Crosshair & Equal Model Pickers -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="kia-eyebrow">CHARGING VISUAL &amp; PORT</div>
+                <div class="kia-grid-3" style="gap:6px;">
+                  ${[
     { st: "Tether", ic: "mdi:sine-wave" },
     { st: "Wallbox", ic: "mdi:ev-station" },
     { st: "Beacon", ic: "mdi:broadcast" }
   ].map(
-    (p) => h`
-              <button
-                class="kia-btn kia-pill-btn ${s === p.st ? "active-emerald" : ""}"
-                style="height:32px;font-size:10.5px;"
-                @click=${() => {
-      v(a, "light"), e.setEntityValue("select", "charge_animation_style", p.st, `input_select.${t}_charge_anim_style`);
+    (g) => p`
+                      <button
+                        class="kia-btn kia-pill-btn ${s === g.st ? "active-emerald" : ""}"
+                        style="height:32px;font-size:10.5px;"
+                        @click=${() => {
+      v(a, "light"), e.setEntityValue("select", "charge_animation_style", g.st, `input_select.${t}_charge_anim_style`);
     }}
-              >
-                <ha-icon icon=${p.ic} style="--mdc-icon-size:14px"></ha-icon>
-                ${p.st}
-              </button>
-            `
+                      >
+                        <ha-icon icon=${g.ic} style="--mdc-icon-size:14px"></ha-icon>
+                        ${g.st}
+                      </button>
+                    `
   )}
-        </div>
+                </div>
 
-        <div class="kia-grid-3" style="gap:6px;">
-          <button
-            class="kia-btn kia-pill-btn ${l === "Left" ? "active-sky" : ""}"
-            style="height:32px;font-size:10px;padding:0 4px;"
-            @click=${() => {
+                <div class="kia-grid-3" style="gap:6px;">
+                  <button
+                    class="kia-btn kia-pill-btn ${c === "Left" ? "active-sky" : ""}"
+                    style="height:32px;font-size:10px;padding:0 4px;"
+                    @click=${() => {
     v(a, "light"), e.setEntityValue("select", "charge_port_side", "Left", `input_select.${t}_port_side`);
   }}
-          >
-            <ha-icon icon="mdi:arrow-left" style="--mdc-icon-size:14px"></ha-icon>
-            Cable Left
-          </button>
-          <button
-            class="kia-btn kia-pill-btn ${l === "Right" ? "active-sky" : ""}"
-            style="height:32px;font-size:10px;padding:0 4px;"
-            @click=${() => {
+                  >
+                    <ha-icon icon="mdi:arrow-left" style="--mdc-icon-size:14px"></ha-icon>
+                    Cable Left
+                  </button>
+                  <button
+                    class="kia-btn kia-pill-btn ${c === "Right" ? "active-sky" : ""}"
+                    style="height:32px;font-size:10px;padding:0 4px;"
+                    @click=${() => {
     v(a, "light"), e.setEntityValue("select", "charge_port_side", "Right", `input_select.${t}_port_side`);
   }}
-          >
-            <ha-icon icon="mdi:arrow-right" style="--mdc-icon-size:14px"></ha-icon>
-            Cable Right
-          </button>
-          <button
-            class="kia-btn kia-pill-btn ${m ? "active-amber" : ""}"
-            style="height:32px;font-size:10px;padding:0 4px;"
-            @click=${() => {
+                  >
+                    <ha-icon icon="mdi:arrow-right" style="--mdc-icon-size:14px"></ha-icon>
+                    Cable Right
+                  </button>
+                  <button
+                    class="kia-btn kia-pill-btn ${m ? "active-amber" : ""}"
+                    style="height:32px;font-size:10px;padding:0 4px;"
+                    @click=${() => {
     v(a, "light"), e.setEntityValue("switch", "calibrate_charge_port_crosshair", !m, `input_boolean.${t}_calibrate_port`);
   }}
-          >
-            <ha-icon icon="mdi:crosshairs-gps" style="--mdc-icon-size:14px"></ha-icon>
-            Crosshair
-          </button>
-        </div>
+                  >
+                    <ha-icon icon="mdi:crosshairs-gps" style="--mdc-icon-size:14px"></ha-icon>
+                    Crosshair
+                  </button>
+                </div>
 
-        <div class="kia-grid-4" style="gap:6px;">
-          ${O.map(
-    (p) => h`
-              <button
-                class="kia-btn kia-pill-btn ${i.toLowerCase() === p.label.toLowerCase() ? "active-sky" : ""}"
-                style="height:28px;font-size:10px;padding:0 4px;"
-                @click=${() => {
-      v(a, "medium"), e.callCockpit("apply_model_preset", { model: p.id });
+                <div class="kia-grid-4" style="gap:6px;">
+                  ${T.map(
+    (g) => p`
+                      <button
+                        class="kia-btn kia-pill-btn ${i.toLowerCase() === g.label.toLowerCase() ? "active-sky" : ""}"
+                        style="height:28px;font-size:10px;padding:0 4px;"
+                        @click=${() => {
+      v(a, "medium"), e.callCockpit("apply_model_preset", { model: g.id });
     }}
-              >
-                ${p.label}
-              </button>
-            `
+                      >
+                        ${g.label}
+                      </button>
+                    `
   )}
-        </div>
-      </section>
+                </div>
+              </section>
 
-      <!-- 4. Port X / Y Sliders + Editable Vehicle Name & Custom Hero Image Path -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;">
-            <span>Port Horizontal (X)</span>
-            <span class="kia-num">${N.toFixed(1)}%</span>
-          </div>
-          <input
-            type="range"
-            min="5"
-            max="95"
-            step="0.2"
-            .value=${String(N)}
-            @change=${(p) => {
-    const y = Number(p.target.value);
-    e.setEntityValue("number", "charge_port_x_offset", y, `input_number.${t}_port_x`);
+              <!-- Port X / Y Sliders + Editable Vehicle Name & Custom Hero Image Path -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;">
+                    <span>Port Horizontal (X)</span>
+                    <span class="kia-num">${W.toFixed(1)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="5"
+                    max="95"
+                    step="0.2"
+                    .value=${String(W)}
+                    @change=${(g) => {
+    const A = Number(g.target.value);
+    e.setEntityValue("number", "charge_port_x_offset", A, `input_number.${t}_port_x`);
   }}
-          />
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-top:4px;">
-            <span>Port Vertical (Y)</span>
-            <span class="kia-num">${w.toFixed(1)}%</span>
-          </div>
-          <input
-            type="range"
-            min="10"
-            max="90"
-            step="0.2"
-            .value=${String(w)}
-            @change=${(p) => {
-    const y = Number(p.target.value);
-    e.setEntityValue("number", "charge_port_y_offset", y, `input_number.${t}_port_y`);
+                  />
+                  <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-top:4px;">
+                    <span>Port Vertical (Y)</span>
+                    <span class="kia-num">${F.toFixed(1)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="10"
+                    max="90"
+                    step="0.2"
+                    .value=${String(F)}
+                    @change=${(g) => {
+    const A = Number(g.target.value);
+    e.setEntityValue("number", "charge_port_y_offset", A, `input_number.${t}_port_y`);
   }}
-          />
-        </div>
+                  />
+                </div>
 
-        <div class="cfg-input-grid">
-          <div class="cfg-field">
-            <label for="kia-cfg-vname">Vehicle Name</label>
-            <input
-              id="kia-cfg-vname"
-              type="text"
-              .value=${i}
-              @change=${(p) => {
-    const y = p.target.value.trim();
-    y && e.callCockpit("update_config", { vehicle_name: y });
+                <div class="cfg-input-grid">
+                  <div class="cfg-field">
+                    <label for="kia-cfg-vname">Vehicle Name</label>
+                    <input
+                      id="kia-cfg-vname"
+                      type="text"
+                      .value=${i}
+                      @change=${(g) => {
+    const A = g.target.value.trim();
+    A && e.callCockpit("update_config", { vehicle_name: A });
   }}
-            />
-          </div>
-          <div class="cfg-field">
-            <label for="kia-cfg-hero">Hero Image Path</label>
-            <input
-              id="kia-cfg-hero"
-              type="text"
-              .value=${r}
-              placeholder="/local/ev9/hero.png"
-              @change=${(p) => {
-    const y = p.target.value.trim();
-    y && e.callCockpit("update_config", { hero_image: y });
+                    />
+                  </div>
+                  <div class="cfg-field">
+                    <label for="kia-cfg-hero">Hero Image Path</label>
+                    <input
+                      id="kia-cfg-hero"
+                      type="text"
+                      .value=${r}
+                      placeholder=${Q}
+                      @change=${(g) => {
+    const A = g.target.value.trim();
+    A && e.callCockpit("update_config", { hero_image: A });
   }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. Closure Alerts & Currency (uses fixed currency_symbol native slug!) -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
-        <div class="kia-eyebrow">CLOSURE ALERTS &amp; CURRENCY</div>
-        <div class="kia-grid-2" style="gap:6px;">
-          ${[
-    { cs: "Silhouette Pins", ic: "mdi:map-marker-radius-outline" },
-    { cs: "Universal Pill", ic: "mdi:tag-outline" }
-  ].map(
-    (p) => h`
-              <button
-                class="kia-btn kia-pill-btn ${o === p.cs ? "active-sky" : ""}"
-                style="height:32px;font-size:10.5px;"
-                @click=${() => {
-      v(a, "light"), e.setEntityValue("select", "closure_indicator_style", p.cs, `input_select.${t}_closure_style`);
-    }}
-              >
-                <ha-icon icon=${p.ic} style="--mdc-icon-size:14px"></ha-icon>
-                ${p.cs}
-              </button>
-            `
-  )}
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
-          ${["$", "€", "£", "C$", "A$"].map(
-    (p) => h`
-              <button
-                class="kia-btn kia-pill-btn ${$ === p ? "active-emerald" : ""}"
-                style="height:30px;padding:0;font-size:11px;"
-                @click=${() => {
-      v(a, "light"), e.setEntityValue("select", "currency_symbol", p, `input_select.${t}_currency`);
-    }}
-              >
-                ${p}
-              </button>
-            `
-  )}
-        </div>
-      </section>
-
-      <!-- 6. Pack, Energy Rates & Alerts -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="kia-card-hdr" style="margin-bottom:0;">
-          <span class="kia-eyebrow">PACK, RATES &amp; ALERTS</span>
-          <button
-            class="kia-btn kia-badge ${E ? "emerald" : ""}"
-            @click=${() => {
-    v(a, "light"), e.setEntityValue("switch", "alerts", !E, `input_boolean.${t}_notifications`);
-  }}
-          >
-            ${E ? "Push Alerts ON" : "Push Alerts OFF"}
-          </button>
-        </div>
-
-        <div class="kia-grid-3" style="gap:6px;">
-          <div class="cfg-field">
-            <label for="kia-cfg-pack">Pack (kWh)</label>
-            <input
-              id="kia-cfg-pack"
-              type="number"
-              step="0.1"
-              min="20"
-              max="200"
-              .value=${String(e.batteryKwh)}
-              @change=${(p) => {
-    const y = Number(p.target.value);
-    Number.isFinite(y) && e.callCockpit("update_config", { battery_kwh: y });
-  }}
-            />
-          </div>
-          <div class="cfg-field">
-            <label for="kia-cfg-acrate">AC Rate (${$})</label>
-            <input
-              id="kia-cfg-acrate"
-              type="number"
-              step="0.005"
-              min="0"
-              max="2"
-              .value=${String(e.electricityRate)}
-              @change=${(p) => {
-    const y = Number(p.target.value);
-    Number.isFinite(y) && e.callCockpit("update_config", { electricity_rate: y });
-  }}
-            />
-          </div>
-          <div class="cfg-field">
-            <label for="kia-cfg-dcrate">DC Rate (${$})</label>
-            <input
-              id="kia-cfg-dcrate"
-              type="number"
-              step="0.01"
-              min="0"
-              max="3"
-              .value=${String(e.dcRate)}
-              @change=${(p) => {
-    const y = Number(p.target.value);
-    Number.isFinite(y) && e.callCockpit("update_config", { dc_rate: y });
-  }}
-            />
-          </div>
-        </div>
-
-        <!-- Home Charger Power: 1-Tap Level 2 Breaker Presets + Fine Stepper (no fiddly slider) -->
-        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <span style="font-size:11px;font-weight:800;">Home Charger Power</span>
-            <div style="width:130px;">
-              <div class="kia-stepper">
-                <button
-                  class="kia-btn kia-step-btn"
-                  aria-label="Decrease home charger power"
-                  @click=${() => {
-    v(a, "light");
-    const p = Math.max(1.4, Number((x - 0.2).toFixed(1)));
-    e.setEntityValue("number", "home_charge_rate", p, `input_number.${t}_home_charge_kw`);
-  }}
-                >
-                  <ha-icon icon="mdi:minus" style="--mdc-icon-size:14px"></ha-icon>
-                </button>
-                <span class="kia-step-val kia-num" style="font-size:11.5px;">${x.toFixed(1)} kW</span>
-                <button
-                  class="kia-btn kia-step-btn"
-                  aria-label="Increase home charger power"
-                  @click=${() => {
-    v(a, "light");
-    const p = Math.min(19.2, Number((x + 0.2).toFixed(1)));
-    e.setEntityValue("number", "home_charge_rate", p, `input_number.${t}_home_charge_kw`);
-  }}
-                >
-                  <ha-icon icon="mdi:plus" style="--mdc-icon-size:14px"></ha-icon>
-                </button>
-              </div>
-            </div>
-          </div>
-          <div class="kia-grid-4" style="gap:5px;">
-            ${[7.2, 9.6, 11.5, 19.2].map(
-    (p) => h`
-                <button
-                  class="kia-btn kia-pill-btn kia-num ${Math.abs(x - p) < 0.09 ? "active-sky" : ""}"
-                  style="height:28px;font-size:10px;padding:0 2px;"
-                  @click=${() => {
-      v(a, "light"), e.setEntityValue("number", "home_charge_rate", p, `input_number.${t}_home_charge_kw`);
-    }}
-                >
-                  ${p} kW
-                </button>
-              `
-  )}
-          </div>
-        </div>
-
-        <!-- Low 12V Warning Threshold: 1-Tap 5% Preset Pills (no fiddly slider) -->
-        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:800;">Low 12V Warning Threshold</span>
-            <span class="kia-badge amber kia-num">${f}%</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
-            ${[50, 55, 60, 65, 70].map(
-    (p) => h`
-                <button
-                  class="kia-btn kia-pill-btn kia-num ${f === p ? "active-amber" : ""}"
-                  style="height:30px;font-size:10.5px;padding:0;"
-                  @click=${() => {
-      v(a, "light"), e.setEntityValue("number", "low_12v_warning_threshold", p, `input_number.${t}_low_12v`);
-    }}
-                >
-                  ${p}%
-                </button>
-              `
-  )}
-          </div>
-        </div>
-      </section>
-
-      <!-- 7. Smart Home Charger (EVSE) Auto-Detect & Live Controls -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="kia-card-hdr" style="margin-bottom:0;">
-          <span class="kia-eyebrow">VEHICLE &amp; HOME CHARGER</span>
-          <span class="kia-badge ${e.evseEnabled ? "emerald" : ""}">
-            ${e.evseEnabled ? "EVSE LINKED" : "VEHICLE ONLY"}
-          </span>
-        </div>
-
-        <div class="kia-grid-2" style="gap:7px;">
-          <button
-            class="kia-btn kia-pill-btn active-sky"
-            style="height:36px;border-radius:12px;"
-            @click=${() => {
-    v(a, "medium"), e.callCockpit("auto_detect_evse");
-  }}
-          >
-            <ha-icon icon="mdi:radar" style="--mdc-icon-size:15px"></ha-icon>
-            Auto-Detect
-          </button>
-
-          <button
-            class="kia-btn kia-pill-btn ${e.evseEnabled ? "active-emerald" : ""}"
-            style="height:36px;border-radius:12px;"
-            @click=${() => {
-    v(a, "light"), e.callCockpit("update_config", { evse_enabled: !e.evseEnabled });
-  }}
-          >
-            <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:15px"></ha-icon>
-            ${e.evseEnabled ? "EVSE Enabled" : "Enable EVSE"}
-          </button>
-        </div>
-
-        ${e.evseEnabled ? h`
-              <div class="cfg-input-grid">
-                <div class="cfg-field">
-                  <label for="kia-cfg-evse-brand">Charger Brand</label>
-                  <select
-                    id="kia-cfg-evse-brand"
-                    .value=${e.evsePreset}
-                    @change=${(p) => {
-    const y = p.target.value;
-    e.callCockpit("update_config", { evse_preset: y });
+                    />
+                  </div>
+                </div>
+              </section>
+            ` : p`
+              <!-- Pack, Energy Rates & Alerts -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="kia-card-hdr" style="margin-bottom:0;">
+                  <span class="kia-eyebrow">PACK, RATES &amp; ALERTS</span>
+                  <button
+                    class="kia-btn kia-badge ${y ? "emerald" : ""}"
+                    @click=${() => {
+    v(a, "light"), e.setEntityValue("switch", "alerts", !y, `input_boolean.${t}_notifications`);
   }}
                   >
-                    ${[
+                    ${y ? "Push Alerts ON" : "Push Alerts OFF"}
+                  </button>
+                </div>
+
+                <div class="kia-grid-3" style="gap:6px;">
+                  <div class="cfg-field">
+                    <label for="kia-cfg-pack">Pack (kWh)</label>
+                    <input
+                      id="kia-cfg-pack"
+                      type="number"
+                      step="0.1"
+                      min="20"
+                      max="200"
+                      .value=${String(e.batteryKwh)}
+                      @change=${(g) => {
+    const A = Number(g.target.value);
+    Number.isFinite(A) && e.callCockpit("update_config", { battery_kwh: A });
+  }}
+                    />
+                  </div>
+                  <div class="cfg-field">
+                    <label for="kia-cfg-acrate">AC Rate (${_})</label>
+                    <input
+                      id="kia-cfg-acrate"
+                      type="number"
+                      step="0.005"
+                      min="0"
+                      max="2"
+                      .value=${String(e.electricityRate)}
+                      @change=${(g) => {
+    const A = Number(g.target.value);
+    Number.isFinite(A) && e.callCockpit("update_config", { electricity_rate: A });
+  }}
+                    />
+                  </div>
+                  <div class="cfg-field">
+                    <label for="kia-cfg-dcrate">DC Rate (${_})</label>
+                    <input
+                      id="kia-cfg-dcrate"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="3"
+                      .value=${String(e.dcRate)}
+                      @change=${(g) => {
+    const A = Number(g.target.value);
+    Number.isFinite(A) && e.callCockpit("update_config", { dc_rate: A });
+  }}
+                    />
+                  </div>
+                </div>
+
+                <!-- Home Charger Power: 1-Tap Level 2 Breaker Presets + Fine Stepper -->
+                <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span style="font-size:11px;font-weight:800;">Home Charger Power</span>
+                    <div style="width:130px;">
+                      <div class="kia-stepper">
+                        <button
+                          class="kia-btn kia-step-btn"
+                          aria-label="Decrease home charger power"
+                          @click=${() => {
+    v(a, "light");
+    const g = Math.max(1.4, Number((x - 0.2).toFixed(1)));
+    e.setEntityValue("number", "home_charge_rate", g, `input_number.${t}_home_charge_kw`);
+  }}
+                        >
+                          <ha-icon icon="mdi:minus" style="--mdc-icon-size:14px"></ha-icon>
+                        </button>
+                        <span class="kia-step-val kia-num" style="font-size:11.5px;">${x.toFixed(1)} kW</span>
+                        <button
+                          class="kia-btn kia-step-btn"
+                          aria-label="Increase home charger power"
+                          @click=${() => {
+    v(a, "light");
+    const g = Math.min(19.2, Number((x + 0.2).toFixed(1)));
+    e.setEntityValue("number", "home_charge_rate", g, `input_number.${t}_home_charge_kw`);
+  }}
+                        >
+                          <ha-icon icon="mdi:plus" style="--mdc-icon-size:14px"></ha-icon>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="kia-grid-4" style="gap:5px;">
+                    ${[7.2, 9.6, 11.5, 19.2].map(
+    (g) => p`
+                        <button
+                          class="kia-btn kia-pill-btn kia-num ${Math.abs(x - g) < 0.09 ? "active-sky" : ""}"
+                          style="height:28px;font-size:10px;padding:0 2px;"
+                          @click=${() => {
+      v(a, "light"), e.setEntityValue("number", "home_charge_rate", g, `input_number.${t}_home_charge_kw`);
+    }}
+                        >
+                          ${g} kW
+                        </button>
+                      `
+  )}
+                  </div>
+                </div>
+
+                <!-- Low 12V Warning Threshold: 1-Tap 5% Preset Pills -->
+                <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:11px;font-weight:800;">Low 12V Warning Threshold</span>
+                    <span class="kia-badge amber kia-num">${b}%</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
+                    ${[50, 55, 60, 65, 70].map(
+    (g) => p`
+                        <button
+                          class="kia-btn kia-pill-btn kia-num ${b === g ? "active-amber" : ""}"
+                          style="height:30px;font-size:10.5px;padding:0;"
+                          @click=${() => {
+      v(a, "light"), e.setEntityValue("number", "low_12v_warning_threshold", g, `input_number.${t}_low_12v`);
+    }}
+                        >
+                          ${g}%
+                        </button>
+                      `
+  )}
+                  </div>
+                </div>
+              </section>
+
+              <!-- Smart Home Charger (EVSE) Auto-Detect & Live Controls -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="kia-card-hdr" style="margin-bottom:0;">
+                  <span class="kia-eyebrow">VEHICLE &amp; HOME CHARGER</span>
+                  <span class="kia-badge ${e.evseEnabled ? "emerald" : ""}">
+                    ${e.evseEnabled ? "EVSE LINKED" : "VEHICLE ONLY"}
+                  </span>
+                </div>
+
+                <div class="kia-grid-2" style="gap:7px;">
+                  <button
+                    class="kia-btn kia-pill-btn active-sky"
+                    style="height:36px;border-radius:12px;"
+                    @click=${() => {
+    v(a, "medium"), e.callCockpit("auto_detect_evse");
+  }}
+                  >
+                    <ha-icon icon="mdi:radar" style="--mdc-icon-size:15px"></ha-icon>
+                    Auto-Detect
+                  </button>
+
+                  <button
+                    class="kia-btn kia-pill-btn ${e.evseEnabled ? "active-emerald" : ""}"
+                    style="height:36px;border-radius:12px;"
+                    @click=${() => {
+    v(a, "light"), e.callCockpit("update_config", { evse_enabled: !e.evseEnabled });
+  }}
+                  >
+                    <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:15px"></ha-icon>
+                    ${e.evseEnabled ? "EVSE Enabled" : "Enable EVSE"}
+                  </button>
+                </div>
+
+                ${e.evseEnabled ? p`
+                      <div class="cfg-input-grid">
+                        <div class="cfg-field">
+                          <label for="kia-cfg-evse-brand">Charger Brand</label>
+                          <select
+                            id="kia-cfg-evse-brand"
+                            .value=${e.evsePreset}
+                            @change=${(g) => {
+    const A = g.target.value;
+    e.callCockpit("update_config", { evse_preset: A });
+  }}
+                          >
+                            ${[
     { id: "chargepoint", lbl: "ChargePoint" },
     { id: "wallbox", lbl: "Wallbox" },
     { id: "tesla", lbl: "Tesla Wall Connector" },
@@ -5605,50 +5932,51 @@ function Xi(a, e) {
     { id: "zaptec", lbl: "Zaptec" },
     { id: "custom", lbl: "Custom" }
   ].map(
-    (p) => h`<option value=${p.id} ?selected=${e.evsePreset === p.id}>${p.lbl}</option>`
+    (g) => p`<option value=${g.id} ?selected=${e.evsePreset === g.id}>${g.lbl}</option>`
   )}
-                  </select>
-                </div>
+                          </select>
+                        </div>
 
-                <div class="cfg-field">
-                  <label for="kia-cfg-evse-prefix">Entity Prefix</label>
-                  <input
-                    id="kia-cfg-evse-prefix"
-                    type="text"
-                    .value=${e.evsePrefix}
-                    placeholder="e.g. home_charger"
-                    @change=${(p) => {
-    const y = p.target.value.trim().toLowerCase();
-    e.callCockpit("update_config", { evse_prefix: y });
+                        <div class="cfg-field">
+                          <label for="kia-cfg-evse-prefix">Entity Prefix</label>
+                          <input
+                            id="kia-cfg-evse-prefix"
+                            type="text"
+                            .value=${e.evsePrefix}
+                            placeholder="e.g. home_charger"
+                            @change=${(g) => {
+    const A = g.target.value.trim().toLowerCase();
+    e.callCockpit("update_config", { evse_prefix: A });
   }}
-                  />
-                </div>
-              </div>
+                          />
+                        </div>
+                      </div>
 
-              <div class="cfg-field">
-                <label for="kia-cfg-evse-name">Display Name</label>
-                <input
-                  id="kia-cfg-evse-name"
-                  type="text"
-                  .value=${e.evseName}
-                  placeholder="Home Charger"
-                  @change=${(p) => {
-    const y = p.target.value.trim();
-    y && e.callCockpit("update_config", { evse_name: y });
+                      <div class="cfg-field">
+                        <label for="kia-cfg-evse-name">Display Name</label>
+                        <input
+                          id="kia-cfg-evse-name"
+                          type="text"
+                          .value=${e.evseName}
+                          placeholder="Home Charger"
+                          @change=${(g) => {
+    const A = g.target.value.trim();
+    A && e.callCockpit("update_config", { evse_name: A });
   }}
-                />
-              </div>
-            ` : C}
-      </section>
+                        />
+                      </div>
+                    ` : C}
+              </section>
+            `}
     </div>
   `;
 }
-var Qi = Object.defineProperty, Zi = Object.getOwnPropertyDescriptor, vt = (a, e, t, i) => {
-  for (var r = i > 1 ? void 0 : i ? Zi(e, t) : e, n = a.length - 1, s; n >= 0; n--)
+var ia = Object.defineProperty, aa = Object.getOwnPropertyDescriptor, xt = (a, e, t, i) => {
+  for (var r = i > 1 ? void 0 : i ? aa(e, t) : e, n = a.length - 1, s; n >= 0; n--)
     (s = a[n]) && (r = (i ? s(e, t, r) : s(r)) || r);
-  return i && r && Qi(e, t, r), r;
+  return i && r && ia(e, t, r), r;
 };
-const Ji = ["EV9", "EV6", "Niro EV", "EV3"], ea = [
+const ra = ["EV9", "EV6", "Niro EV", "EV3"], na = [
   { value: "cockpit", label: "Main Adaptive Cockpit" },
   { value: "climate", label: "Studio: Climate & Comfort" },
   { value: "charging", label: "Studio: Energy & Charging" },
@@ -5658,12 +5986,12 @@ const Ji = ["EV9", "EV6", "Niro EV", "EV3"], ea = [
   { value: "location", label: "Studio: Location & Quick Find" },
   { value: "config", label: "Studio: Live Configuration" }
 ];
-let Ie = class extends ve {
+let Ke = class extends le {
   setConfig(a) {
     this.config = {
       vehicle_prefix: "ev9",
       vehicle_name: "EV9",
-      hero_image: "/local/ev9/hero.png",
+      hero_image: "/kia_ev_cockpit/assets/ev9.png",
       theme_mode: "Auto",
       layout: "auto",
       view: "cockpit",
@@ -5683,19 +6011,19 @@ let Ie = class extends ve {
     );
   }
   render() {
-    if (!this.config) return h``;
-    const a = it(this.hass), e = this.config.vehicle_prefix || "ev9", t = this.config.vehicle_name || "EV9", i = this.config.hero_image || "/local/ev9/hero.png", r = this.config.theme_mode || "Auto", n = this.config.layout || "auto", s = this.config.view || "cockpit";
-    return h`
+    if (!this.config) return p``;
+    const a = Ye(this.hass), e = this.config.vehicle_prefix || "ev9", t = this.config.vehicle_name || "EV9", i = this.config.hero_image || "/kia_ev_cockpit/assets/ev9.png", r = this.config.theme_mode || "Auto", n = this.config.layout || "auto", s = this.config.view || "cockpit";
+    return p`
       <form class="ed-form" @submit=${(o) => o.preventDefault()}>
         <fieldset>
           <legend>Vehicle Identity</legend>
 
-          ${a.length > 0 ? h`
+          ${a.length > 0 ? p`
                 <div class="field">
                   <span class="field-lbl">Detected Vehicles</span>
                   <div class="chip-row">
                     ${a.map(
-      (o) => h`
+      (o) => p`
                         <button
                           type="button"
                           class="kia-btn kia-pill-btn ${e === o.prefix ? "active-sky" : ""}"
@@ -5737,8 +6065,8 @@ let Ie = class extends ve {
           <div class="field">
             <label class="field-lbl" for="kia-name">Vehicle Display Name</label>
             <div class="kia-grid-4" style="margin-bottom:4px;">
-              ${Ji.map(
-      (o) => h`
+              ${ra.map(
+      (o) => p`
                   <button
                     type="button"
                     class="kia-btn kia-pill-btn ${t === o ? "active-sky" : ""}"
@@ -5795,8 +6123,8 @@ let Ie = class extends ve {
               .value=${s}
               @change=${(o) => this._update({ view: o.target.value })}
             >
-              ${ea.map(
-      (o) => h`<option value=${o.value} ?selected=${s === o.value}>${o.label}</option>`
+              ${na.map(
+      (o) => p`<option value=${o.value} ?selected=${s === o.value}>${o.label}</option>`
     )}
             </select>
           </div>
@@ -5805,7 +6133,7 @@ let Ie = class extends ve {
             <span class="field-lbl">Theme Override</span>
             <div class="radio-grid" role="radiogroup" aria-label="Theme Override">
               ${["Auto", "Light", "Dark"].map(
-      (o) => h`
+      (o) => p`
                   <label class="radio-pill">
                     <input
                       type="radio"
@@ -5829,7 +6157,7 @@ let Ie = class extends ve {
       { id: "compact", label: "1-Col" },
       { id: "wide", label: "3-Col" }
     ].map(
-      (o) => h`
+      (o) => p`
                   <label class="radio-pill">
                     <input
                       type="radio"
@@ -5849,9 +6177,9 @@ let Ie = class extends ve {
     `;
   }
 };
-Ie.styles = [
-  Zt,
-  Ee`
+Ke.styles = [
+  ft,
+  de`
       .ed-form {
         display: flex;
         flex-direction: column;
@@ -5975,27 +6303,27 @@ Ie.styles = [
       }
     `
 ];
-vt([
-  oe({ attribute: !1 })
-], Ie.prototype, "hass", 2);
-vt([
-  oe({ attribute: !1 })
-], Ie.prototype, "config", 2);
-Ie = vt([
-  ht("kia-ev-cockpit-editor")
-], Ie);
-var ta = Object.defineProperty, ia = Object.getOwnPropertyDescriptor, je = (a, e, t, i) => {
-  for (var r = i > 1 ? void 0 : i ? ia(e, t) : e, n = a.length - 1, s; n >= 0; n--)
+xt([
+  te({ attribute: !1 })
+], Ke.prototype, "hass", 2);
+xt([
+  te({ attribute: !1 })
+], Ke.prototype, "config", 2);
+Ke = xt([
+  st("kia-ev-cockpit-editor")
+], Ke);
+var sa = Object.defineProperty, oa = Object.getOwnPropertyDescriptor, qe = (a, e, t, i) => {
+  for (var r = i > 1 ? void 0 : i ? oa(e, t) : e, n = a.length - 1, s; n >= 0; n--)
     (s = a[n]) && (r = (i ? s(e, t, r) : s(r)) || r);
-  return i && r && ta(e, t, r), r;
+  return i && r && sa(e, t, r), r;
 };
-let ye = null;
-function aa() {
-  if (ye) return ye;
+let we = null;
+function ca() {
+  if (we) return we;
   const a = window.loadCardHelpers;
-  return typeof a != "function" ? (ye = Promise.resolve(null), ye) : (ye = a().catch(() => null), ye);
+  return typeof a != "function" ? (we = Promise.resolve(null), we) : (we = a().catch(() => null), we);
 }
-let ke = class extends ve {
+let ye = class extends le {
   constructor() {
     super(...arguments), this.fallbackText = "Loading Home Assistant card…", this._failed = !1, this._card = null, this._configKey = "", this._buildSeq = 0;
   }
@@ -6010,7 +6338,7 @@ let ke = class extends ve {
   async _mountCard() {
     const a = this.renderRoot.querySelector(".embed-host");
     if (!a || !this.cardConfig) return;
-    const e = ++this._buildSeq, t = await aa();
+    const e = ++this._buildSeq, t = await ca();
     if (e === this._buildSeq) {
       if (!t) {
         this._failed = !0;
@@ -6026,14 +6354,14 @@ let ke = class extends ve {
     }
   }
   render() {
-    return h`
+    return p`
       <div class="embed-host">
-        ${this._failed ? h`<div class="embed-fallback">${this.fallbackText}</div>` : null}
+        ${this._failed ? p`<div class="embed-fallback">${this.fallbackText}</div>` : null}
       </div>
     `;
   }
 };
-ke.styles = Ee`
+ye.styles = de`
     :host {
       display: block;
       width: 100%;
@@ -6070,54 +6398,139 @@ ke.styles = Ee`
       color: var(--kia-text-muted, #94a3b8);
     }
   `;
-je([
-  oe({ attribute: !1 })
-], ke.prototype, "hass", 2);
-je([
-  oe({ attribute: !1 })
-], ke.prototype, "cardConfig", 2);
-je([
-  oe({ type: String })
-], ke.prototype, "fallbackText", 2);
-je([
-  Ti()
-], ke.prototype, "_failed", 2);
-ke = je([
-  ht("kia-ha-card-embed")
-], ke);
-var ra = Object.defineProperty, na = Object.getOwnPropertyDescriptor, bt = (a, e, t, i) => {
-  for (var r = i > 1 ? void 0 : i ? na(e, t) : e, n = a.length - 1, s; n >= 0; n--)
+qe([
+  te({ attribute: !1 })
+], ye.prototype, "hass", 2);
+qe([
+  te({ attribute: !1 })
+], ye.prototype, "cardConfig", 2);
+qe([
+  te({ type: String })
+], ye.prototype, "fallbackText", 2);
+qe([
+  ai()
+], ye.prototype, "_failed", 2);
+ye = qe([
+  st("kia-ha-card-embed")
+], ye);
+var la = Object.defineProperty, da = Object.getOwnPropertyDescriptor, pe = (a, e, t, i) => {
+  for (var r = i > 1 ? void 0 : i ? da(e, t) : e, n = a.length - 1, s; n >= 0; n--)
     (s = a[n]) && (r = (i ? s(e, t, r) : s(r)) || r);
-  return i && r && ra(e, t, r), r;
+  return i && r && la(e, t, r), r;
 };
-let We = class extends ve {
+const pa = {
+  cockpit: "Kia EV Cockpit",
+  climate: "Climate & Comfort",
+  charging: "Charging Studio",
+  diagnostics: "Diagnostics & Health",
+  analytics: "Energy Analytics",
+  departure: "Departure Planner",
+  location: "Location & Find",
+  config: "Configuration"
+}, ua = de`
+  .kia-subview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 560px;
+    margin: 0 auto 10px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: var(--kia-surface-card);
+    border: 1px solid var(--kia-border);
+    box-shadow: var(--kia-shadow-card);
+  }
+  .kia-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px 0 8px;
+    border-radius: 999px;
+    background: var(--kia-surface-pill-track);
+    border: 1px solid var(--kia-border-soft);
+    color: var(--kia-text-primary);
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .kia-subview-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--kia-text-primary);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+let Oe = class extends le {
+  constructor() {
+    super(...arguments), this._localView = null, this._onKiaNavigate = (a) => {
+      var n, s, o;
+      const e = a, t = (n = e.detail) == null ? void 0 : n.view;
+      if (!t) return;
+      const i = ((s = this.config) == null ? void 0 : s.view) || "cockpit";
+      if (((o = this.config) == null ? void 0 : o.navigation_mode) !== "subview" && i === "cockpit") {
+        if (e.preventDefault(), t === "cockpit") {
+          this._localView = null;
+          return;
+        }
+        this._localView = t;
+        try {
+          window.history.pushState({ kiaCockpitView: t }, "");
+        } catch {
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }, this._onPopState = (a) => {
+      var i, r, n;
+      const e = ((i = this.config) == null ? void 0 : i.view) || "cockpit";
+      if (((r = this.config) == null ? void 0 : r.navigation_mode) === "subview" || e !== "cockpit") return;
+      const t = (n = a.state) == null ? void 0 : n.kiaCockpitView;
+      this._localView = t && t !== "cockpit" ? t : null;
+    }, this._goBack = () => {
+      var a;
+      v(this, "light"), this._localView = null, (a = window.history.state) != null && a.kiaCockpitView && window.history.back();
+    };
+  }
+  connectedCallback() {
+    super.connectedCallback(), this.addEventListener("kia-navigate", this._onKiaNavigate), window.addEventListener("popstate", this._onPopState);
+  }
+  disconnectedCallback() {
+    this.removeEventListener("kia-navigate", this._onKiaNavigate), window.removeEventListener("popstate", this._onPopState), super.disconnectedCallback();
+  }
   /** Expose the zero-YAML Visual Card Editor in Home Assistant's Lovelace UI. */
   static getConfigElement() {
     return document.createElement("kia-ev-cockpit-editor");
   }
   /** Auto-populate sensible defaults from live HA entities when adding the card via UI. */
   static getStubConfig(a) {
-    const e = it(a)[0];
+    const e = Ye(a)[0];
     return {
       type: "custom:kia-ev-cockpit-card",
       vehicle_prefix: (e == null ? void 0 : e.prefix) || "ev9",
       vehicle_name: (e == null ? void 0 : e.name) || "EV9",
-      hero_image: (e == null ? void 0 : e.heroImage) || "/local/ev9/hero.png",
+      hero_image: (e == null ? void 0 : e.heroImage) || Q,
       theme_mode: "Auto",
       layout: "auto",
-      view: "cockpit"
+      view: "cockpit",
+      navigation_mode: "in_card"
     };
   }
   setConfig(a) {
     this.config = {
       vehicle_prefix: "ev9",
       vehicle_name: "EV9",
-      hero_image: "/local/ev9/hero.png",
+      hero_image: Q,
       theme_mode: "Auto",
       layout: "auto",
       view: "cockpit",
+      navigation_mode: "in_card",
       ...a
-    }, this._syncThemeAttr(this.config.theme_mode || "Auto");
+    }, this._localView = null, this._syncThemeAttr(this.config.theme_mode || "Auto");
   }
   getCardSize() {
     var a;
@@ -6125,52 +6538,155 @@ let We = class extends ve {
   }
   updated(a) {
     if (!this.hass || !this.config) return;
-    const e = new Ht(this.hass, this.config);
+    const e = new Kt(this.hass, this.config);
     this._syncThemeAttr(e.themeMode);
   }
   _syncThemeAttr(a) {
     a === "Light" || a === "Dark" ? this.getAttribute("theme-mode") !== a && this.setAttribute("theme-mode", a) : this.hasAttribute("theme-mode") && this.removeAttribute("theme-mode");
   }
   render() {
-    if (!this.hass || !this.config) return h``;
-    const a = new Ht(this.hass, this.config);
-    switch (this.config.view || "cockpit") {
+    if (!this.hass || !this.config) return p``;
+    const a = new Kt(this.hass, this.config), e = this.config.view || "cockpit", t = this._localView || e, i = this._localView !== null && this._localView !== "cockpit";
+    let r;
+    switch (t) {
       case "climate":
-        return Ii(this, a);
+        r = Ki(this, a);
+        break;
       case "charging":
-        return Wi(this, a);
+        r = Gi(this, a);
+        break;
       case "diagnostics":
-        return Ki(this, a);
+        r = Xi(this, a);
+        break;
       case "analytics":
-        return Gi(this, a);
+        r = Zi(this, a);
+        break;
       case "departure":
-        return qi(this, a);
+        r = Ji(this, a);
+        break;
       case "location":
-        return Yi(this, a);
+        r = ea(this, a);
+        break;
       case "config":
-        return Xi(this, a);
+        r = ta(this, a);
+        break;
       case "cockpit":
       default:
-        return Ui(this, a);
+        r = Bi(this, a);
+        break;
     }
+    return i ? p`
+      <div>
+        <div class="kia-subview-bar">
+          <button type="button" class="kia-btn kia-back-btn" @click=${this._goBack}>
+            <ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:17px"></ha-icon>
+            Back
+          </button>
+          <span class="kia-subview-title">${pa[t]}</span>
+          <span class="kia-badge sky" style="flex-shrink:0;">${a.liveVehicleName}</span>
+        </div>
+        ${r}
+      </div>
+    ` : r;
   }
 };
-We.styles = [
-  Zt,
-  Ri,
-  Hi,
-  Bi
+Oe.styles = [
+  ft,
+  Ui,
+  ji,
+  Yi,
+  ua
 ];
-bt([
-  oe({ attribute: !1 })
-], We.prototype, "hass", 2);
-bt([
-  oe({ attribute: !1 })
-], We.prototype, "config", 2);
-We = bt([
-  ht("kia-ev-cockpit-card")
-], We);
-const sa = [
+pe([
+  te({ attribute: !1 })
+], Oe.prototype, "hass", 2);
+pe([
+  te({ attribute: !1 })
+], Oe.prototype, "config", 2);
+pe([
+  ai()
+], Oe.prototype, "_localView", 2);
+Oe = pe([
+  st("kia-ev-cockpit-card")
+], Oe);
+let Ne = class extends le {
+  constructor() {
+    super(...arguments), this.narrow = !1;
+  }
+  render() {
+    var n, s;
+    if (!this.hass) return p``;
+    const a = Ye(this.hass), e = ((n = this.panel) == null ? void 0 : n.config) || {}, t = String(e.kia_prefix || ((s = a[0]) == null ? void 0 : s.prefix) || "ev9").trim().toLowerCase(), i = a.find((o) => o.prefix === t) || a[0], r = {
+      type: "custom:kia-ev-cockpit-card",
+      vehicle_prefix: t,
+      vehicle_name: String(e.vehicle_name || (i == null ? void 0 : i.name) || "EV9"),
+      hero_image: (i == null ? void 0 : i.heroImage) || Q,
+      theme_mode: "Auto",
+      layout: "auto",
+      view: "cockpit",
+      navigation_mode: "in_card"
+    };
+    return p`
+      ${this.narrow ? p`
+            <div class="panel-top">
+              <div class="panel-menu-wrap">
+                <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
+                <span style="font-size:13px;font-weight:800;letter-spacing:-0.01em;">
+                  ${r.vehicle_name} Cockpit
+                </span>
+              </div>
+            </div>
+          ` : C}
+      <div class="panel-body">
+        <kia-ev-cockpit-card .hass=${this.hass} .config=${r}></kia-ev-cockpit-card>
+      </div>
+    `;
+  }
+};
+Ne.styles = [
+  ft,
+  de`
+      :host {
+        display: block;
+        min-height: 100vh;
+        width: 100%;
+        box-sizing: border-box;
+        background: var(--primary-background-color, light-dark(#f4f6f9, #05080e));
+        padding: env(safe-area-inset-top, 0px) 10px calc(18px + env(safe-area-inset-bottom, 0px));
+      }
+      .panel-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 1220px;
+        margin: 0 auto 4px;
+        min-height: 40px;
+      }
+      .panel-menu-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--kia-text-primary);
+      }
+      .panel-body {
+        max-width: 1220px;
+        margin: 0 auto;
+      }
+    `
+];
+pe([
+  te({ attribute: !1 })
+], Ne.prototype, "hass", 2);
+pe([
+  te({ type: Boolean })
+], Ne.prototype, "narrow", 2);
+pe([
+  te({ attribute: !1 })
+], Ne.prototype, "panel", 2);
+Ne = pe([
+  st("kia-ev-cockpit-panel")
+], Ne);
+const ga = [
   { title: "Climate & Comfort Systems", path: "climate", icon: "mdi:fan" },
   { title: "Energy & Charging Studio", path: "charging", icon: "mdi:ev-station" },
   { title: "Vehicle Diagnostics & Health", path: "diagnostics", icon: "mdi:car-info" },
@@ -6179,24 +6695,25 @@ const sa = [
   { title: "Vehicle Location & Quick Find", path: "location", icon: "mdi:map-marker-outline" },
   { title: "Dashboard Configuration", path: "config", icon: "mdi:tune-variant" }
 ];
-class oa extends HTMLElement {
+class ha extends HTMLElement {
   static async generateDashboard(e) {
-    const t = (e == null ? void 0 : e.config) ?? {}, i = it(e == null ? void 0 : e.hass), r = t.vehicle_prefix ? {
+    const t = (e == null ? void 0 : e.config) ?? {}, i = Ye(e == null ? void 0 : e.hass), r = t.vehicle_prefix ? {
       prefix: t.vehicle_prefix.trim().toLowerCase(),
       name: t.vehicle_name || t.vehicle_prefix.toUpperCase(),
-      heroImage: t.hero_image || `/local/${t.vehicle_prefix.trim().toLowerCase()}/hero.png`
+      heroImage: t.hero_image || Q
     } : i[0] || {
       prefix: "ev9",
       name: t.vehicle_name || "EV9",
-      heroImage: t.hero_image || "/local/ev9/hero.png"
+      heroImage: t.hero_image || Q
     }, n = {
       type: "custom:kia-ev-cockpit-card",
       vehicle_prefix: r.prefix,
       vehicle_name: t.vehicle_name || r.name,
       hero_image: t.hero_image || r.heroImage,
       theme_mode: t.theme_mode || "Auto",
-      layout: t.layout || "auto"
-    }, s = t.vehicle_prefix ? [] : i.filter((l) => l.prefix !== r.prefix), o = [
+      layout: t.layout || "auto",
+      navigation_mode: "subview"
+    }, s = t.vehicle_prefix ? [] : i.filter((c) => c.prefix !== r.prefix), o = [
       {
         title: n.vehicle_name,
         path: "cockpit",
@@ -6204,30 +6721,31 @@ class oa extends HTMLElement {
         panel: !0,
         cards: [{ ...n, view: "cockpit" }]
       },
-      ...s.map((l) => ({
-        title: l.name,
-        path: `cockpit-${l.prefix}`,
+      ...s.map((c) => ({
+        title: c.name,
+        path: `cockpit-${c.prefix}`,
         icon: "mdi:car-electric",
         panel: !0,
         cards: [
           {
             type: "custom:kia-ev-cockpit-card",
-            vehicle_prefix: l.prefix,
-            vehicle_name: l.name,
-            hero_image: l.heroImage,
+            vehicle_prefix: c.prefix,
+            vehicle_name: c.name,
+            hero_image: c.heroImage,
             theme_mode: t.theme_mode || "Auto",
             layout: t.layout || "auto",
-            view: "cockpit"
+            view: "cockpit",
+            navigation_mode: "in_card"
           }
         ]
       })),
-      ...sa.map((l) => ({
-        title: l.title,
-        path: l.path,
-        icon: l.icon,
+      ...ga.map((c) => ({
+        title: c.title,
+        path: c.path,
+        icon: c.icon,
         subview: !0,
         panel: !0,
-        cards: [{ ...n, view: l.path }]
+        cards: [{ ...n, view: c.path }]
       }))
     ];
     return {
@@ -6236,35 +6754,37 @@ class oa extends HTMLElement {
     };
   }
 }
-class ca extends HTMLElement {
+class ma extends HTMLElement {
   static async generateView(e) {
-    const t = (e == null ? void 0 : e.config) ?? {}, i = it(e == null ? void 0 : e.hass)[0], r = (t.vehicle_prefix || (i == null ? void 0 : i.prefix) || "ev9").trim().toLowerCase();
+    const t = (e == null ? void 0 : e.config) ?? {}, i = Ye(e == null ? void 0 : e.hass)[0];
     return {
       panel: !0,
       cards: [
         {
           type: "custom:kia-ev-cockpit-card",
-          vehicle_prefix: r,
+          vehicle_prefix: (t.vehicle_prefix || (i == null ? void 0 : i.prefix) || "ev9").trim().toLowerCase(),
           vehicle_name: t.vehicle_name || (i == null ? void 0 : i.name) || "EV9",
-          hero_image: t.hero_image || (i == null ? void 0 : i.heroImage) || `/local/${r}/hero.png`,
+          hero_image: t.hero_image || (i == null ? void 0 : i.heroImage) || Q,
           theme_mode: t.theme_mode || "Auto",
           layout: t.layout || "auto",
-          view: t.view || "cockpit"
+          view: t.view || "cockpit",
+          navigation_mode: "in_card"
         }
       ]
     };
   }
 }
-customElements.get("ll-strategy-dashboard-kia-ev-cockpit") || customElements.define("ll-strategy-dashboard-kia-ev-cockpit", oa);
-customElements.get("ll-strategy-view-kia-ev-cockpit") || customElements.define("ll-strategy-view-kia-ev-cockpit", ca);
-const et = window;
-et.customCards = et.customCards || [];
-et.customCards.some((a) => a.type === "kia-ev-cockpit-card") || et.customCards.push({
+customElements.get("ll-strategy-dashboard-kia-ev-cockpit") || customElements.define("ll-strategy-dashboard-kia-ev-cockpit", ha);
+customElements.get("ll-strategy-view-kia-ev-cockpit") || customElements.define("ll-strategy-view-kia-ev-cockpit", ma);
+const rt = window;
+rt.customCards = rt.customCards || [];
+rt.customCards.some((a) => a.type === "kia-ev-cockpit-card") || rt.customCards.push({
   type: "kia-ev-cockpit-card",
   name: "Kia EV Cockpit",
-  description: "Zero-YAML Adaptive Atelier Cockpit for Kia EVs (EV9, EV6, EV3, Niro EV) with visual editor & 7 native HA subviews.",
+  description: "Zero-YAML Adaptive Atelier Cockpit for Kia EVs (EV9, EV6, EV3, Niro EV) with visual editor, sidebar panel & self-contained studios.",
   preview: !0
 });
 export {
-  We as KiaEvCockpitCard
+  Oe as KiaEvCockpitCard,
+  Ne as KiaEvCockpitPanel
 };

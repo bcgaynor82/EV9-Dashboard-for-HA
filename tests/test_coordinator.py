@@ -172,10 +172,19 @@ def _install_ha_stubs() -> None:
     tm_mod.TimeEntity = Entity  # type: ignore[attr-defined]
     sys.modules["homeassistant.components.time"] = tm_mod
 
-    # frontend / http / config_validation (for __init__.py if imported)
+    # frontend / panel_custom / http / config_validation (for __init__.py if imported)
     fe_mod = types.ModuleType("homeassistant.components.frontend")
     fe_mod.add_extra_js_url = lambda hass, url: None  # type: ignore[attr-defined]
+    fe_mod.async_remove_panel = lambda hass, url_path: None  # type: ignore[attr-defined]
     sys.modules["homeassistant.components.frontend"] = fe_mod
+
+    pc_mod = types.ModuleType("homeassistant.components.panel_custom")
+
+    async def _stub_register_panel(*a: Any, **kw: Any) -> None:
+        return None
+
+    pc_mod.async_register_panel = _stub_register_panel  # type: ignore[attr-defined]
+    sys.modules["homeassistant.components.panel_custom"] = pc_mod
 
     http_mod = types.ModuleType("homeassistant.components.http")
     http_mod.StaticPathConfig = lambda *a, **kw: (a, kw)  # type: ignore[attr-defined]
@@ -593,14 +602,14 @@ def test_all_six_platforms_register_36_entities() -> None:
         counts[name] = len(added)
 
     assert counts == {
-        "sensor": 11,
+        "sensor": 13,
         "binary_sensor": 2,
         "switch": 5,
         "number": 8,
         "select": 7,
         "time": 3,
     }
-    assert sum(counts.values()) == 36
+    assert sum(counts.values()) == 38
 
     # Verify zero-YAML strategy discovery metadata on KiaHybridComfortAvailableSensor
     bs_entities: list[Any] = []
@@ -608,7 +617,7 @@ def test_all_six_platforms_register_36_entities() -> None:
     meta = bs_entities[0].extra_state_attributes
     assert meta["kia_prefix"] == "ev9"
     assert meta["vehicle_name"] == "EV9"
-    assert meta["hero_image"] == "/local/ev9/hero.png"
+    assert meta["hero_image"] == "/kia_ev_cockpit/assets/ev9.png"
     assert meta["evse_enabled"] is True
     assert isinstance(meta["preset_winter"], dict)
     assert meta["preset_winter"]["t"] == 74
@@ -680,10 +689,10 @@ def test_evse_auto_detect_tpms_psi_port_door_and_hvac_reconciliation() -> None:
         },
     )
     tpms = mgr.read_tpms_detail()
-    assert tpms["fl"] == {"pressure": 36, "low": False}
-    assert tpms["fr"] == {"pressure": 29, "low": True}
-    assert tpms["rl"] == {"pressure": 36, "low": False}
-    assert tpms["rr"] == {"pressure": 35, "low": False}
+    assert tpms["fl"] == {"pressure": 36, "unit": "PSI", "low": False}
+    assert tpms["fr"] == {"pressure": 29, "unit": "PSI", "low": True}
+    assert tpms["rl"] == {"pressure": 36, "unit": "PSI", "low": False}
+    assert tpms["rr"] == {"pressure": 35, "unit": "PSI", "low": False}
     assert mgr.read_charge_port_open() is True
     assert mgr.read_vehicle_charging_current() == "90%"
 
@@ -777,10 +786,12 @@ def test_regional_capabilities_matrix() -> None:
     assert _caps_for(2, 1)["off_peak"] is True
     assert _caps_for(2, 1)["windows"] is False
     assert _caps_for(2, 1)["hazard_lights"] is False
-    # Brazil (region=8): all except charge_port supported
+    # Brazil (region=8): Flash supported, Horn & Charge Port NOT supported
     assert _caps_for(8, 2)["windows"] is True
     assert _caps_for(8, 2)["charge_port"] is False
     assert _caps_for(8, 2)["charging_current"] is True
+    assert _caps_for(8, 2)["hazard_lights"] is True
+    assert _caps_for(8, 2)["horn_lights"] is False
     # Europe / AU / NZ / IN / CN / EU-CCI: all 6 supported
     for reg in (1, 4, 5, 6, 7, 9):
         assert all(_caps_for(reg, 1).values())
@@ -792,3 +803,136 @@ def test_regional_capabilities_matrix() -> None:
 
     hass.states.set("sensor.ev9_data", "ok", {"vehicle_data": {"vehicleStatus": {}}})
     assert all(v is True for v in mgr.read_regional_capabilities().values())
+
+
+def test_celsius_departure_temp_presets_and_tpms_units() -> None:
+    hass, mgr = _make_manager()
+    hass.states.set("climate.ev9_climate_control", "off", {"temperature_unit": "°C", "temperature": 21})
+
+    # Stepping departure temp on °C stays inside 17-27°C instead of jumping to 62°F
+    mgr.data["departure_temp"] = 21.0
+    assert mgr.step_departure_temp(-1) == 20
+    assert mgr.step_departure_temp(-10) == 17
+    assert mgr.step_departure_temp(20) == 27
+
+    # Default Winter/Summer presets auto-map to 23°C / 20°C on Celsius systems
+    asyncio.run(mgr.async_apply_comfort_preset("winter"))
+    assert mgr.data["target_temp"] == 23.0
+    asyncio.run(mgr.async_apply_comfort_preset("summer"))
+    assert mgr.data["target_temp"] == 20.0
+
+    # Auto-detect TPMS pressure units (bar, kPa, PSI)
+    hass.states.set(
+        "sensor.ev9_data",
+        "ok",
+        {
+            "vehicle_data": {
+                "lastVehicleInfo": {
+                    "vehicleStatusRpt": {
+                        "vehicleStatus": {
+                            "tirePressureDetail": {
+                                "row1": {
+                                    "Left": {"tire": {"pressure": 2.6, "pressureLow": False}},
+                                    "Right": {"tire": {"pressure": 255, "pressureLow": False}},
+                                },
+                                "row2": {
+                                    "Left": {"tire": {"pressure": 38, "pressureLow": False}},
+                                    "Right": {"tire": {"pressure": 2.4, "unit": "bar", "pressureLow": True}},
+                                },
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+    tpms = mgr.read_tpms_detail()
+    assert tpms["fl"] == {"pressure": 2.6, "unit": "bar", "low": False}
+    assert tpms["fr"] == {"pressure": 255, "unit": "kPa", "low": False}
+    assert tpms["rl"] == {"pressure": 38, "unit": "PSI", "low": False}
+    assert tpms["rr"] == {"pressure": 2.4, "unit": "bar", "low": True}
+
+
+def test_overnight_departure_charge_and_one_shot_100() -> None:
+    hass, mgr = _make_manager(evse_enabled=False)
+    hass.states.set("device_tracker.ev9_location", "home")
+    hass.states.set("binary_sensor.ev9_ev_battery_plug", "on")
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "off")
+    hass.states.set("sensor.ev9_ev_battery_level", "10")
+    hass.states.set("number.ev9_ac_charging_limit", "100")
+    mgr.data["departure_enabled"] = True
+    mgr.data["departure_weekdays"] = True
+    mgr.data["home_charge_kw"] = 9.6
+    mgr.data["battery_kwh"] = 99.8
+    mgr.data["departure_buffer"] = 15.0
+
+    # Sunday 22:00 charging for Monday 07:00 (needs ~9.6h -> start_dt is 21:20 Sunday!)
+    sunday_night = datetime(2026, 12, 27, 22, 0, 0)  # Sunday
+    ready_t = time(7, 0)
+    ready_today_past = sunday_night.replace(hour=7, minute=0)
+    asyncio.run(mgr._check_departure_charge(sunday_night, ready_today_past, ready_t))
+    assert ("switch", "turn_on", {"entity_id": "switch.ev9_ev_charging"}) in hass.services.calls
+
+    # One-shot 100% Tonight toggle snapshots normal limit, sets 100%, and auto-restores
+    hass.services.calls.clear()
+    hass.states.set("number.ev9_ac_charging_limit", "80")
+    armed = asyncio.run(mgr.async_toggle_one_shot_100())
+    assert armed is True
+    assert mgr.data["one_shot_100"] is True
+    assert mgr.data["one_shot_saved_limit"] == 80.0
+    assert ("number", "set_value", {"entity_id": "number.ev9_ac_charging_limit", "value": 100}) in hass.services.calls
+
+    hass.services.calls.clear()
+    asyncio.run(mgr._async_restore_one_shot_100())
+    assert mgr.data["one_shot_100"] is False
+    assert ("number", "set_value", {"entity_id": "number.ev9_ac_charging_limit", "value": 80}) in hass.services.calls
+
+
+def test_12v_iccu_health_parked_duration_and_live_evse_reattach() -> None:
+    hass, mgr = _make_manager(evse_enabled=False)
+    hass.states.set("binary_sensor.ev9_engine", "off")
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "off")
+    hass.states.set("sensor.ev9_car_battery_level", "78")
+
+    # Initial baseline sample does not count as top-up
+    assert mgr.record_12v_sample(78.0, now_ts=1_700_000_000.0) is False
+    # Dip to 70%
+    assert mgr.record_12v_sample(70.0, now_ts=1_700_003_600.0) is False
+    # Parked HV -> 12V jump of +12% counts as top-up cycle
+    assert mgr.record_12v_sample(82.0, now_ts=1_700_007_200.0) is True
+    h = mgr.read_12v_health()
+    assert h["topups_today"] == 1
+    assert h["topups_7d"] == 1
+    assert h["status"] == "Healthy"
+    assert len(h["history"]) == 3
+
+    # 3 top-ups today escalates status to Elevated Top-Ups
+    mgr.data["topups_12v_today"] = 3
+    assert mgr.read_12v_health()["status"] == "Elevated Top-Ups"
+
+    # Midnight rollover shifts today into 7-day rolling bucket and resets today to 0
+    mgr.rollover_ledger(datetime(2026, 12, 29, 0, 1))
+    assert mgr.data["topups_12v_today"] == 0
+    assert mgr.data["topups_12v_daily"][-1] == 3
+
+    # Parked duration formatting
+    mgr.data["parked_since"] = "2026-12-29T10:00:00+00:00"
+    assert mgr.compute_parked_duration(datetime(2026, 12, 29, 12, 15, tzinfo=timezone.utc)) == "2h 15m"
+    hass.states.set("binary_sensor.ev9_engine", "on")
+    assert mgr.compute_parked_duration(datetime(2026, 12, 29, 12, 15, tzinfo=timezone.utc)) == "Driving"
+
+    # Live EVSE config update re-attaches listeners when active
+    reattached = {"count": 0}
+    orig_reattach = mgr._reattach_listeners
+    mgr._unsubs.append(lambda: None)
+    mgr._reattach_listeners = lambda: reattached.__setitem__("count", reattached["count"] + 1)  # type: ignore[method-assign]
+    mgr.update_config({"evse_enabled": True, "evse_preset": "wallbox", "evse_prefix": "garage"})
+    assert reattached["count"] == 1
+    mgr._reattach_listeners = orig_reattach  # type: ignore[method-assign]
+
+    # Multi-vehicle notification scoping: EV6 action does not lock EV9
+    hass_ev6 = FakeHass()
+    entry_ev6 = FakeConfigEntry(data={CONF_VEHICLE_NAME: "EV6", CONF_KIA_PREFIX: "ev6"})
+    mgr_ev6 = KiaCockpitManager(hass_ev6, entry_ev6)
+    assert mgr_ev6._notif_action("LOCK_NOW") == "EV6_LOCK_NOW"
+    assert mgr._notif_action("LOCK_NOW") == "EV9_LOCK_NOW"

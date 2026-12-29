@@ -412,3 +412,31 @@ auto_detect_evse:
       default: ev9
       selector:
         text:
+
+toggle_one_shot_100:
+  name: Toggle 100% Tonight Only Charge Override
+  description: Snapshots the normal AC charging limit, bumps it to 100% for one charge cycle, and automatically restores the normal limit upon completion or unplugging.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+
+step_departure_temp:
+  name: Step Departure Target Temperature
+  description: Steps the scheduled departure cabin temperature up or down respecting °C (17-27) or °F (62-82) bounds.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    delta:
+      name: Delta
+      default: 1
+      selector:
+        number:
+          min: -5
+          max: 5
+          step: 1

@@ -44,7 +44,9 @@ from .const import (
     DEFAULT_KIA_PREFIX,
     DEFAULT_LOW_12V,
     DEFAULT_PRESET_SUMMER,
+    DEFAULT_PRESET_SUMMER_C,
     DEFAULT_PRESET_WINTER,
+    DEFAULT_PRESET_WINTER_C,
     DEFAULT_THEME_MODE,
     DEFAULT_VEHICLE_NAME,
     DOMAIN,
@@ -131,18 +133,26 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "departure_temp": 70.0,
         "departure_buffer": 15.0,
         "home_charge_kw": DEFAULT_HOME_CHARGE_KW,
-        # Off-peak TOU & AC current
+        # Off-peak TOU, AC current & One-Shot 100% Tonight override
         "off_peak_mode": "Off",
         "off_peak_start": "00:00:00",
         "off_peak_end": "06:00:00",
         "ac_current_level": "100%",
+        "one_shot_100": False,
+        "one_shot_saved_limit": 80.0,
         # Custom Winter & Summer climate presets
         "preset_winter": dict(DEFAULT_PRESET_WINTER),
         "preset_summer": dict(DEFAULT_PRESET_SUMMER),
-        # Safety & notifications
+        # Safety, notifications & E-GMP 12V / ICCU health monitor
         "notifications_enabled": True,
         "notify_service": str(cfg.get(CONF_NOTIFY_SERVICE, "")),
         "low_12v_threshold": DEFAULT_LOW_12V,
+        "parked_since": "",
+        "prev_12v_soc": 0.0,
+        "topups_12v_today": 0,
+        "topups_12v_daily": [0, 0, 0, 0, 0, 0, 0],
+        "last_12v_topup": "",
+        "soc_12v_history": [],
         # Visual & calibration settings
         "vehicle_name": str(cfg.get(CONF_VEHICLE_NAME, DEFAULT_VEHICLE_NAME)),
         "hero_image": str(cfg.get(CONF_HERO_IMAGE, DEFAULT_HERO_IMAGE)),
@@ -406,7 +416,7 @@ class KiaCockpitManager:
         return {}
 
     def read_tpms_detail(self) -> dict[str, dict[str, Any]]:
-        """Read per-tire TPMS pressures (PSI) and low-pressure flags from Kia raw payload + binary sensors."""
+        """Read per-tire TPMS pressures (auto-detected PSI/bar/kPa) and low-pressure flags."""
         vs = self.read_vehicle_raw_status()
         detail = vs.get("tirePressureDetail") if isinstance(vs.get("tirePressureDetail"), dict) else {}
         summary = vs.get("tirePressure") if isinstance(vs.get("tirePressure"), dict) else {}
@@ -421,16 +431,25 @@ class KiaCockpitManager:
             node = (detail.get(row_k) or {}).get(side_k) if isinstance(detail.get(row_k), dict) else None
             tire = node.get("tire") if isinstance(node, dict) and isinstance(node.get("tire"), dict) else {}
             raw_p = tire.get("pressure")
-            pressure: int | None = None
+            raw_u = str(tire.get("unit") or tire.get("pressureUnit") or "").strip()
+            pressure: float | int | None = None
+            unit = raw_u or "PSI"
             if raw_p is not None:
                 try:
                     pf = float(raw_p)
                     if pf > 0:
-                        pressure = int(round(pf))
+                        if not raw_u:
+                            if pf < 10.0:
+                                unit = "bar"
+                            elif pf > 120.0:
+                                unit = "kPa"
+                            else:
+                                unit = "PSI"
+                        pressure = round(pf, 1) if unit.lower() == "bar" else int(round(pf))
                 except (TypeError, ValueError):
                     pass
             low = bool(tire.get("pressureLow")) or bool(summary.get(sum_k)) or self._is_on(bs_eid)
-            out[code] = {"pressure": pressure, "low": low}
+            out[code] = {"pressure": pressure, "unit": unit, "low": low}
         return out
 
     def read_charge_port_open(self) -> bool | None:
@@ -525,14 +544,13 @@ class KiaCockpitManager:
             is_br = region == 8
             is_ca = region == 2
             is_usa_hyu = region == 3 and brand in (2, 3)
-            hazard = is_type1_or_eu or is_br or is_usa_hyu
             return {
                 "windows": is_type1_or_eu or is_br,
                 "charge_port": is_type1_or_eu,
                 "charging_current": is_type1_or_eu or is_br,
                 "off_peak": is_type1_or_eu or is_br or is_ca,
-                "hazard_lights": hazard,
-                "horn_lights": hazard,
+                "hazard_lights": is_type1_or_eu or is_br or is_usa_hyu,
+                "horn_lights": is_type1_or_eu or is_usa_hyu,
             }
 
         # Fallback when kia_uvo config entry isn't inspectable: inspect raw payload & geocoded country
@@ -565,7 +583,109 @@ class KiaCockpitManager:
             "charging_current": (not is_us) and (not is_ca) and has_type1,
             "off_peak": (not is_us) and (is_ca or has_type1),
             "hazard_lights": hazard,
-            "horn_lights": hazard,
+            "horn_lights": hazard and (not is_br),
+        }
+
+    def compute_parked_duration(self, now: datetime | None = None) -> str:
+        """Compute human-friendly elapsed parked duration (or 'Driving')."""
+        if self._is_on(f"binary_sensor.{self.prefix}_engine"):
+            return "Driving"
+        cur_now = now or dt_util.utcnow()
+        since_dt: datetime | None = None
+        raw = str(self.data.get("parked_since") or "").strip()
+        if raw:
+            try:
+                parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                if parsed.tzinfo is None and cur_now.tzinfo is not None:
+                    parsed = parsed.replace(tzinfo=cur_now.tzinfo)
+                since_dt = parsed
+            except ValueError:
+                since_dt = None
+        if since_dt is None and self.hass is not None:
+            dt_st = self.hass.states.get(f"device_tracker.{self.prefix}_location")
+            lc = getattr(dt_st, "last_changed", None) if dt_st is not None else None
+            if isinstance(lc, datetime):
+                since_dt = lc
+        if since_dt is None:
+            return "Parked"
+        if cur_now.tzinfo is not None and since_dt.tzinfo is None:
+            since_dt = since_dt.replace(tzinfo=cur_now.tzinfo)
+        elif cur_now.tzinfo is None and since_dt.tzinfo is not None:
+            cur_now = cur_now.replace(tzinfo=since_dt.tzinfo)
+        mins = max(0, int((cur_now - since_dt).total_seconds() // 60))
+        if mins < 1:
+            return "Just parked"
+        if mins < 60:
+            return f"{mins}m"
+        if mins < 1440:
+            return f"{mins // 60}h {mins % 60}m"
+        return f"{mins // 1440}d {(mins % 1440) // 60}h"
+
+    def record_12v_sample(self, soc: float, now_ts: float | None = None) -> bool:
+        """Record a 12V SOC history point and detect parked HV-to-12V top-up cycles."""
+        if soc <= 0:
+            return False
+        ts = now_ts if now_ts is not None else dt_util.utcnow().timestamp()
+        cur = int(round(soc))
+        prev = int(round(float(self.data.get("prev_12v_soc") or 0.0)))
+        parked = (not self._is_on(f"binary_sensor.{self.prefix}_engine")) and (not self.is_charging())
+        topped_up = prev > 0 and parked and (cur - prev) >= 5
+
+        hist = list(self.data.get("soc_12v_history") or [])
+        cutoff = ts - 7 * 86400.0
+        hist = [pt for pt in hist if isinstance(pt, (list, tuple)) and len(pt) == 2 and float(pt[0]) >= cutoff]
+        if not hist or abs(int(hist[-1][1]) - cur) >= 1 or (ts - float(hist[-1][0])) >= 3600.0:
+            hist.append([int(ts), cur])
+            if len(hist) > 168:
+                hist = hist[-168:]
+            self.data["soc_12v_history"] = hist
+
+        self.data["prev_12v_soc"] = float(cur)
+        if topped_up:
+            new_cnt = int(self.data.get("topups_12v_today") or 0) + 1
+            self.data["topups_12v_today"] = new_cnt
+            self.data["last_12v_topup"] = dt_util.utcnow().isoformat()
+            if new_cnt == 4 and self.hass is not None:
+                self.hass.async_create_task(
+                    self.async_notify(
+                        f"{self.vehicle_name} 12V Top-Up Alert",
+                        "12V battery has topped up 4 times today while parked — check for accessory drain or ICCU status.",
+                        tag=f"{self.prefix}_12v_topups",
+                        actions=[{"action": self._notif_action("REFRESH"), "title": "Refresh"}],
+                    )
+                )
+        self._schedule_save()
+        return topped_up
+
+    def read_12v_health(self) -> dict[str, Any]:
+        """Compute E-GMP 12V / ICCU health summary with 7-day cycle counts and SOC sparkline history."""
+        soc = self._float(f"sensor.{self.prefix}_car_battery_level", -1.0)
+        soc_val: int | None = int(round(soc)) if soc > 0 else None
+        low_thr = float(self.data.get("low_12v_threshold", DEFAULT_LOW_12V))
+        today_c = int(self.data.get("topups_12v_today") or 0)
+        raw_daily = list(self.data.get("topups_12v_daily") or [0, 0, 0, 0, 0, 0, 0])
+        daily = [int(x) for x in raw_daily[-6:]] + [today_c]
+        while len(daily) < 7:
+            daily.insert(0, 0)
+        wk_c = sum(daily)
+        if (soc_val is not None and soc_val < low_thr) or today_c >= 5:
+            status = "Watch 12V"
+        elif today_c >= 3 or wk_c >= 14:
+            status = "Elevated Top-Ups"
+        else:
+            status = "Healthy"
+        hist = list(self.data.get("soc_12v_history") or [])
+        if not hist and soc_val is not None:
+            hist = [[int(dt_util.utcnow().timestamp()), soc_val]]
+        return {
+            "status": status,
+            "soc": soc_val,
+            "low_threshold": int(round(low_thr)),
+            "topups_today": today_c,
+            "topups_7d": wk_c,
+            "last_topup": str(self.data.get("last_12v_topup") or ""),
+            "daily_counts": daily,
+            "history": hist[-96:],
         }
 
     def read_evse_status(self) -> str:
@@ -724,6 +844,13 @@ class KiaCockpitManager:
         self._alert_timers.clear()
         await self._store.async_save(dict(self.data))
 
+    def _reattach_listeners(self) -> None:
+        """Detach and re-attach reactive listeners (called when EVSE config changes live)."""
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs.clear()
+        self._attach_listeners()
+
     def _attach_listeners(self) -> None:
         p = self.prefix
         watched: list[str] = [
@@ -735,6 +862,7 @@ class KiaCockpitManager:
             f"sensor.{p}_car_battery_level",
             f"binary_sensor.{p}_ev_battery_charge",
             f"binary_sensor.{p}_ev_battery_plug",
+            f"binary_sensor.{p}_engine",
             f"binary_sensor.{p}_hvac",
             f"binary_sensor.{p}_defrost",
             f"binary_sensor.{p}_defroster",
@@ -745,6 +873,10 @@ class KiaCockpitManager:
             f"binary_sensor.{p}_hood",
             f"binary_sensor.{p}_trunk",
             f"binary_sensor.{p}_sunroof",
+            f"binary_sensor.{p}_front_left_window",
+            f"binary_sensor.{p}_front_right_window",
+            f"binary_sensor.{p}_back_left_window",
+            f"binary_sensor.{p}_back_right_window",
             f"switch.{p}_climate",
             f"climate.{p}_climate_control",
             f"switch.{p}_ev_charging",
@@ -796,7 +928,7 @@ class KiaCockpitManager:
         } and new_val != old_val:
             self.set_pending_action("")
 
-        # 2. Charging session start / DC latch / end lifecycle
+        # 2. Charging session start / DC latch / end lifecycle + One-Shot 100% auto-restore
         evse_status_eid = self.resolve_evse_entity("status")
         evse_power_eid = self.resolve_evse_entity("power")
         evse_energy_eid = self.resolve_evse_entity("energy")
@@ -809,6 +941,11 @@ class KiaCockpitManager:
             elif old_val == "on" and new_val == "off":
                 self._schedule_session_end()
                 self._schedule_alert("charge_done", 120.0, self._check_charge_done_alert)
+                if self.data.get("one_shot_100") and self._float(f"sensor.{p}_ev_battery_level", 0.0) >= 98.0:
+                    self.hass.async_create_task(self._async_restore_one_shot_100())
+        elif entity_id == f"binary_sensor.{p}_ev_battery_plug":
+            if old_val == "on" and new_val == "off" and self.data.get("one_shot_100"):
+                self.hass.async_create_task(self._async_restore_one_shot_100())
         elif evse_status_eid and entity_id == evse_status_eid:
             if (new_val or "").lower() in ACTIVE_EVSE_STATUSES and self.is_at_home():
                 self._cancel_session_end_timer()
@@ -826,6 +963,16 @@ class KiaCockpitManager:
 
         if entity_id in (evse_energy_eid, evse_cost_eid) and self.is_at_home():
             self.track_evse_peaks()
+
+        # 2b. Parked duration timestamp & E-GMP 12V / ICCU top-up cycle tracking
+        if entity_id == f"binary_sensor.{p}_engine" and old_val == "on" and new_val == "off":
+            self.data["parked_since"] = dt_util.utcnow().isoformat()
+            self._schedule_save()
+
+        if entity_id == f"sensor.{p}_car_battery_level":
+            soc_12v = self._float(entity_id, -1.0)
+            if soc_12v > 0:
+                self.record_12v_sample(soc_12v)
 
         # 3. Running driving efficiency filter on odometer updates while not charging
         if entity_id == f"sensor.{p}_odometer" and not self.is_charging():
@@ -1025,21 +1172,23 @@ class KiaCockpitManager:
         return None
 
     def rollover_ledger(self, now: datetime) -> None:
-        """Reset Weekly (Monday), Monthly (1st), and Yearly (Jan 1) ledger buckets."""
-        changed = False
+        """Reset daily 12V counters and Weekly (Monday), Monthly (1st), and Yearly (Jan 1) ledger buckets."""
+        today_12v = int(self.data.get("topups_12v_today") or 0)
+        hist = [int(x) for x in list(self.data.get("topups_12v_daily") or [0, 0, 0, 0, 0, 0, 0])]
+        hist.append(today_12v)
+        self.data["topups_12v_daily"] = hist[-7:]
+        self.data["topups_12v_today"] = 0
+        changed = True
         if now.weekday() == 0:
             self.data["week_kwh"] = 0.0
             self.data["week_cost"] = 0.0
-            changed = True
         if now.day == 1:
             self.data["month_kwh"] = 0.0
             self.data["month_cost"] = 0.0
             self.data["month_sessions"] = 0
-            changed = True
         if now.month == 1 and now.day == 1:
             self.data["year_kwh"] = 0.0
             self.data["year_cost"] = 0.0
-            changed = True
         if changed:
             self._schedule_save()
             self.async_notify_listeners()
@@ -1049,6 +1198,10 @@ class KiaCockpitManager:
         self.rollover_ledger(now)
 
     # ---------------------------------------------- Safety Alerts & Timers
+    def _notif_action(self, suffix: str) -> str:
+        """Return a vehicle-scoped actionable notification identifier to avoid multi-EV collisions."""
+        return f"{self.prefix.upper()}_{suffix}"
+
     def _cancel_alert(self, key: str) -> None:
         cancel = self._alert_timers.pop(key, None)
         if cancel:
@@ -1085,6 +1238,20 @@ class KiaCockpitManager:
                 self._schedule_alert(key, 600.0, lambda eid=entity_id: self._check_closure_alert(eid))
             else:
                 self._cancel_alert(key)
+        elif entity_id in {
+            f"sensor.{p}_data",
+            f"binary_sensor.{p}_front_left_window",
+            f"binary_sensor.{p}_front_right_window",
+            f"binary_sensor.{p}_back_left_window",
+            f"binary_sensor.{p}_back_right_window",
+        }:
+            win = self.read_window_status()
+            any_open = any(v in (1, 2) for v in win.values())
+            if any_open and not self._is_on(f"binary_sensor.{p}_engine"):
+                if "windows_open" not in self._alert_timers:
+                    self._schedule_alert("windows_open", 600.0, self._check_window_alert)
+            else:
+                self._cancel_alert("windows_open")
         elif entity_id == f"binary_sensor.{p}_ev_battery_plug":
             if new_val == "on":
                 self._schedule_alert("plugged_idle", 1200.0, self._check_plugged_idle_alert)
@@ -1152,8 +1319,8 @@ class KiaCockpitManager:
                 "Doors have remained unlocked for 15 minutes.",
                 tag=f"{self.prefix}_unlocked",
                 actions=[
-                    {"action": NOTIF_ACTION_LOCK, "title": "Lock Now"},
-                    {"action": NOTIF_ACTION_REFRESH, "title": "Refresh"},
+                    {"action": self._notif_action("LOCK_NOW"), "title": "Lock Now"},
+                    {"action": self._notif_action("REFRESH"), "title": "Refresh"},
                 ],
             )
 
@@ -1166,8 +1333,24 @@ class KiaCockpitManager:
                 f"{name} has been open for 10 minutes.",
                 tag=f"{self.prefix}_open_closure",
                 actions=[
-                    {"action": NOTIF_ACTION_LOCK, "title": "Lock Doors"},
-                    {"action": NOTIF_ACTION_REFRESH, "title": "Refresh"},
+                    {"action": self._notif_action("LOCK_NOW"), "title": "Lock Doors"},
+                    {"action": self._notif_action("REFRESH"), "title": "Refresh"},
+                ],
+            )
+
+    async def _check_window_alert(self) -> None:
+        if self._is_on(f"binary_sensor.{self.prefix}_engine"):
+            return
+        win = self.read_window_status()
+        open_codes = [k.upper() for k, v in win.items() if v in (1, 2)]
+        if open_codes:
+            await self.async_notify(
+                f"{self.vehicle_name} Window Open",
+                f"Windows ({', '.join(open_codes)}) have been open for 10 minutes while parked.",
+                tag=f"{self.prefix}_open_window",
+                actions=[
+                    {"action": self._notif_action("LOCK_NOW"), "title": "Lock Doors"},
+                    {"action": self._notif_action("REFRESH"), "title": "Refresh"},
                 ],
             )
 
@@ -1182,8 +1365,8 @@ class KiaCockpitManager:
                 f"Plugged in at {round(soc)}% but charging has not initiated.",
                 tag=f"{self.prefix}_plugged_idle",
                 actions=[
-                    {"action": NOTIF_ACTION_START_CHARGE, "title": "Start Charging"},
-                    {"action": NOTIF_ACTION_REFRESH, "title": "Refresh"},
+                    {"action": self._notif_action("START_CHARGE"), "title": "Start Charging"},
+                    {"action": self._notif_action("REFRESH"), "title": "Refresh"},
                 ],
             )
 
@@ -1194,7 +1377,7 @@ class KiaCockpitManager:
                 f"{self.vehicle_name} 12V Warning",
                 f"12V battery level has dropped to {round(lvl)}%.",
                 tag=f"{self.prefix}_low_12v",
-                actions=[{"action": NOTIF_ACTION_REFRESH, "title": "Force Refresh"}],
+                actions=[{"action": self._notif_action("REFRESH"), "title": "Force Refresh"}],
             )
 
     async def _check_climate_guard(self) -> None:
@@ -1212,24 +1395,31 @@ class KiaCockpitManager:
     def _handle_minute_tick(self, now: datetime) -> None:
         if not self.data.get("departure_enabled", False):
             return
-        if self.data.get("departure_weekdays", True) and now.weekday() >= 5:
-            return
         if not self.is_at_home():
             return
 
         ready_t = parse_time_str(str(self.data.get("ready_by", "07:30:00")))
         ready_dt = now.replace(hour=ready_t.hour, minute=ready_t.minute, second=0, microsecond=0)
+        if ready_dt <= now:
+            ready_dt = ready_dt + timedelta(days=1)
+
+        if self.data.get("departure_weekdays", True) and ready_dt.weekday() >= 5:
+            return
+
         lead_min = float(self.data.get("departure_lead", 15.0))
         clim_dt = ready_dt - timedelta(minutes=lead_min)
 
-        if now.hour == clim_dt.hour and now.minute == clim_dt.minute:
+        if now.year == clim_dt.year and now.month == clim_dt.month and now.day == clim_dt.day and now.hour == clim_dt.hour and now.minute == clim_dt.minute:
             self.hass.async_create_task(self._run_departure_climate(ready_t))
 
         if now.minute % 5 == 0:
             self.hass.async_create_task(self._check_departure_charge(now, ready_dt, ready_t))
 
     async def _run_departure_climate(self, ready_t: time) -> None:
-        dep_temp = float(self.data.get("departure_temp", 70.0))
+        is_c, lo, hi = self._climate_bounds()
+        default_dep = 21.0 if is_c else 70.0
+        raw_dep = float(self.data.get("departure_temp", default_dep))
+        dep_temp = float(max(lo, min(hi, int(round(raw_dep if lo <= raw_dep <= hi else default_dep)))))
         self.set_value("target_temp", round(dep_temp, 0))
         clim_ent = f"climate.{self.prefix}_climate_control"
         if self.hass.states.get(clim_ent) is not None:
@@ -1237,7 +1427,7 @@ class KiaCockpitManager:
                 await self.hass.services.async_call(
                     "climate",
                     "set_temperature",
-                    {"entity_id": clim_ent, "temperature": float(self.data.get("departure_temp", 70.0))},
+                    {"entity_id": clim_ent, "temperature": dep_temp},
                     blocking=False,
                 )
             except Exception:
@@ -1247,11 +1437,15 @@ class KiaCockpitManager:
             f"{self.vehicle_name} Preconditioning",
             f"Cabin preconditioning started for {ready_t.strftime('%H:%M')} departure.",
             tag=f"{self.prefix}_departure_climate",
-            actions=[{"action": NOTIF_ACTION_STOP_CLIMATE, "title": "Stop Climate"}],
+            actions=[{"action": self._notif_action("STOP_CLIMATE"), "title": "Stop Climate"}],
         )
 
     async def _check_departure_charge(self, now: datetime, ready_dt: datetime, ready_t: time) -> None:
         if not self.is_plugged_in() or self.is_charging():
+            return
+        if ready_dt <= now:
+            ready_dt = ready_dt + timedelta(days=1)
+        if self.data.get("departure_weekdays", True) and ready_dt.weekday() >= 5:
             return
         ts = now.timestamp()
         if self._last_departure_charge_ts and (ts - self._last_departure_charge_ts) < 1800.0:
@@ -1285,15 +1479,16 @@ class KiaCockpitManager:
     def _handle_notification_action(self, event: Event) -> None:
         action = str(event.data.get("action", "")).strip()
         p = self.prefix
-        if action == NOTIF_ACTION_LOCK:
+        legacy_ok = p == "ev9"
+        if action == self._notif_action("LOCK_NOW") or (legacy_ok and action == NOTIF_ACTION_LOCK):
             self.hass.async_create_task(self.async_safe_action("lock.lock", f"lock.{p}_door_lock"))
-        elif action == NOTIF_ACTION_START_CHARGE:
+        elif action == self._notif_action("START_CHARGE") or (legacy_ok and action == NOTIF_ACTION_START_CHARGE):
             self.hass.async_create_task(
                 self.async_safe_action("switch.turn_on", f"switch.{p}_ev_charging")
             )
-        elif action == NOTIF_ACTION_STOP_CLIMATE:
+        elif action == self._notif_action("STOP_CLIMATE") or (legacy_ok and action == NOTIF_ACTION_STOP_CLIMATE):
             self.hass.async_create_task(self.async_hybrid_climate_stop())
-        elif action == NOTIF_ACTION_REFRESH:
+        elif action == self._notif_action("REFRESH") or (legacy_ok and action == NOTIF_ACTION_REFRESH):
             self.hass.async_create_task(self.async_refresh_vehicle())
 
     # ---------------------------------------------------- Cockpit Actions
@@ -1403,6 +1598,68 @@ class KiaCockpitManager:
                 "climate", "set_temperature", {"entity_id": clim_ent, "temperature": nxt}, blocking=False
             )
         return nxt
+
+    def step_departure_temp(self, delta: int) -> int:
+        """Step scheduled departure cabin temperature respecting °C (17-27) or °F (62-82) bounds."""
+        is_c, lo, hi = self._climate_bounds()
+        default_t = 21 if is_c else 70
+        raw = self.data.get("departure_temp")
+        try:
+            cur = int(round(float(raw))) if raw is not None else default_t
+        except (TypeError, ValueError):
+            cur = default_t
+        base = cur if lo <= cur <= hi else default_t
+        nxt = max(lo, min(hi, base + int(delta)))
+        self.set_value("departure_temp", float(nxt))
+        return nxt
+
+    async def async_toggle_one_shot_100(self) -> bool:
+        """Toggle 100% Tonight Only one-shot AC limit override (auto-restores after charge/unplug)."""
+        p = self.prefix
+        ac_ent = f"number.{p}_ac_charging_limit"
+        if self.data.get("one_shot_100"):
+            restore = max(50, min(90, int(round(float(self.data.get("one_shot_saved_limit", 80.0))))))
+            self.data["one_shot_100"] = False
+            self._schedule_save()
+            self.set_pending_action(f"Restoring {restore}% Limit…")
+            if self.hass.states.get(ac_ent) is not None:
+                await self.hass.services.async_call(
+                    "number", "set_value", {"entity_id": ac_ent, "value": restore}, blocking=False
+                )
+            self.async_notify_listeners()
+            return False
+
+        cur_lim = int(round(self._float(ac_ent, float(self.data.get("one_shot_saved_limit", 80.0)))))
+        if 50 <= cur_lim < 100:
+            self.data["one_shot_saved_limit"] = float(cur_lim)
+        self.data["one_shot_100"] = True
+        self._schedule_save()
+        self.set_pending_action("100% Tonight Armed…")
+        if self.hass.states.get(ac_ent) is not None:
+            await self.hass.services.async_call(
+                "number", "set_value", {"entity_id": ac_ent, "value": 100}, blocking=False
+            )
+        self.async_notify_listeners()
+        return True
+
+    async def _async_restore_one_shot_100(self) -> None:
+        """Auto-restore saved AC limit after 100% Tonight session completes or cable unplugs."""
+        if not self.data.get("one_shot_100"):
+            return
+        restore = max(50, min(90, int(round(float(self.data.get("one_shot_saved_limit", 80.0))))))
+        self.data["one_shot_100"] = False
+        self._schedule_save()
+        ac_ent = f"number.{self.prefix}_ac_charging_limit"
+        if self.hass.states.get(ac_ent) is not None:
+            await self.hass.services.async_call(
+                "number", "set_value", {"entity_id": ac_ent, "value": restore}, blocking=False
+            )
+        self.async_notify_listeners()
+        await self.async_notify(
+            f"{self.vehicle_name} 100% Tonight Complete",
+            f"Auto-restored normal AC charge limit to {restore}%.",
+            tag=f"{self.prefix}_one_shot_100",
+        )
 
     async def async_hybrid_climate_start(self) -> None:
         """Start cabin climate with armed ha_kia_hyundai presets, or fall back to kia_uvo."""
@@ -1572,13 +1829,23 @@ class KiaCockpitManager:
             self.async_notify_listeners()
             return
 
-        default_cfg = DEFAULT_PRESET_WINTER if slot == "winter" else DEFAULT_PRESET_SUMMER
+        is_c, lo, hi = self._climate_bounds()
+        default_cfg = (
+            (DEFAULT_PRESET_WINTER_C if is_c else DEFAULT_PRESET_WINTER)
+            if slot == "winter"
+            else (DEFAULT_PRESET_SUMMER_C if is_c else DEFAULT_PRESET_SUMMER)
+        )
         saved = self.data.get(f"preset_{slot}")
         cfg = {**default_cfg, **(saved if isinstance(saved, dict) else {})}
 
         if "t" in cfg:
-            _, lo, hi = self._climate_bounds()
-            tgt = max(lo, min(hi, int(round(float(cfg["t"])))))
+            raw_t = float(cfg["t"])
+            # Auto-convert legacy default °F preset temperature on °C systems
+            if is_c and raw_t > 45.0:
+                raw_t = float(default_cfg["t"])
+            elif (not is_c) and raw_t < 45.0:
+                raw_t = float(default_cfg["t"])
+            tgt = max(lo, min(hi, int(round(raw_t))))
             self.data["target_temp"] = float(tgt)
             self._schedule_save()
             clim_ent = f"climate.{p}_climate_control"
@@ -1725,16 +1992,25 @@ class KiaCockpitManager:
                     changed = True
                 except (TypeError, ValueError):
                     pass
+        evse_changed = False
         if "evse_enabled" in updates and updates["evse_enabled"] is not None:
-            self.data["evse_enabled"] = bool(updates["evse_enabled"])
+            new_en = bool(updates["evse_enabled"])
+            if new_en != bool(self.data.get("evse_enabled")):
+                evse_changed = True
+            self.data["evse_enabled"] = new_en
             changed = True
         if "evse_preset" in updates and updates["evse_preset"] is not None:
             preset = str(updates["evse_preset"]).strip().lower()
             if preset in SUPPORTED_EVSE_PRESETS:
+                if preset != str(self.data.get("evse_preset", "")):
+                    evse_changed = True
                 self.data["evse_preset"] = preset
                 changed = True
         if "evse_prefix" in updates and updates["evse_prefix"] is not None:
-            self.data["evse_prefix"] = str(updates["evse_prefix"]).strip().lower()[:64]
+            pfx = str(updates["evse_prefix"]).strip().lower()[:64]
+            if pfx != str(self.data.get("evse_prefix", "")):
+                evse_changed = True
+            self.data["evse_prefix"] = pfx
             changed = True
         if "evse_name" in updates and updates["evse_name"] is not None:
             nm = str(updates["evse_name"]).strip()
@@ -1746,6 +2022,8 @@ class KiaCockpitManager:
             if style in SOC_BAR_STYLES:
                 self.data["soc_bar_style"] = style
                 changed = True
+        if evse_changed and self._unsubs:
+            self._reattach_listeners()
         if changed:
             self._schedule_save()
             self.async_notify_listeners()

@@ -6,18 +6,23 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.frontend import add_extra_js_url, async_remove_panel
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    CONF_SIDEBAR_PANEL,
     DEFAULT_KIA_PREFIX,
+    DEFAULT_SIDEBAR_PANEL,
     DOMAIN,
     FRONTEND_BUNDLE_FILENAME,
     FRONTEND_MODULE_URL,
     FRONTEND_STATIC_URL,
+    PANEL_URL_PATH,
+    PANEL_WEBCOMPONENT,
     PLATFORMS,
     VERSION,
 )
@@ -25,6 +30,44 @@ from .coordinator import KiaCockpitManager
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def _async_sync_sidebar_panel(hass: HomeAssistant) -> None:
+    """Mount or remove the turnkey Kia EV Sidebar Panel based on active config entries."""
+    managers: list[KiaCockpitManager] = [
+        mgr
+        for mgr in hass.data.get(DOMAIN, {}).values()
+        if isinstance(mgr, KiaCockpitManager)
+    ]
+    want_panel = any(
+        bool(mgr._cfg.get(CONF_SIDEBAR_PANEL, DEFAULT_SIDEBAR_PANEL))
+        for mgr in managers
+    )
+    mounted = bool(hass.data.get(DOMAIN, {}).get("_panel_registered"))
+    if want_panel and not mounted:
+        primary = managers[0]
+        try:
+            await async_register_panel(
+                hass,
+                webcomponent_name=PANEL_WEBCOMPONENT,
+                frontend_url_path=PANEL_URL_PATH,
+                sidebar_title="Kia EV",
+                sidebar_icon="mdi:car-electric-outline",
+                module_url=f"{FRONTEND_MODULE_URL}?v={VERSION}",
+                config={"kia_prefix": primary.prefix, "vehicle_name": primary.vehicle_name},
+                embed_iframe=False,
+                require_admin=False,
+            )
+            hass.data.setdefault(DOMAIN, {})["_panel_registered"] = True
+            _LOGGER.info("Registered Kia EV Cockpit sidebar panel at /%s", PANEL_URL_PATH)
+        except Exception as err:
+            _LOGGER.warning("Could not register Kia EV sidebar panel: %s", err)
+    elif not want_panel and mounted:
+        try:
+            async_remove_panel(hass, PANEL_URL_PATH)
+        except Exception:
+            pass
+        hass.data.setdefault(DOMAIN, {})["_panel_registered"] = False
 
 
 async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
@@ -58,6 +101,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = manager
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await _async_sync_sidebar_panel(hass)
     return True
 
 
@@ -68,6 +112,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         manager: KiaCockpitManager | None = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
         if manager is not None:
             await manager.async_stop()
+        await _async_sync_sidebar_panel(hass)
     return unloaded
 
 
@@ -94,7 +139,7 @@ def _get_manager(hass: HomeAssistant, prefix: str | None = None) -> KiaCockpitMa
 
 
 def _register_services(hass: HomeAssistant) -> None:
-    """Register all 15 turnkey Kia EV Cockpit services (idempotent)."""
+    """Register all turnkey Kia EV Cockpit services (idempotent)."""
     if hass.services.has_service(DOMAIN, "safe_action"):
         return
 
@@ -149,7 +194,7 @@ def _register_services(hass: HomeAssistant) -> None:
     async def _handle_apply_comfort_preset(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
-            await mgr.async_apply_comfort_preset(str(call.data.get("preset", "clear")))
+            await mgr.async_apply_comfort_preset(str(call.data.get("preset", "winter")))
 
     async def _handle_charge_port_action(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
@@ -195,6 +240,16 @@ def _register_services(hass: HomeAssistant) -> None:
         if mgr is not None:
             await mgr.async_step_target_temp(int(call.data.get("delta", 1)))
 
+    async def _handle_step_departure_temp(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            mgr.step_departure_temp(int(call.data.get("delta", 1)))
+
+    async def _handle_toggle_one_shot_100(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_toggle_one_shot_100()
+
     async def _handle_set_windows_action(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
@@ -216,6 +271,8 @@ def _register_services(hass: HomeAssistant) -> None:
         ("safe_action", _handle_safe_action),
         ("refresh_vehicle", _handle_refresh_vehicle),
         ("step_target_temp", _handle_step_target_temp),
+        ("step_departure_temp", _handle_step_departure_temp),
+        ("toggle_one_shot_100", _handle_toggle_one_shot_100),
         ("hybrid_climate_start", _handle_hybrid_climate_start),
         ("hybrid_climate_stop", _handle_hybrid_climate_stop),
         ("toggle_defrost", _handle_toggle_defrost),

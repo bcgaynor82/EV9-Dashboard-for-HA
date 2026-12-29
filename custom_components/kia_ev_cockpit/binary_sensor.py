@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import BUNDLED_HERO_IMAGE, DOMAIN
 from .coordinator import KiaCockpitManager
 from .entity import KiaCockpitEntity
 
@@ -46,7 +46,7 @@ class KiaHybridComfortAvailableSensor(KiaCockpitEntity, BinarySensorEntity):
         return {
             "kia_prefix": self._manager.prefix,
             "vehicle_name": self._manager.vehicle_name,
-            "hero_image": str(d.get("hero_image", "/local/ev9/hero.png")),
+            "hero_image": str(d.get("hero_image") or BUNDLED_HERO_IMAGE),
             "battery_kwh": float(d.get("battery_kwh", 99.8)),
             "electricity_rate": float(d.get("electricity_rate", 0.15)),
             "dc_rate": float(d.get("dc_rate", 0.48)),
@@ -63,6 +63,11 @@ class KiaHybridComfortAvailableSensor(KiaCockpitEntity, BinarySensorEntity):
             "soc_bar_style": str(d.get("soc_bar_style", "Classic EV")),
             "windows": self._manager.read_window_status(),
             "capabilities": self._manager.read_regional_capabilities(),
+            "one_shot_100": bool(d.get("one_shot_100", False)),
+            "one_shot_saved_limit": int(round(float(d.get("one_shot_saved_limit", 80.0)))),
+            "parked_duration": self._manager.compute_parked_duration(),
+            "parked_since": str(d.get("parked_since") or ""),
+            "health_12v": self._manager.read_12v_health(),
         }
 
 

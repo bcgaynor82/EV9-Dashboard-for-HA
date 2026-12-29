@@ -3,6 +3,8 @@
  * for the Kia EV Cockpit v4 Turnkey Marketplace Lit Web Component Suite.
  */
 
+export const BUNDLED_HERO_IMAGE = "/kia_ev_cockpit/assets/ev9.png";
+
 export type CockpitView =
   | "cockpit"
   | "climate"
@@ -23,6 +25,7 @@ export interface CockpitCardConfig {
   theme_mode?: "Auto" | "Light" | "Dark";
   layout?: CockpitLayout;
   view?: CockpitView;
+  navigation_mode?: "in_card" | "subview";
 }
 
 export interface DiscoveredVehicle {
@@ -49,7 +52,7 @@ export function discoverKiaVehicles(hass?: HomeAssistant): DiscoveredVehicle[] {
         found.set(prefix, {
           prefix,
           name: String(attrs.vehicle_name || prefix.toUpperCase()),
-          heroImage: String(attrs.hero_image || `/local/${prefix}/hero.png`),
+          heroImage: String(attrs.hero_image || BUNDLED_HERO_IMAGE),
         });
       }
     }
@@ -65,7 +68,7 @@ export function discoverKiaVehicles(hass?: HomeAssistant): DiscoveredVehicle[] {
         found.set(prefix, {
           prefix,
           name: prefix.toUpperCase().replace(/_/g, " "),
-          heroImage: `/local/${prefix}/hero.png`,
+          heroImage: BUNDLED_HERO_IMAGE,
         });
       }
     }
@@ -115,9 +118,22 @@ export function fireHaptic(
 }
 
 /**
- * Navigate via Home Assistant's SPA router to one of the 7 native subviews (or back to cockpit).
+ * Navigate to one of the 7 studios (or back to cockpit).
+ * When `host` is passed, dispatches a cancelable `kia-navigate` event first so standalone
+ * single-card installs and the native HA Sidebar Panel handle studio navigation smoothly in-card
+ * with zero missing-subview 404s; falls back to HA's SPA subview router when not intercepted.
  */
-export function navigateSubview(view: CockpitView): void {
+export function navigateSubview(view: CockpitView, host?: EventTarget): void {
+  if (host) {
+    const ev = new CustomEvent("kia-navigate", {
+      detail: { view },
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    host.dispatchEvent(ev);
+    if (ev.defaultPrevented) return;
+  }
   const segs = window.location.pathname.split("/").filter(Boolean);
   const dashboardSlug = segs[0] || "lovelace";
   const target = `/${dashboardSlug}/${view}`;
@@ -314,10 +330,10 @@ export class CockpitHelper {
     return mName || this.vehicleName;
   }
 
-  /** Resolved hero image URL (live backend store -> card config -> default). */
+  /** Resolved hero image URL (live backend store -> card config -> bundled default). */
   public get heroImage(): string {
     const mImg = typeof this.cockpitMeta.hero_image === "string" ? this.cockpitMeta.hero_image.trim() : "";
-    return mImg || this.config.hero_image || `/local/${this.prefix}/hero.png`;
+    return mImg || this.config.hero_image || BUNDLED_HERO_IMAGE;
   }
 
   /** Resolved theme mode ("Auto" | "Light" | "Dark"). */
@@ -501,13 +517,16 @@ export class CockpitHelper {
     return vs && typeof vs === "object" ? vs : {};
   }
 
-  /** Per-tire TPMS with live PSI from Kia raw payload / backend metadata, with binary sensor fallback. */
-  public get tpmsTires(): Array<{ label: string; pressure: number | null; low: boolean }> {
+  /** Per-tire TPMS with live pressure + auto-detected unit (PSI/bar/kPa) from Kia raw payload / backend metadata. */
+  public get tpmsTires(): Array<{ label: string; pressure: number | null; unit: string; low: boolean }> {
     const metaTpms = this.cockpitMeta.tpms as
-      | Record<string, { pressure?: number | null; low?: boolean }>
+      | Record<string, { pressure?: number | null; unit?: string; low?: boolean }>
       | undefined;
     const vs = this.rawVehicleStatus;
-    const detail = (vs.tirePressureDetail || {}) as Record<string, Record<string, { tire?: { pressure?: unknown; pressureLow?: unknown } }>>;
+    const detail = (vs.tirePressureDetail || {}) as Record<
+      string,
+      Record<string, { tire?: { pressure?: unknown; unit?: unknown; pressureUnit?: unknown; pressureLow?: unknown } }>
+    >;
     const summary = (vs.tirePressure || {}) as Record<string, unknown>;
 
     const corners: Array<{
@@ -530,20 +549,29 @@ export class CockpitHelper {
       summary.frontLeft !== undefined;
 
     if (!hasDetailed) {
-      return [{ label: "ALL 4 TIRES", pressure: null, low: this.isOn(`binary_sensor.${this.prefix}_tire_pressure_all`) }];
+      return [{ label: "ALL 4 TIRES", pressure: null, unit: "PSI", low: this.isOn(`binary_sensor.${this.prefix}_tire_pressure_all`) }];
     }
 
     return corners.map((c) => {
       const m = metaTpms?.[c.code];
-      const rawP = m?.pressure ?? detail[c.row]?.[c.side]?.tire?.pressure;
+      const tireNode = detail[c.row]?.[c.side]?.tire;
+      const rawP = m?.pressure ?? tireNode?.pressure;
       const pNum = Number(rawP);
-      const pressure = Number.isFinite(pNum) && pNum > 0 ? Math.round(pNum) : null;
+      const rawU = String(m?.unit || tireNode?.unit || tireNode?.pressureUnit || "").trim();
+      let unit = rawU || "PSI";
+      let pressure: number | null = null;
+      if (Number.isFinite(pNum) && pNum > 0) {
+        if (!rawU) {
+          unit = pNum < 10 ? "bar" : pNum > 120 ? "kPa" : "PSI";
+        }
+        pressure = unit.toLowerCase() === "bar" ? Number(pNum.toFixed(1)) : Math.round(pNum);
+      }
       const low =
         Boolean(m?.low) ||
-        Boolean(detail[c.row]?.[c.side]?.tire?.pressureLow) ||
+        Boolean(tireNode?.pressureLow) ||
         Boolean(summary[c.sumKey]) ||
         this.isOn(c.bs);
-      return { label: c.label, pressure, low };
+      return { label: c.label, pressure, unit, low };
     });
   }
 
@@ -594,6 +622,74 @@ export class CockpitHelper {
     };
   }
 
+  /** One-Shot 100% Tonight charge override armed state. */
+  public get oneShot100(): boolean {
+    if (typeof this.cockpitMeta.one_shot_100 === "boolean") {
+      return this.cockpitMeta.one_shot_100;
+    }
+    return this.isOn(`input_boolean.${this.prefix}_one_shot_100`);
+  }
+
+  /** Normal AC charge limit saved before arming 100% Tonight. */
+  public get oneShotSavedLimit(): number {
+    const m = Number(this.cockpitMeta.one_shot_saved_limit);
+    if (Number.isFinite(m) && m >= 50 && m <= 100) return Math.round(m);
+    const v3 = this.num(`input_number.${this.prefix}_one_shot_saved_limit`, 80);
+    return Number.isFinite(v3) && v3 >= 50 ? Math.round(v3) : 80;
+  }
+
+  /** Elapsed parked duration label (e.g. "3h 42m", "Just parked", "Driving"). */
+  public get parkedDuration(): string {
+    const m = typeof this.cockpitMeta.parked_duration === "string" ? this.cockpitMeta.parked_duration.trim() : "";
+    if (m) return m;
+    const s = this.cockpitStr("sensor", "parked_duration", "", `sensor.${this.prefix}_parked_duration`).trim();
+    return s || "";
+  }
+
+  /** E-GMP 12V / ICCU health summary with 7-day cycle counts and SOC sparkline history. */
+  public get health12v(): {
+    status: string;
+    soc: number | null;
+    low_threshold: number;
+    topups_today: number;
+    topups_7d: number;
+    last_topup: string;
+    daily_counts: number[];
+    history: Array<[number, number]>;
+  } {
+    const m = this.cockpitMeta.health_12v as Record<string, unknown> | undefined;
+    const liveSoc = this.num(`sensor.${this.prefix}_car_battery_level`, NaN);
+    const socVal = Number.isFinite(liveSoc) && liveSoc > 0 ? Math.round(liveSoc) : null;
+    if (m && typeof m === "object") {
+      const daily = Array.isArray(m.daily_counts) ? m.daily_counts.map((x) => Number(x) || 0) : [0, 0, 0, 0, 0, 0, 0];
+      const hist = Array.isArray(m.history)
+        ? (m.history.filter((pt) => Array.isArray(pt) && pt.length === 2) as Array<[number, number]>)
+        : [];
+      return {
+        status: String(m.status || "Healthy"),
+        soc: typeof m.soc === "number" ? m.soc : socVal,
+        low_threshold: Number(m.low_threshold || 60),
+        topups_today: Number(m.topups_today || 0),
+        topups_7d: Number(m.topups_7d || 0),
+        last_topup: String(m.last_topup || ""),
+        daily_counts: daily.slice(-7),
+        history: hist,
+      };
+    }
+    const todayC = Math.round(this.num(`input_number.${this.prefix}_12v_topups_today`, 0));
+    const wkC = Math.round(this.num(`input_number.${this.prefix}_12v_topups_7d`, 0)) + todayC;
+    return {
+      status: this.str(`sensor.${this.prefix}_12v_health_status`, "Healthy"),
+      soc: socVal,
+      low_threshold: Math.round(this.num(`input_number.${this.prefix}_low_12v`, 60)),
+      topups_today: todayC,
+      topups_7d: wkC,
+      last_topup: this.str(`input_datetime.${this.prefix}_12v_last_topup`, ""),
+      daily_counts: [0, 0, 0, 0, 0, 0, todayC],
+      history: socVal !== null ? [[Math.floor(Date.now() / 1000), socVal]] : [],
+    };
+  }
+
   /** Region-supported remote command capabilities (auto-detected by v4 backend or v3.1 sensors/payload). */
   public get capabilities(): {
     windows: boolean;
@@ -617,14 +713,15 @@ export class CockpitHelper {
 
     // Fallback when running against v3.1 template sensors
     if (this.raw(`binary_sensor.${this.prefix}_cap_windows`)) {
+      const hasSplit = Boolean(this.raw(`binary_sensor.${this.prefix}_cap_hazard_lights`));
       const hh = this.isOn(`binary_sensor.${this.prefix}_cap_hazard_horn`);
       return {
         windows: this.isOn(`binary_sensor.${this.prefix}_cap_windows`),
         charge_port: this.isOn(`binary_sensor.${this.prefix}_cap_charge_port`),
         charging_current: this.isOn(`binary_sensor.${this.prefix}_cap_charging_current`),
         off_peak: this.isOn(`binary_sensor.${this.prefix}_cap_off_peak`),
-        hazard_lights: hh,
-        horn_lights: hh,
+        hazard_lights: hasSplit ? this.isOn(`binary_sensor.${this.prefix}_cap_hazard_lights`) : hh,
+        horn_lights: hasSplit ? this.isOn(`binary_sensor.${this.prefix}_cap_horn_lights`) : hh,
       };
     }
 
@@ -649,7 +746,7 @@ export class CockpitHelper {
       charging_current: !isUs && !isCa && hasType1,
       off_peak: !isUs && (isCa || hasType1),
       hazard_lights: hazard,
-      horn_lights: hazard,
+      horn_lights: hazard && !isBr,
     };
   }
 

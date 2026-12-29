@@ -1,6 +1,7 @@
 import { css, html, nothing, svg, TemplateResult } from "lit";
 import {
   bindPress,
+  BUNDLED_HERO_IMAGE,
   CockpitHelper,
   fireHaptic,
   navigateSubview,
@@ -1197,7 +1198,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   // Gesture bindings (1:1 v3.1 Option A: tap bento body -> Details Studio; tap icon box or hold -> Quick Action)
   const carPress = bindPress(
     host,
-    () => navigateSubview("diagnostics"),
+    () => navigateSubview("diagnostics", host),
     () => void h.callCockpit("refresh_vehicle"),
   );
 
@@ -1216,7 +1217,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         target_entity: `lock.${p}_door_lock`,
       });
     },
-    () => navigateSubview("diagnostics"),
+    () => navigateSubview("diagnostics", host),
     "medium",
   );
 
@@ -1227,7 +1228,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         target_action: "button.press",
         target_entity: `button.${p}_start_hazard_lights`,
       }),
-    () => navigateSubview("location"),
+    () => navigateSubview("location", host),
   );
 
   const hornPress = bindPress(
@@ -1239,14 +1240,14 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         target_entity: `button.${p}_start_hazard_lights_and_horn`,
       });
     },
-    () => navigateSubview("location"),
+    () => navigateSubview("location", host),
     "medium",
   );
 
   const defrostPress = bindPress(
     host,
     () => void h.callCockpit("toggle_defrost"),
-    () => navigateSubview("climate"),
+    () => navigateSubview("climate", host),
     "medium",
   );
 
@@ -1279,21 +1280,21 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
 
   const chargingTopPress = bindPress(
     host,
-    () => navigateSubview("charging"),
+    () => navigateSubview("charging", host),
     triggerChargeToggle,
     "light",
   );
 
   const climateTopPress = bindPress(
     host,
-    () => navigateSubview("climate"),
+    () => navigateSubview("climate", host),
     triggerClimateToggle,
     "light",
   );
 
   const departurePress = bindPress(
     host,
-    () => navigateSubview("departure"),
+    () => navigateSubview("departure", host),
     triggerDepartureToggle,
     "light",
   );
@@ -1339,7 +1340,9 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         : `${pins[0].label} OPEN`
       : `${pins.length} ${hasCritPin ? "OPEN" : "VENT"}`;
 
-  const showHazardHorn = h.capabilities.hazard_lights || h.capabilities.horn_lights;
+  const showFlash = h.capabilities.hazard_lights;
+  const showHorn = h.capabilities.horn_lights;
+  const qcCols = 2 + (showFlash ? 1 : 0) + (showHorn ? 1 : 0);
 
   return html`
     <div class="kia-shell">
@@ -1353,7 +1356,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 class="kia-btn hero-hdr-left"
                 @click=${() => {
                   fireHaptic(host, "light");
-                  navigateSubview("location");
+                  navigateSubview("location", host);
                 }}
               >
                 <span class="hero-vname">${h.liveVehicleName}</span>
@@ -1393,7 +1396,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 aria-label="Dashboard Configuration"
                 @click=${() => {
                   fireHaptic(host, "light");
-                  navigateSubview("config");
+                  navigateSubview("config", host);
                 }}
               >
                 <ha-icon icon="mdi:cog-outline" style="--mdc-icon-size:15px"></ha-icon>
@@ -1463,7 +1466,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               class="kia-btn hero-bar-btn"
               @click=${() => {
                 fireHaptic(host, "light");
-                navigateSubview("charging");
+                navigateSubview("charging", host);
               }}
             >
               <div class="hero-bar-top">
@@ -1510,11 +1513,11 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             </button>
           </section>
 
-          <!-- Adaptive Quick Controls: 4-Col (Locked | Flash | Horn | Defrost) on supported regions; 2-Col (Locked | Defrost) on Kia USA & Canada -->
+          <!-- Adaptive Quick Controls: 4-Col (Flash+Horn) / 3-Col (Flash-only e.g. Brazil) / 2-Col (Locked | Defrost on Kia USA & CA) -->
           <div
             class="qc-grid"
             part="dock"
-            style=${showHazardHorn ? "" : "grid-template-columns:repeat(2,minmax(0,1fr));"}
+            style=${qcCols === 4 ? "" : `grid-template-columns:repeat(${qcCols},minmax(0,1fr));`}
           >
             <button
               class="kia-btn qc-btn ${lockBusy ? "busy" : locked ? "" : "unlocked"}"
@@ -1536,7 +1539,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </span>
             </button>
 
-            ${showHazardHorn
+            ${showFlash
               ? html`
                   <button
                     class="kia-btn qc-btn ${flashBusy ? "busy" : ""}"
@@ -1554,7 +1557,11 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                       ${flashBusy ? "Flashing…" : "Flash"}
                     </span>
                   </button>
+                `
+              : nothing}
 
+            ${showHorn
+              ? html`
                   <button
                     class="kia-btn qc-btn ${hornBusy ? "busy" : ""}"
                     @pointerdown=${hornPress.onPointerDown}
@@ -1613,7 +1620,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 @keydown=${(e: KeyboardEvent) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    navigateSubview("charging");
+                    navigateSubview("charging", host);
                   }
                 }}
               >
@@ -1636,8 +1643,8 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                       style="--mdc-icon-size:19px;color:${charging ? "#ffffff" : "var(--kia-text-secondary)"}"
                     ></ha-icon>
                   </button>
-                  <span class="kia-badge ${charging ? (isDc ? "sky" : "emerald") : plugged ? "sky" : ""}">
-                    ${charging ? (isDc ? "DC FAST" : "AC L2") : plugged ? "PLUGGED" : "IDLE"}
+                  <span class="kia-badge ${h.oneShot100 ? "amber" : charging ? (isDc ? "sky" : "emerald") : plugged ? "sky" : ""}">
+                    ${h.oneShot100 ? "100% 1×" : charging ? (isDc ? "DC FAST" : "AC L2") : plugged ? "PLUGGED" : "IDLE"}
                   </span>
                 </div>
                 <div>
@@ -1667,7 +1674,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   style="font-size:12px;color:${isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)"}"
                   @click=${() => {
                     fireHaptic(host, "light");
-                    navigateSubview("charging");
+                    navigateSubview("charging", host);
                   }}
                 >
                   ${isDc ? "DC" : "AC"} ${activeLim}%
@@ -1699,7 +1706,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 @keydown=${(e: KeyboardEvent) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    navigateSubview("climate");
+                    navigateSubview("climate", host);
                   }
                 }}
               >
@@ -1752,7 +1759,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   class="kia-btn kia-step-val"
                   @click=${() => {
                     fireHaptic(host, "light");
-                    navigateSubview("climate");
+                    navigateSubview("climate", host);
                   }}
                 >
                   ${targetT}${h.tempUnit}
@@ -1776,7 +1783,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               style="align-items:stretch;"
               @click=${() => {
                 fireHaptic(host, "light");
-                navigateSubview("analytics");
+                navigateSubview("analytics", host);
               }}
             >
               <div class="bento-top-btn">
@@ -1832,7 +1839,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               @keydown=${(e: KeyboardEvent) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  navigateSubview("departure");
+                  navigateSubview("departure", host);
                 }
               }}
             >
@@ -1999,7 +2006,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     style="height:34px;font-size:10.5px;"
                     @click=${() => {
                       fireHaptic(host, "light");
-                      navigateSubview(item.v);
+                      navigateSubview(item.v, host);
                     }}
                   >
                     <ha-icon icon=${item.ic} style="--mdc-icon-size:14px;color:var(--kia-accent-sky)"></ha-icon>

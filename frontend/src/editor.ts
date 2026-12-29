@@ -163,7 +163,7 @@ export class KiaEvCockpitEditor extends LitElement {
     this.config = {
       vehicle_prefix: "ev9",
       vehicle_name: "EV9",
-      hero_image: "/local/ev9/hero.png",
+      hero_image: "/kia_ev_cockpit/assets/ev9.png",
       theme_mode: "Auto",
       layout: "auto",
       view: "cockpit",
@@ -190,7 +190,7 @@ export class KiaEvCockpitEditor extends LitElement {
     const detected = discoverKiaVehicles(this.hass);
     const prefix = this.config.vehicle_prefix || "ev9";
     const name = this.config.vehicle_name || "EV9";
-    const hero = this.config.hero_image || "/local/ev9/hero.png";
+    const hero = this.config.hero_image || "/kia_ev_cockpit/assets/ev9.png";
     const theme = this.config.theme_mode || "Auto";
     const layout: CockpitLayout = this.config.layout || "auto";
     const view: CockpitView = this.config.view || "cockpit";

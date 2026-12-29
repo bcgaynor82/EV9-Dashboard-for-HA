@@ -11,7 +11,8 @@
           "electricity_rate": "Home Electricity Rate (per kWh)",
           "dc_rate": "DC Fast Charge Rate (per kWh)",
           "currency": "Currency Symbol",
-          "hero_image": "Custom Hero Image Path (/local/...)",
+          "hero_image": "Custom Hero Image Path (default bundled EV9)",
+          "sidebar_panel": "Show Kia EV Sidebar Panel in Home Assistant",
           "evse_enabled": "Enable Smart Home EVSE Integration",
           "evse_preset": "Home Charger Brand",
           "evse_prefix": "Home Charger Entity Prefix",
@@ -29,9 +30,14 @@
         "title": "Kia EV Cockpit Options",
         "data": {
           "theme_mode": "Theme Mode (Auto / Dark / Light)",
-          "hero_image": "Custom Hero Image Path (/local/...)",
+          "sidebar_panel": "Show Kia EV Sidebar Panel in Home Assistant",
+          "hero_image": "Custom Hero Image Path (default bundled EV9)",
           "electricity_rate": "Home Electricity Rate (per kWh)",
           "dc_rate": "DC Fast Charge Rate (per kWh)",
+          "evse_enabled": "Enable Smart Home EVSE Integration",
+          "evse_preset": "Home Charger Brand",
+          "evse_prefix": "Home Charger Entity Prefix",
+          "evse_name": "Home Charger Display Name",
           "notify_service": "Mobile App Notify Service (e.g. notify.mobile_app_phone)"
         }
       }

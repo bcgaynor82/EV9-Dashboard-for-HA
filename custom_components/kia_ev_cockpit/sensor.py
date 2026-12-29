@@ -35,6 +35,8 @@ async def async_setup_entry(
             KiaPendingActionSensor(manager),
             KiaEvsePowerSensor(manager),
             KiaEvseStatusSensor(manager),
+            Kia12VHealthSensor(manager),
+            KiaParkedDurationSensor(manager),
         ]
     )
 
@@ -227,3 +229,33 @@ class KiaEvseStatusSensor(KiaCockpitEntity, SensorEntity):
     @property
     def native_value(self) -> str:
         return self._manager.read_evse_status()
+
+
+class Kia12VHealthSensor(KiaCockpitEntity, SensorEntity):
+    """E-GMP 12V / ICCU health status with parked HV top-up cycle counters & 7-day history."""
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "12v_health", "12V Health Status", "mdi:car-battery")
+
+    @property
+    def native_value(self) -> str:
+        return str(self._manager.read_12v_health()["status"])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self._manager.read_12v_health()
+
+
+class KiaParkedDurationSensor(KiaCockpitEntity, SensorEntity):
+    """Elapsed duration parked at current location (or Driving)."""
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "parked_duration", "Parked Duration", "mdi:parking")
+
+    @property
+    def native_value(self) -> str:
+        return self._manager.compute_parked_duration()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"since": str(self._manager.data.get("parked_since") or "")}

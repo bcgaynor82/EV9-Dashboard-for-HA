@@ -1,5 +1,6 @@
 import { css, html, nothing, svg, TemplateResult } from "lit";
 import {
+  BUNDLED_HERO_IMAGE,
   CockpitHelper,
   fireHaptic,
   formatTime12h,
@@ -9,6 +10,38 @@ import {
 
 export const studioTelemetryStyles = css`
   @layer components {
+    .cfg-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--kia-surface-pill-track);
+      border: 1px solid var(--kia-border-soft);
+    }
+    .cfg-tab-btn {
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--kia-text-secondary);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .cfg-tab-btn.active {
+      background: var(--kia-surface-card);
+      border-color: color-mix(in srgb, var(--kia-accent-sky) 42%, transparent);
+      color: var(--kia-accent-sky);
+      box-shadow: var(--kia-shadow-card);
+    }
+    .iccu-chart-box {
+      background: var(--kia-inset-alt);
+      border: 1px solid var(--kia-border-soft);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
     .perim-cell {
       display: flex;
       justify-content: space-between;
@@ -704,6 +737,9 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
         </div>
       </section>
 
+      <!-- E-GMP 12V & ICCU Health Monitor (v4.0-native 7-day SVG Sparkline + Parked Top-Up Cycle Bars) -->
+      ${render12vIccuSection(h)}
+
       <!-- Perimeter & TPMS -->
       <section class="kia-card">
         <div class="kia-card-hdr" style="margin-bottom:8px;">
@@ -794,7 +830,7 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
                 ></ha-icon>
                 <span>${t.label}</span>
                 <span style="color:${t.low ? "var(--kia-accent-amber)" : "var(--kia-accent-emerald)"}">
-                  ${t.pressure !== null ? `${t.pressure} PSI` : t.low ? "LOW" : "OK"}
+                  ${t.pressure !== null ? `${t.pressure} ${t.unit}` : t.low ? "LOW" : "OK"}
                 </span>
               </div>
             `,
@@ -802,6 +838,206 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
         </div>
       </section>
     </div>
+  `;
+}
+
+function render12vIccuSection(h: CockpitHelper): TemplateResult {
+  const h12 = h.health12v;
+  const stLower = h12.status.toLowerCase();
+  const badgeCls =
+    stLower.includes("attention") || stLower.includes("low")
+      ? "danger"
+      : stLower.includes("elevated")
+        ? "amber"
+        : "emerald";
+  const socCol =
+    h12.soc === null
+      ? "var(--kia-text-muted)"
+      : h12.soc < h12.low_threshold
+        ? "var(--kia-accent-danger)"
+        : h12.soc < h12.low_threshold + 10
+          ? "var(--kia-accent-amber)"
+          : "var(--kia-accent-emerald)";
+  const todayCol =
+    h12.topups_today >= 3
+      ? "var(--kia-accent-amber)"
+      : h12.topups_today >= 1
+        ? "var(--kia-accent-sky)"
+        : "var(--kia-text-primary)";
+  const weekCol =
+    h12.topups_7d >= 14
+      ? "var(--kia-accent-danger)"
+      : h12.topups_7d >= 8
+        ? "var(--kia-accent-amber)"
+        : "var(--kia-accent-emerald)";
+
+  // 7-day SVG 12V SOC Sparkline geometry
+  const rawHist = h12.history.filter((pt) => Number.isFinite(pt[1]) && pt[1] > 0);
+  const pts: Array<[number, number]> =
+    rawHist.length >= 2
+      ? rawHist
+      : h12.soc !== null
+        ? [
+            [0, h12.soc],
+            [1, h12.soc],
+          ]
+        : [];
+  const vals = pts.map((pt) => pt[1]);
+  const minVal = vals.length ? Math.min(...vals) : h12.low_threshold;
+  const minY = Math.max(0, Math.min(40, h12.low_threshold - 10, minVal - 5));
+  const maxY = 100;
+  const spanY = Math.max(10, maxY - minY);
+  const mapY = (v: number) => Number((54 - ((Math.max(minY, Math.min(maxY, v)) - minY) / spanY) * 46).toFixed(1));
+  const threshY = mapY(h12.low_threshold);
+
+  let linePath = "";
+  let areaPath = "";
+  let endX = 274;
+  let endY = mapY(h12.soc ?? 80);
+  if (pts.length >= 2) {
+    const t0 = pts[0][0];
+    const t1 = pts[pts.length - 1][0];
+    const tSpan = t1 > t0 ? t1 - t0 : pts.length - 1;
+    const coords = pts.map((pt, idx) => {
+      const frac = t1 > t0 ? (pt[0] - t0) / tSpan : idx / (pts.length - 1);
+      const x = Number((6 + frac * 268).toFixed(1));
+      const y = mapY(pt[1]);
+      return [x, y] as const;
+    });
+    linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c[0]} ${c[1]}`).join(" ");
+    areaPath = `${linePath} L ${coords[coords.length - 1][0]} 56 L ${coords[0][0]} 56 Z`;
+    endX = coords[coords.length - 1][0];
+    endY = coords[coords.length - 1][1];
+  }
+
+  const dailyRaw = h12.daily_counts.slice(-7);
+  const daily = [...Array(Math.max(0, 7 - dailyRaw.length)).fill(0), ...dailyRaw];
+  const maxBar = Math.max(3, ...daily);
+  const dayLabels = ["D-6", "D-5", "D-4", "D-3", "D-2", "Yest", "Today"];
+  const lastTopupTxt = h12.last_topup ? formatTimeAgo(h12.last_topup) : "None logged";
+
+  return html`
+    <section class="kia-card" style="display:flex;flex-direction:column;gap:9px;">
+      <div class="kia-card-hdr" style="margin-bottom:0;">
+        <span class="kia-eyebrow">12V &amp; ICCU HEALTH</span>
+        <span class="kia-badge ${badgeCls}">${h12.status.toUpperCase()}</span>
+      </div>
+
+      <div class="kia-grid-3" style="gap:6px;">
+        <div class="kia-tile">
+          <div class="kia-tile-cap">12V SOC</div>
+          <div class="kia-tile-val kia-num" style="color:${socCol}">
+            ${h12.soc !== null ? `${h12.soc}%` : "—"}
+          </div>
+          <div class="kia-tile-sub">Warn &lt; ${h12.low_threshold}%</div>
+        </div>
+        <div class="kia-tile">
+          <div class="kia-tile-cap">TOP-UPS TODAY</div>
+          <div class="kia-tile-val kia-num" style="color:${todayCol}">${h12.topups_today}×</div>
+          <div class="kia-tile-sub">Parked HV</div>
+        </div>
+        <div class="kia-tile">
+          <div class="kia-tile-cap">7-DAY CYCLES</div>
+          <div class="kia-tile-val kia-num" style="color:${weekCol}">${h12.topups_7d}×</div>
+          <div class="kia-tile-sub">ICCU Load</div>
+        </div>
+      </div>
+
+      <div class="iccu-chart-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:9px;font-weight:800;letter-spacing:0.06em;color:var(--kia-text-muted);text-transform:uppercase;">
+            12V SOC TREND (7D)
+          </span>
+          <span class="kia-num" style="font-size:9.5px;font-weight:700;color:var(--kia-text-secondary);">
+            ${rawHist.length >= 2 ? `${rawHist.length} samples` : "Tracking live"}
+          </span>
+        </div>
+        ${pts.length >= 2
+          ? svg`
+              <svg viewBox="0 0 280 62" style="width:100%;height:62px;display:block;overflow:visible;">
+                <defs>
+                  <linearGradient id="kia-12v-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--kia-accent-emerald)" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="var(--kia-accent-emerald)" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <line
+                  x1="6"
+                  y1=${threshY}
+                  x2="274"
+                  y2=${threshY}
+                  stroke="var(--kia-accent-amber)"
+                  stroke-width="1"
+                  stroke-dasharray="3 3"
+                  opacity="0.72"
+                />
+                <text
+                  x="274"
+                  y=${Math.max(10, threshY - 3)}
+                  text-anchor="end"
+                  fill="var(--kia-accent-amber)"
+                  font-size="8"
+                  font-weight="700"
+                >
+                  ${h12.low_threshold}%
+                </text>
+                <path d=${areaPath} fill="url(#kia-12v-grad)" />
+                <path
+                  d=${linePath}
+                  fill="none"
+                  stroke=${socCol}
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle cx=${endX} cy=${endY} r="3.5" fill=${socCol} />
+              </svg>
+            `
+          : html`
+              <div style="font-size:10.5px;font-weight:600;color:var(--kia-text-muted);text-align:center;padding:12px 0;">
+                Waiting for 12V telemetry samples…
+              </div>
+            `}
+      </div>
+
+      <!-- 7-Day Parked HV Top-Up Cycle Bars -->
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:9px;font-weight:800;letter-spacing:0.06em;color:var(--kia-text-muted);text-transform:uppercase;">
+            PARKED HV TOP-UP CYCLES (7D)
+          </span>
+          <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-secondary);">
+            Last: ${lastTopupTxt}
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:end;height:48px;">
+          ${daily.map((cnt, idx) => {
+            const hPct = cnt > 0 ? Math.max(20, Math.round((cnt / maxBar) * 100)) : 8;
+            const barCol =
+              cnt >= 3
+                ? "var(--kia-accent-amber)"
+                : cnt > 0
+                  ? "var(--kia-accent-sky)"
+                  : "var(--kia-border-soft)";
+            return html`
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;">
+                <span class="kia-num" style="font-size:8.5px;font-weight:800;color:${cnt > 0 ? "var(--kia-text-primary)" : "var(--kia-text-muted)"};">
+                  ${cnt}
+                </span>
+                <div style="width:100%;height:22px;display:flex;align-items:flex-end;justify-content:center;">
+                  <div
+                    style="width:72%;height:${hPct}%;border-radius:4px 4px 2px 2px;background:${barCol};transition:height 0.25s ease;"
+                  ></div>
+                </div>
+                <span style="font-size:8.5px;font-weight:700;color:${idx === 6 ? "var(--kia-text-primary)" : "var(--kia-text-muted)"};">
+                  ${dayLabels[idx]}
+                </span>
+              </div>
+            `;
+          })}
+        </div>
+      </div>
+    </section>
   `;
 }
 
@@ -1007,7 +1243,9 @@ export function renderDepartureStudio(host: EventTarget, h: CockpitHelper): Temp
   const readyRaw = h.cockpitStr("time", "departure_ready_by", "07:30:00", `input_datetime.${p}_ready_by`);
   const ready12 = formatTime12h(readyRaw);
   const lead = Math.round(h.cockpitNum("number", "departure_preconditioning_lead", 15, `input_number.${p}_departure_lead`));
-  const depTemp = Math.round(h.cockpitNum("number", "departure_target_temp", 70, `input_number.${p}_departure_temp`));
+  const depTemp = Math.round(
+    h.cockpitNum("number", "departure_target_temp", h.isFahrenheit ? 70 : 21, `input_number.${p}_departure_temp`),
+  );
   const buffer = Math.round(h.cockpitNum("number", "departure_charge_buffer", 15, `input_number.${p}_departure_buffer`));
   const homeKw = h.cockpitNum("number", "home_charge_rate", 9.6, `input_number.${p}_home_charge_kw`);
   const precond12 = formatTime12h(shiftTimeLocal(readyRaw, -lead));
@@ -1128,9 +1366,10 @@ export function renderDepartureStudio(host: EventTarget, h: CockpitHelper): Temp
             <button
               class="kia-btn kia-step-btn"
               style="width:34px;height:34px;"
+              aria-label="Decrease departure cabin temperature"
               @click=${() => {
                 fireHaptic(host, "light");
-                void h.setEntityValue("number", "departure_target_temp", Math.max(62, depTemp - 1), `input_number.${p}_departure_temp`);
+                void h.callCockpit("step_departure_temp", { delta: -1 });
               }}
             >
               <ha-icon icon="mdi:minus" style="--mdc-icon-size:16px"></ha-icon>
@@ -1144,9 +1383,10 @@ export function renderDepartureStudio(host: EventTarget, h: CockpitHelper): Temp
             <button
               class="kia-btn kia-step-btn"
               style="width:34px;height:34px;"
+              aria-label="Increase departure cabin temperature"
               @click=${() => {
                 fireHaptic(host, "light");
-                void h.setEntityValue("number", "departure_target_temp", Math.min(82, depTemp + 1), `input_number.${p}_departure_temp`);
+                void h.callCockpit("step_departure_temp", { delta: 1 });
               }}
             >
               <ha-icon icon="mdi:plus" style="--mdc-icon-size:16px"></ha-icon>
@@ -1270,7 +1510,17 @@ export function renderLocationStudio(host: EventTarget, h: CockpitHelper): Templ
   const lat = Number(attrs.latitude);
   const lon = Number(attrs.longitude);
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
-  const mapsUrl = hasCoords ? `https://maps.google.com/?q=${lat},${lon}` : "";
+  const appleMapsUrl = hasCoords ? `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=w` : "";
+  const googleMapsUrl = hasCoords ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}` : "";
+  const parkedDur = h.parkedDuration;
+  const isDriving = parkedDur.toLowerCase() === "driving";
+  const parkedChip = !parkedDur
+    ? ""
+    : isDriving
+      ? "DRIVING"
+      : parkedDur.toLowerCase() === "just parked"
+        ? "JUST PARKED"
+        : `PARKED · ${parkedDur}`;
   const mapTheme = h.themeMode === "Dark" ? "dark" : h.themeMode === "Light" ? "light" : "auto";
   const mapConfig = {
     type: "map",
@@ -1290,7 +1540,7 @@ export function renderLocationStudio(host: EventTarget, h: CockpitHelper): Templ
         fallbackText="Interactive Home Assistant map unavailable."
       ></kia-ha-card-embed>
 
-      <!-- Parked Status + Human-Readable Geocoded Address + SECURED/UNLOCKED Badge -->
+      <!-- Parked Status + Human-Readable Geocoded Address + Parked Duration & SECURED/UNLOCKED Badges -->
       <section class="kia-card" style="padding:13px 15px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;">
           <div style="min-width:0;text-align:left;">
@@ -1303,81 +1553,105 @@ export function renderLocationStudio(host: EventTarget, h: CockpitHelper): Templ
               ${geo.subtitle}
             </div>
           </div>
-          <span class="kia-badge ${h.locked ? "emerald" : "amber"}">${h.locked ? "SECURED" : "UNLOCKED"}</span>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+            <span class="kia-badge ${h.locked ? "emerald" : "amber"}">${h.locked ? "SECURED" : "UNLOCKED"}</span>
+            ${parkedChip
+              ? html`<span class="kia-badge ${isDriving ? "sky" : ""}" style="font-size:9px;">${parkedChip}</span>`
+              : nothing}
+          </div>
         </div>
       </section>
 
-      <!-- Flash Lights + Horn & Lights (region-gated: EU / AU / NZ / IN / CN / BR / Hyundai-Genesis USA) -->
+      <!-- Flash Lights + Horn & Lights (region-gated: split for Brazil Flash-only vs full Flash+Horn regions) -->
       ${h.capabilities.hazard_lights || h.capabilities.horn_lights
         ? html`
-            <div class="kia-grid-2">
-              <button
-                class="kia-btn kia-pill-btn"
-                style="height:44px;border-radius:999px;"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.callCockpit("safe_action", {
-                    target_action: "button.press",
-                    target_entity: `button.${p}_start_hazard_lights`,
-                  });
-                }}
-              >
-                <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-sky)"></ha-icon>
-                Flash Lights
-              </button>
-
-              <button
-                class="kia-btn kia-pill-btn"
-                style="height:44px;border-radius:999px;"
-                @click=${() => {
-                  if (!window.confirm(`Sound ${h.liveVehicleName} horn and flash lights?`)) return;
-                  fireHaptic(host, "heavy");
-                  void h.callCockpit("safe_action", {
-                    target_action: "button.press",
-                    target_entity: `button.${p}_start_hazard_lights_and_horn`,
-                  });
-                }}
-              >
-                <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-amber)"></ha-icon>
-                Horn &amp; Lights
-              </button>
+            <div class=${h.capabilities.hazard_lights && h.capabilities.horn_lights ? "kia-grid-2" : ""}>
+              ${h.capabilities.hazard_lights
+                ? html`
+                    <button
+                      class="kia-btn kia-pill-btn"
+                      style="height:44px;border-radius:999px;width:100%;"
+                      @click=${() => {
+                        fireHaptic(host, "light");
+                        void h.callCockpit("safe_action", {
+                          target_action: "button.press",
+                          target_entity: `button.${p}_start_hazard_lights`,
+                        });
+                      }}
+                    >
+                      <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-sky)"></ha-icon>
+                      Flash Lights
+                    </button>
+                  `
+                : nothing}
+              ${h.capabilities.horn_lights
+                ? html`
+                    <button
+                      class="kia-btn kia-pill-btn"
+                      style="height:44px;border-radius:999px;width:100%;"
+                      @click=${() => {
+                        if (!window.confirm(`Sound ${h.liveVehicleName} horn and flash lights?`)) return;
+                        fireHaptic(host, "heavy");
+                        void h.callCockpit("safe_action", {
+                          target_action: "button.press",
+                          target_entity: `button.${p}_start_hazard_lights_and_horn`,
+                        });
+                      }}
+                    >
+                      <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-amber)"></ha-icon>
+                      Horn &amp; Lights
+                    </button>
+                  `
+                : nothing}
             </div>
           `
         : nothing}
 
-      <!-- Open Directions + Force Refresh -->
-      <div class="kia-grid-2">
-        ${hasCoords
-          ? html`
+      <!-- One-Tap Navigate to Car (Apple Maps + Google Maps) -->
+      ${hasCoords
+        ? html`
+            <div class="kia-grid-2">
               <a
                 class="kia-btn kia-pill-btn active-sky map-link"
-                style="height:38px;border-radius:999px;"
-                href=${mapsUrl}
+                style="height:40px;border-radius:999px;"
+                href=${appleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ha-icon icon="mdi:map-search-outline" style="--mdc-icon-size:16px"></ha-icon>
-                Directions
+                <ha-icon icon="mdi:apple" style="--mdc-icon-size:16px"></ha-icon>
+                Apple Maps
               </a>
-            `
-          : nothing}
-        <button
-          class="kia-btn kia-pill-btn"
-          style="height:38px;border-radius:999px;${hasCoords ? "" : "grid-column:1 / -1;"}"
-          @click=${() => {
-            fireHaptic(host, "medium");
-            void h.callCockpit("refresh_vehicle");
-          }}
-        >
-          <ha-icon icon="mdi:refresh" style="--mdc-icon-size:16px;color:var(--kia-accent-sky)"></ha-icon>
-          Refresh GPS
-        </button>
-      </div>
+              <a
+                class="kia-btn kia-pill-btn active-emerald map-link"
+                style="height:40px;border-radius:999px;"
+                href=${googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ha-icon icon="mdi:google-maps" style="--mdc-icon-size:16px"></ha-icon>
+                Google Maps
+              </a>
+            </div>
+          `
+        : nothing}
+
+      <!-- Force GPS Refresh -->
+      <button
+        class="kia-btn kia-pill-btn"
+        style="height:38px;border-radius:999px;width:100%;"
+        @click=${() => {
+          fireHaptic(host, "medium");
+          void h.callCockpit("refresh_vehicle");
+        }}
+      >
+        <ha-icon icon="mdi:refresh" style="--mdc-icon-size:16px;color:var(--kia-accent-sky)"></ha-icon>
+        Refresh GPS
+      </button>
     </div>
   `;
 }
 
-/** Studio 7: Dashboard Configuration (1:1 v3.1 configuration.yaml + Live Animated Hero Preview) */
+/** Studio 7: 3-Tab Configuration Studio (Appearance · Vehicle · Charger & Rates + Live Hero Preview) */
 export function renderConfigStudio(host: EventTarget, h: CockpitHelper): TemplateResult {
   const p = h.prefix;
   const vName = h.liveVehicleName;
@@ -1393,6 +1667,14 @@ export function renderConfigStudio(host: EventTarget, h: CockpitHelper): Templat
   const alertsOn = h.cockpitOn("switch", "alerts", `input_boolean.${p}_notifications`);
   const low12v = Math.round(h.cockpitNum("number", "low_12v_warning_threshold", 60, `input_number.${p}_low_12v`));
   const homeKw = h.cockpitNum("number", "home_charge_rate", 9.6, `input_number.${p}_home_charge_kw`);
+
+  const tabHost = host as unknown as { _cfgTab?: "appearance" | "vehicle" | "charger"; requestUpdate?: () => void };
+  const activeTab = tabHost._cfgTab || "appearance";
+  const setTab = (tab: "appearance" | "vehicle" | "charger") => {
+    fireHaptic(host, "light");
+    tabHost._cfgTab = tab;
+    tabHost.requestUpdate?.();
+  };
 
   const models: Array<{ id: string; label: string }> = [
     { id: "ev9", label: "EV9" },
@@ -1428,573 +1710,620 @@ export function renderConfigStudio(host: EventTarget, h: CockpitHelper): Templat
 
   const themePill = theme === "Light" ? "ALABASTER" : theme === "Dark" ? "MIDNIGHT" : "AUTO · LIVE";
 
+  const livePreview = html`
+    <section class="cfg-preview-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;">
+        <span class="kia-eyebrow">LIVE HERO PREVIEW · ${vName}</span>
+        <span class="kia-badge amber kia-num">
+          Port ${pxN.toFixed(1)}%, ${pyN.toFixed(1)}% · ${isR ? "Right" : "Left"}
+        </span>
+      </div>
+      <div class="cfg-preview-stage">
+        <img
+          class="cfg-preview-img"
+          src=${heroImg}
+          alt=${vName}
+          @error=${(e: Event) => {
+            const img = e.target as HTMLImageElement;
+            if (!img.src.endsWith(BUNDLED_HERO_IMAGE)) img.src = BUNDLED_HERO_IMAGE;
+          }}
+        />
+        <svg class="cfg-preview-svg" viewBox="0 0 731 324">
+          ${animStyle === "Wallbox"
+            ? svg`
+                <rect x=${wbX - 28} y="274" width="56" height="5.5" rx="2.75" fill="#475569" />
+                <rect x=${wbX - 7} y="196" width="14" height="79" rx="3" fill="#1e293b" />
+                <rect x=${wbX - 25} y="114" width="50" height="86" rx="14" stroke-width="1.4" fill="#111a28" stroke="rgba(255,255,255,0.22)" />
+                <circle cx=${wbX} cy="143" r="11" stroke-width="2.6" fill="none" stroke="var(--kia-accent-emerald)" />
+                <circle cx=${wbX} cy="143" r="4" fill="#86efac" />
+                ${renderCable(wbD)}
+                <path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke-width="7.5" stroke-linecap="round" stroke="#334155" />
+              `
+            : animStyle === "Tether"
+              ? svg`
+                  ${renderCable(teD)}
+                  <path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke-width="8" stroke-linecap="round" stroke="#334155" />
+                `
+              : svg`
+                  <ellipse cx="365" cy="274" rx="210" ry="14" opacity="0.22" fill="var(--kia-accent-emerald)" />
+                  <g transform="translate(${px} ${py})">
+                    <circle cx="0" cy="0" r="14" fill="none" stroke-width="2.2" class="pv-b1" stroke="var(--kia-accent-emerald)" />
+                    <circle cx="0" cy="0" r="14" fill="none" stroke-width="1.6" class="pv-b2" stroke="#86efac" />
+                  </g>
+                `}
+          <circle cx=${px} cy=${py} r="6.5" stroke-width="2" fill="#09111d" stroke="var(--kia-accent-emerald)" />
+          <circle cx=${px} cy=${py} r="2.8" fill="#86efac" />
+          <line
+            x1=${px}
+            y1="0"
+            x2=${px}
+            y2=${H}
+            stroke-width=${calibrate ? 1.5 : 0.9}
+            stroke-dasharray="5 5"
+            opacity=${calibrate ? 0.85 : 0.38}
+            stroke="var(--kia-accent-amber)"
+          />
+          <line
+            x1="0"
+            y1=${py}
+            x2=${W}
+            y2=${py}
+            stroke-width=${calibrate ? 1.5 : 0.9}
+            stroke-dasharray="5 5"
+            opacity=${calibrate ? 0.85 : 0.38}
+            stroke="var(--kia-accent-amber)"
+          />
+          <circle
+            cx=${px}
+            cy=${py}
+            r="18"
+            fill="none"
+            stroke-width=${calibrate ? 2 : 1.2}
+            opacity=${calibrate ? 0.95 : 0.48}
+            stroke="var(--kia-accent-amber)"
+          />
+        </svg>
+      </div>
+    </section>
+  `;
+
   return html`
     <div class="kia-studio">
-      <!-- 1. Live Hero & Port Calibration Mini-Preview (exact v3.1) -->
-      <section class="cfg-preview-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;">
-          <span class="kia-eyebrow">LIVE HERO PREVIEW · ${vName}</span>
-          <span class="kia-badge amber kia-num">
-            Port ${pxN.toFixed(1)}%, ${pyN.toFixed(1)}% · ${isR ? "Right" : "Left"}
-          </span>
-        </div>
-        <div class="cfg-preview-stage">
-          <img class="cfg-preview-img" src=${heroImg} alt=${vName} />
-          <svg class="cfg-preview-svg" viewBox="0 0 731 324">
-            ${animStyle === "Wallbox"
-              ? svg`
-                  <rect x=${wbX - 28} y="274" width="56" height="5.5" rx="2.75" fill="#475569" />
-                  <rect x=${wbX - 7} y="196" width="14" height="79" rx="3" fill="#1e293b" />
-                  <rect x=${wbX - 25} y="114" width="50" height="86" rx="14" stroke-width="1.4" fill="#111a28" stroke="rgba(255,255,255,0.22)" />
-                  <circle cx=${wbX} cy="143" r="11" stroke-width="2.6" fill="none" stroke="var(--kia-accent-emerald)" />
-                  <circle cx=${wbX} cy="143" r="4" fill="#86efac" />
-                  ${renderCable(wbD)}
-                  <path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke-width="7.5" stroke-linecap="round" stroke="#334155" />
-                `
-              : animStyle === "Tether"
-                ? svg`
-                    ${renderCable(teD)}
-                    <path d="M ${px + bDx} ${py + 11} L ${px + bDx * 0.25} ${py + 2}" stroke-width="8" stroke-linecap="round" stroke="#334155" />
-                  `
-                : svg`
-                    <ellipse cx="365" cy="274" rx="210" ry="14" opacity="0.22" fill="var(--kia-accent-emerald)" />
-                    <g transform="translate(${px} ${py})">
-                      <circle cx="0" cy="0" r="14" fill="none" stroke-width="2.2" class="pv-b1" stroke="var(--kia-accent-emerald)" />
-                      <circle cx="0" cy="0" r="14" fill="none" stroke-width="1.6" class="pv-b2" stroke="#86efac" />
-                    </g>
-                  `}
-            <circle cx=${px} cy=${py} r="6.5" stroke-width="2" fill="#09111d" stroke="var(--kia-accent-emerald)" />
-            <circle cx=${px} cy=${py} r="2.8" fill="#86efac" />
-            <line
-              x1=${px}
-              y1="0"
-              x2=${px}
-              y2=${H}
-              stroke-width=${calibrate ? 1.5 : 0.9}
-              stroke-dasharray="5 5"
-              opacity=${calibrate ? 0.85 : 0.38}
-              stroke="var(--kia-accent-amber)"
-            />
-            <line
-              x1="0"
-              y1=${py}
-              x2=${W}
-              y2=${py}
-              stroke-width=${calibrate ? 1.5 : 0.9}
-              stroke-dasharray="5 5"
-              opacity=${calibrate ? 0.85 : 0.38}
-              stroke="var(--kia-accent-amber)"
-            />
-            <circle
-              cx=${px}
-              cy=${py}
-              r="18"
-              fill="none"
-              stroke-width=${calibrate ? 2 : 1.2}
-              opacity=${calibrate ? 0.95 : 0.48}
-              stroke="var(--kia-accent-amber)"
-            />
-          </svg>
-        </div>
-      </section>
-
-      <!-- 2. Appearance & Theme -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="kia-card-hdr" style="margin-bottom:0;">
-          <span class="kia-eyebrow">APPEARANCE &amp; THEME</span>
-          <span class="kia-badge sky">${themePill}</span>
-        </div>
-        <div class="kia-grid-3" style="gap:6px;">
-          ${(
-            [
-              { m: "Auto", ic: "mdi:theme-light-dark" },
-              { m: "Dark", ic: "mdi:weather-night" },
-              { m: "Light", ic: "mdi:white-balance-sunny" },
-            ] as const
-          ).map(
-            (opt) => html`
-              <button
-                class="kia-btn kia-pill-btn ${theme === opt.m ? "active-sky" : ""}"
-                style="height:32px;font-size:10.5px;"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.setEntityValue("select", "theme_mode", opt.m, `input_select.${p}_theme_mode`);
-                }}
-              >
-                <ha-icon icon=${opt.ic} style="--mdc-icon-size:14px"></ha-icon>
-                ${opt.m}
-              </button>
-            `,
-          )}
-        </div>
-
-        <div
-          style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--kia-border-soft);"
+      <!-- Pinned 3-Tab Studio Switcher -->
+      <div class="cfg-tab-bar" role="tablist" aria-label="Configuration sections">
+        <button
+          class="kia-btn cfg-tab-btn ${activeTab === "appearance" ? "active" : ""}"
+          role="tab"
+          aria-selected=${activeTab === "appearance"}
+          @click=${() => setTab("appearance")}
         >
-          <span class="kia-eyebrow">SOC BAR STYLE</span>
-          <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted);">Blue = DC Fast</span>
-        </div>
-        <div class="kia-grid-3" style="gap:6px;">
-          ${(
-            [
-              {
-                val: "Classic EV",
-                activeStyle:
-                  "background:color-mix(in srgb,var(--kia-accent-emerald) 16%,transparent);border-color:var(--kia-accent-emerald);color:light-dark(#15803d,#ffffff);",
-              },
-              {
-                val: "Minimalist",
-                activeStyle:
-                  "background:light-dark(rgba(51,65,85,0.12),rgba(226,232,240,0.16));border-color:light-dark(#334155,#e2e8f0);color:light-dark(#111827,#ffffff);",
-              },
-              {
-                val: "Mint-Emerald",
-                activeStyle:
-                  "background:light-dark(rgba(13,148,136,0.12),rgba(45,212,191,0.18));border-color:light-dark(#0d9488,#2dd4bf);color:light-dark(#0f766e,#ffffff);",
-              },
-            ] as const
-          ).map((opt) => {
-            const on = h.socBarStyle === opt.val;
-            return html`
-              <button
-                class="kia-btn kia-pill-btn"
-                style="height:32px;font-size:10.5px;padding:0 4px;${on ? opt.activeStyle : ""}"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.callCockpit("update_config", { soc_bar_style: opt.val });
-                }}
-              >
-                ${opt.val}
-              </button>
-            `;
-          })}
-        </div>
-      </section>
+          Appearance
+        </button>
+        <button
+          class="kia-btn cfg-tab-btn ${activeTab === "vehicle" ? "active" : ""}"
+          role="tab"
+          aria-selected=${activeTab === "vehicle"}
+          @click=${() => setTab("vehicle")}
+        >
+          Vehicle
+        </button>
+        <button
+          class="kia-btn cfg-tab-btn ${activeTab === "charger" ? "active" : ""}"
+          role="tab"
+          aria-selected=${activeTab === "charger"}
+          @click=${() => setTab("charger")}
+        >
+          Charger &amp; Rates
+        </button>
+      </div>
 
-      <!-- 3. Charging Visual, Cable Side, Crosshair & Equal Model Pickers -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
-        <div class="kia-eyebrow">CHARGING VISUAL &amp; PORT</div>
-        <div class="kia-grid-3" style="gap:6px;">
-          ${(
-            [
-              { st: "Tether", ic: "mdi:sine-wave" },
-              { st: "Wallbox", ic: "mdi:ev-station" },
-              { st: "Beacon", ic: "mdi:broadcast" },
-            ] as const
-          ).map(
-            (opt) => html`
-              <button
-                class="kia-btn kia-pill-btn ${animStyle === opt.st ? "active-emerald" : ""}"
-                style="height:32px;font-size:10.5px;"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.setEntityValue("select", "charge_animation_style", opt.st, `input_select.${p}_charge_anim_style`);
-                }}
-              >
-                <ha-icon icon=${opt.ic} style="--mdc-icon-size:14px"></ha-icon>
-                ${opt.st}
-              </button>
-            `,
-          )}
-        </div>
+      ${activeTab === "appearance"
+        ? html`
+            ${livePreview}
 
-        <div class="kia-grid-3" style="gap:6px;">
-          <button
-            class="kia-btn kia-pill-btn ${portSide === "Left" ? "active-sky" : ""}"
-            style="height:32px;font-size:10px;padding:0 4px;"
-            @click=${() => {
-              fireHaptic(host, "light");
-              void h.setEntityValue("select", "charge_port_side", "Left", `input_select.${p}_port_side`);
-            }}
-          >
-            <ha-icon icon="mdi:arrow-left" style="--mdc-icon-size:14px"></ha-icon>
-            Cable Left
-          </button>
-          <button
-            class="kia-btn kia-pill-btn ${portSide === "Right" ? "active-sky" : ""}"
-            style="height:32px;font-size:10px;padding:0 4px;"
-            @click=${() => {
-              fireHaptic(host, "light");
-              void h.setEntityValue("select", "charge_port_side", "Right", `input_select.${p}_port_side`);
-            }}
-          >
-            <ha-icon icon="mdi:arrow-right" style="--mdc-icon-size:14px"></ha-icon>
-            Cable Right
-          </button>
-          <button
-            class="kia-btn kia-pill-btn ${calibrate ? "active-amber" : ""}"
-            style="height:32px;font-size:10px;padding:0 4px;"
-            @click=${() => {
-              fireHaptic(host, "light");
-              void h.setEntityValue("switch", "calibrate_charge_port_crosshair", !calibrate, `input_boolean.${p}_calibrate_port`);
-            }}
-          >
-            <ha-icon icon="mdi:crosshairs-gps" style="--mdc-icon-size:14px"></ha-icon>
-            Crosshair
-          </button>
-        </div>
-
-        <div class="kia-grid-4" style="gap:6px;">
-          ${models.map(
-            (m) => html`
-              <button
-                class="kia-btn kia-pill-btn ${vName.toLowerCase() === m.label.toLowerCase() ? "active-sky" : ""}"
-                style="height:28px;font-size:10px;padding:0 4px;"
-                @click=${() => {
-                  fireHaptic(host, "medium");
-                  void h.callCockpit("apply_model_preset", { model: m.id });
-                }}
-              >
-                ${m.label}
-              </button>
-            `,
-          )}
-        </div>
-      </section>
-
-      <!-- 4. Port X / Y Sliders + Editable Vehicle Name & Custom Hero Image Path -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;">
-            <span>Port Horizontal (X)</span>
-            <span class="kia-num">${pxN.toFixed(1)}%</span>
-          </div>
-          <input
-            type="range"
-            min="5"
-            max="95"
-            step="0.2"
-            .value=${String(pxN)}
-            @change=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              void h.setEntityValue("number", "charge_port_x_offset", v, `input_number.${p}_port_x`);
-            }}
-          />
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-top:4px;">
-            <span>Port Vertical (Y)</span>
-            <span class="kia-num">${pyN.toFixed(1)}%</span>
-          </div>
-          <input
-            type="range"
-            min="10"
-            max="90"
-            step="0.2"
-            .value=${String(pyN)}
-            @change=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              void h.setEntityValue("number", "charge_port_y_offset", v, `input_number.${p}_port_y`);
-            }}
-          />
-        </div>
-
-        <div class="cfg-input-grid">
-          <div class="cfg-field">
-            <label for="kia-cfg-vname">Vehicle Name</label>
-            <input
-              id="kia-cfg-vname"
-              type="text"
-              .value=${vName}
-              @change=${(e: Event) => {
-                const val = (e.target as HTMLInputElement).value.trim();
-                if (val) void h.callCockpit("update_config", { vehicle_name: val });
-              }}
-            />
-          </div>
-          <div class="cfg-field">
-            <label for="kia-cfg-hero">Hero Image Path</label>
-            <input
-              id="kia-cfg-hero"
-              type="text"
-              .value=${heroImg}
-              placeholder="/local/ev9/hero.png"
-              @change=${(e: Event) => {
-                const val = (e.target as HTMLInputElement).value.trim();
-                if (val) void h.callCockpit("update_config", { hero_image: val });
-              }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. Closure Alerts & Currency (uses fixed currency_symbol native slug!) -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
-        <div class="kia-eyebrow">CLOSURE ALERTS &amp; CURRENCY</div>
-        <div class="kia-grid-2" style="gap:6px;">
-          ${(
-            [
-              { cs: "Silhouette Pins", ic: "mdi:map-marker-radius-outline" },
-              { cs: "Universal Pill", ic: "mdi:tag-outline" },
-            ] as const
-          ).map(
-            (opt) => html`
-              <button
-                class="kia-btn kia-pill-btn ${closureStyle === opt.cs ? "active-sky" : ""}"
-                style="height:32px;font-size:10.5px;"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.setEntityValue("select", "closure_indicator_style", opt.cs, `input_select.${p}_closure_style`);
-                }}
-              >
-                <ha-icon icon=${opt.ic} style="--mdc-icon-size:14px"></ha-icon>
-                ${opt.cs}
-              </button>
-            `,
-          )}
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
-          ${(["$", "€", "£", "C$", "A$"] as const).map(
-            (sym) => html`
-              <button
-                class="kia-btn kia-pill-btn ${currency === sym ? "active-emerald" : ""}"
-                style="height:30px;padding:0;font-size:11px;"
-                @click=${() => {
-                  fireHaptic(host, "light");
-                  void h.setEntityValue("select", "currency_symbol", sym, `input_select.${p}_currency`);
-                }}
-              >
-                ${sym}
-              </button>
-            `,
-          )}
-        </div>
-      </section>
-
-      <!-- 6. Pack, Energy Rates & Alerts -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="kia-card-hdr" style="margin-bottom:0;">
-          <span class="kia-eyebrow">PACK, RATES &amp; ALERTS</span>
-          <button
-            class="kia-btn kia-badge ${alertsOn ? "emerald" : ""}"
-            @click=${() => {
-              fireHaptic(host, "light");
-              void h.setEntityValue("switch", "alerts", !alertsOn, `input_boolean.${p}_notifications`);
-            }}
-          >
-            ${alertsOn ? "Push Alerts ON" : "Push Alerts OFF"}
-          </button>
-        </div>
-
-        <div class="kia-grid-3" style="gap:6px;">
-          <div class="cfg-field">
-            <label for="kia-cfg-pack">Pack (kWh)</label>
-            <input
-              id="kia-cfg-pack"
-              type="number"
-              step="0.1"
-              min="20"
-              max="200"
-              .value=${String(h.batteryKwh)}
-              @change=${(e: Event) => {
-                const val = Number((e.target as HTMLInputElement).value);
-                if (Number.isFinite(val)) void h.callCockpit("update_config", { battery_kwh: val });
-              }}
-            />
-          </div>
-          <div class="cfg-field">
-            <label for="kia-cfg-acrate">AC Rate (${currency})</label>
-            <input
-              id="kia-cfg-acrate"
-              type="number"
-              step="0.005"
-              min="0"
-              max="2"
-              .value=${String(h.electricityRate)}
-              @change=${(e: Event) => {
-                const val = Number((e.target as HTMLInputElement).value);
-                if (Number.isFinite(val)) void h.callCockpit("update_config", { electricity_rate: val });
-              }}
-            />
-          </div>
-          <div class="cfg-field">
-            <label for="kia-cfg-dcrate">DC Rate (${currency})</label>
-            <input
-              id="kia-cfg-dcrate"
-              type="number"
-              step="0.01"
-              min="0"
-              max="3"
-              .value=${String(h.dcRate)}
-              @change=${(e: Event) => {
-                const val = Number((e.target as HTMLInputElement).value);
-                if (Number.isFinite(val)) void h.callCockpit("update_config", { dc_rate: val });
-              }}
-            />
-          </div>
-        </div>
-
-        <!-- Home Charger Power: 1-Tap Level 2 Breaker Presets + Fine Stepper (no fiddly slider) -->
-        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <span style="font-size:11px;font-weight:800;">Home Charger Power</span>
-            <div style="width:130px;">
-              <div class="kia-stepper">
-                <button
-                  class="kia-btn kia-step-btn"
-                  aria-label="Decrease home charger power"
-                  @click=${() => {
-                    fireHaptic(host, "light");
-                    const nxt = Math.max(1.4, Number((homeKw - 0.2).toFixed(1)));
-                    void h.setEntityValue("number", "home_charge_rate", nxt, `input_number.${p}_home_charge_kw`);
-                  }}
-                >
-                  <ha-icon icon="mdi:minus" style="--mdc-icon-size:14px"></ha-icon>
-                </button>
-                <span class="kia-step-val kia-num" style="font-size:11.5px;">${homeKw.toFixed(1)} kW</span>
-                <button
-                  class="kia-btn kia-step-btn"
-                  aria-label="Increase home charger power"
-                  @click=${() => {
-                    fireHaptic(host, "light");
-                    const nxt = Math.min(19.2, Number((homeKw + 0.2).toFixed(1)));
-                    void h.setEntityValue("number", "home_charge_rate", nxt, `input_number.${p}_home_charge_kw`);
-                  }}
-                >
-                  <ha-icon icon="mdi:plus" style="--mdc-icon-size:14px"></ha-icon>
-                </button>
+            <!-- Appearance & Theme -->
+            <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="kia-card-hdr" style="margin-bottom:0;">
+                <span class="kia-eyebrow">APPEARANCE &amp; THEME</span>
+                <span class="kia-badge sky">${themePill}</span>
               </div>
-            </div>
-          </div>
-          <div class="kia-grid-4" style="gap:5px;">
-            ${([7.2, 9.6, 11.5, 19.2] as const).map(
-              (kw) => html`
-                <button
-                  class="kia-btn kia-pill-btn kia-num ${Math.abs(homeKw - kw) < 0.09 ? "active-sky" : ""}"
-                  style="height:28px;font-size:10px;padding:0 2px;"
-                  @click=${() => {
-                    fireHaptic(host, "light");
-                    void h.setEntityValue("number", "home_charge_rate", kw, `input_number.${p}_home_charge_kw`);
-                  }}
-                >
-                  ${kw} kW
-                </button>
-              `,
-            )}
-          </div>
-        </div>
+              <div class="kia-grid-3" style="gap:6px;">
+                ${(
+                  [
+                    { m: "Auto", ic: "mdi:theme-light-dark" },
+                    { m: "Dark", ic: "mdi:weather-night" },
+                    { m: "Light", ic: "mdi:white-balance-sunny" },
+                  ] as const
+                ).map(
+                  (opt) => html`
+                    <button
+                      class="kia-btn kia-pill-btn ${theme === opt.m ? "active-sky" : ""}"
+                      style="height:32px;font-size:10.5px;"
+                      @click=${() => {
+                        fireHaptic(host, "light");
+                        void h.setEntityValue("select", "theme_mode", opt.m, `input_select.${p}_theme_mode`);
+                      }}
+                    >
+                      <ha-icon icon=${opt.ic} style="--mdc-icon-size:14px"></ha-icon>
+                      ${opt.m}
+                    </button>
+                  `,
+                )}
+              </div>
 
-        <!-- Low 12V Warning Threshold: 1-Tap 5% Preset Pills (no fiddly slider) -->
-        <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:800;">Low 12V Warning Threshold</span>
-            <span class="kia-badge amber kia-num">${low12v}%</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
-            ${([50, 55, 60, 65, 70] as const).map(
-              (pct) => html`
-                <button
-                  class="kia-btn kia-pill-btn kia-num ${low12v === pct ? "active-amber" : ""}"
-                  style="height:30px;font-size:10.5px;padding:0;"
-                  @click=${() => {
-                    fireHaptic(host, "light");
-                    void h.setEntityValue("number", "low_12v_warning_threshold", pct, `input_number.${p}_low_12v`);
-                  }}
-                >
-                  ${pct}%
-                </button>
-              `,
-            )}
-          </div>
-        </div>
-      </section>
+              <div
+                style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--kia-border-soft);"
+              >
+                <span class="kia-eyebrow">SOC BAR STYLE</span>
+                <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted);">Blue = DC Fast</span>
+              </div>
+              <div class="kia-grid-3" style="gap:6px;">
+                ${(
+                  [
+                    {
+                      val: "Classic EV",
+                      activeStyle:
+                        "background:color-mix(in srgb,var(--kia-accent-emerald) 16%,transparent);border-color:var(--kia-accent-emerald);color:light-dark(#15803d,#ffffff);",
+                    },
+                    {
+                      val: "Minimalist",
+                      activeStyle:
+                        "background:light-dark(rgba(51,65,85,0.12),rgba(226,232,240,0.16));border-color:light-dark(#334155,#e2e8f0);color:light-dark(#111827,#ffffff);",
+                    },
+                    {
+                      val: "Mint-Emerald",
+                      activeStyle:
+                        "background:light-dark(rgba(13,148,136,0.12),rgba(45,212,191,0.18));border-color:light-dark(#0d9488,#2dd4bf);color:light-dark(#0f766e,#ffffff);",
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const on = h.socBarStyle === opt.val;
+                  return html`
+                    <button
+                      class="kia-btn kia-pill-btn"
+                      style="height:32px;font-size:10.5px;padding:0 4px;${on ? opt.activeStyle : ""}"
+                      @click=${() => {
+                        fireHaptic(host, "light");
+                        void h.callCockpit("update_config", { soc_bar_style: opt.val });
+                      }}
+                    >
+                      ${opt.val}
+                    </button>
+                  `;
+                })}
+              </div>
+            </section>
 
-      <!-- 7. Smart Home Charger (EVSE) Auto-Detect & Live Controls -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="kia-card-hdr" style="margin-bottom:0;">
-          <span class="kia-eyebrow">VEHICLE &amp; HOME CHARGER</span>
-          <span class="kia-badge ${h.evseEnabled ? "emerald" : ""}">
-            ${h.evseEnabled ? "EVSE LINKED" : "VEHICLE ONLY"}
-          </span>
-        </div>
+            <!-- Closure Alerts & Currency -->
+            <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
+              <div class="kia-eyebrow">CLOSURE ALERTS &amp; CURRENCY</div>
+              <div class="kia-grid-2" style="gap:6px;">
+                ${(
+                  [
+                    { cs: "Silhouette Pins", ic: "mdi:map-marker-radius-outline" },
+                    { cs: "Universal Pill", ic: "mdi:tag-outline" },
+                  ] as const
+                ).map(
+                  (opt) => html`
+                    <button
+                      class="kia-btn kia-pill-btn ${closureStyle === opt.cs ? "active-sky" : ""}"
+                      style="height:32px;font-size:10.5px;"
+                      @click=${() => {
+                        fireHaptic(host, "light");
+                        void h.setEntityValue("select", "closure_indicator_style", opt.cs, `input_select.${p}_closure_style`);
+                      }}
+                    >
+                      <ha-icon icon=${opt.ic} style="--mdc-icon-size:14px"></ha-icon>
+                      ${opt.cs}
+                    </button>
+                  `,
+                )}
+              </div>
 
-        <div class="kia-grid-2" style="gap:7px;">
-          <button
-            class="kia-btn kia-pill-btn active-sky"
-            style="height:36px;border-radius:12px;"
-            @click=${() => {
-              fireHaptic(host, "medium");
-              void h.callCockpit("auto_detect_evse");
-            }}
-          >
-            <ha-icon icon="mdi:radar" style="--mdc-icon-size:15px"></ha-icon>
-            Auto-Detect
-          </button>
-
-          <button
-            class="kia-btn kia-pill-btn ${h.evseEnabled ? "active-emerald" : ""}"
-            style="height:36px;border-radius:12px;"
-            @click=${() => {
-              fireHaptic(host, "light");
-              void h.callCockpit("update_config", { evse_enabled: !h.evseEnabled });
-            }}
-          >
-            <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:15px"></ha-icon>
-            ${h.evseEnabled ? "EVSE Enabled" : "Enable EVSE"}
-          </button>
-        </div>
-
-        ${h.evseEnabled
+              <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
+                ${(["$", "€", "£", "C$", "A$"] as const).map(
+                  (sym) => html`
+                    <button
+                      class="kia-btn kia-pill-btn ${currency === sym ? "active-emerald" : ""}"
+                      style="height:30px;padding:0;font-size:11px;"
+                      @click=${() => {
+                        fireHaptic(host, "light");
+                        void h.setEntityValue("select", "currency_symbol", sym, `input_select.${p}_currency`);
+                      }}
+                    >
+                      ${sym}
+                    </button>
+                  `,
+                )}
+              </div>
+            </section>
+          `
+        : activeTab === "vehicle"
           ? html`
-              <div class="cfg-input-grid">
-                <div class="cfg-field">
-                  <label for="kia-cfg-evse-brand">Charger Brand</label>
-                  <select
-                    id="kia-cfg-evse-brand"
-                    .value=${h.evsePreset}
-                    @change=${(e: Event) => {
-                      const val = (e.target as HTMLSelectElement).value;
-                      void h.callCockpit("update_config", { evse_preset: val });
-                    }}
-                  >
-                    ${(
-                      [
-                        { id: "chargepoint", lbl: "ChargePoint" },
-                        { id: "wallbox", lbl: "Wallbox" },
-                        { id: "tesla", lbl: "Tesla Wall Connector" },
-                        { id: "ocpp", lbl: "OCPP" },
-                        { id: "openevse", lbl: "OpenEVSE" },
-                        { id: "emporia", lbl: "Emporia" },
-                        { id: "easee", lbl: "Easee" },
-                        { id: "zaptec", lbl: "Zaptec" },
-                        { id: "custom", lbl: "Custom" },
-                      ] as const
-                    ).map(
-                      (b) => html`<option value=${b.id} ?selected=${h.evsePreset === b.id}>${b.lbl}</option>`,
-                    )}
-                  </select>
+              ${livePreview}
+
+              <!-- Charging Visual, Cable Side, Crosshair & Equal Model Pickers -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="kia-eyebrow">CHARGING VISUAL &amp; PORT</div>
+                <div class="kia-grid-3" style="gap:6px;">
+                  ${(
+                    [
+                      { st: "Tether", ic: "mdi:sine-wave" },
+                      { st: "Wallbox", ic: "mdi:ev-station" },
+                      { st: "Beacon", ic: "mdi:broadcast" },
+                    ] as const
+                  ).map(
+                    (opt) => html`
+                      <button
+                        class="kia-btn kia-pill-btn ${animStyle === opt.st ? "active-emerald" : ""}"
+                        style="height:32px;font-size:10.5px;"
+                        @click=${() => {
+                          fireHaptic(host, "light");
+                          void h.setEntityValue("select", "charge_animation_style", opt.st, `input_select.${p}_charge_anim_style`);
+                        }}
+                      >
+                        <ha-icon icon=${opt.ic} style="--mdc-icon-size:14px"></ha-icon>
+                        ${opt.st}
+                      </button>
+                    `,
+                  )}
                 </div>
 
-                <div class="cfg-field">
-                  <label for="kia-cfg-evse-prefix">Entity Prefix</label>
+                <div class="kia-grid-3" style="gap:6px;">
+                  <button
+                    class="kia-btn kia-pill-btn ${portSide === "Left" ? "active-sky" : ""}"
+                    style="height:32px;font-size:10px;padding:0 4px;"
+                    @click=${() => {
+                      fireHaptic(host, "light");
+                      void h.setEntityValue("select", "charge_port_side", "Left", `input_select.${p}_port_side`);
+                    }}
+                  >
+                    <ha-icon icon="mdi:arrow-left" style="--mdc-icon-size:14px"></ha-icon>
+                    Cable Left
+                  </button>
+                  <button
+                    class="kia-btn kia-pill-btn ${portSide === "Right" ? "active-sky" : ""}"
+                    style="height:32px;font-size:10px;padding:0 4px;"
+                    @click=${() => {
+                      fireHaptic(host, "light");
+                      void h.setEntityValue("select", "charge_port_side", "Right", `input_select.${p}_port_side`);
+                    }}
+                  >
+                    <ha-icon icon="mdi:arrow-right" style="--mdc-icon-size:14px"></ha-icon>
+                    Cable Right
+                  </button>
+                  <button
+                    class="kia-btn kia-pill-btn ${calibrate ? "active-amber" : ""}"
+                    style="height:32px;font-size:10px;padding:0 4px;"
+                    @click=${() => {
+                      fireHaptic(host, "light");
+                      void h.setEntityValue("switch", "calibrate_charge_port_crosshair", !calibrate, `input_boolean.${p}_calibrate_port`);
+                    }}
+                  >
+                    <ha-icon icon="mdi:crosshairs-gps" style="--mdc-icon-size:14px"></ha-icon>
+                    Crosshair
+                  </button>
+                </div>
+
+                <div class="kia-grid-4" style="gap:6px;">
+                  ${models.map(
+                    (m) => html`
+                      <button
+                        class="kia-btn kia-pill-btn ${vName.toLowerCase() === m.label.toLowerCase() ? "active-sky" : ""}"
+                        style="height:28px;font-size:10px;padding:0 4px;"
+                        @click=${() => {
+                          fireHaptic(host, "medium");
+                          void h.callCockpit("apply_model_preset", { model: m.id });
+                        }}
+                      >
+                        ${m.label}
+                      </button>
+                    `,
+                  )}
+                </div>
+              </section>
+
+              <!-- Port X / Y Sliders + Editable Vehicle Name & Custom Hero Image Path -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;">
+                    <span>Port Horizontal (X)</span>
+                    <span class="kia-num">${pxN.toFixed(1)}%</span>
+                  </div>
                   <input
-                    id="kia-cfg-evse-prefix"
-                    type="text"
-                    .value=${h.evsePrefix}
-                    placeholder="e.g. home_charger"
+                    type="range"
+                    min="5"
+                    max="95"
+                    step="0.2"
+                    .value=${String(pxN)}
                     @change=${(e: Event) => {
-                      const val = (e.target as HTMLInputElement).value.trim().toLowerCase();
-                      void h.callCockpit("update_config", { evse_prefix: val });
+                      const v = Number((e.target as HTMLInputElement).value);
+                      void h.setEntityValue("number", "charge_port_x_offset", v, `input_number.${p}_port_x`);
+                    }}
+                  />
+                  <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-top:4px;">
+                    <span>Port Vertical (Y)</span>
+                    <span class="kia-num">${pyN.toFixed(1)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="10"
+                    max="90"
+                    step="0.2"
+                    .value=${String(pyN)}
+                    @change=${(e: Event) => {
+                      const v = Number((e.target as HTMLInputElement).value);
+                      void h.setEntityValue("number", "charge_port_y_offset", v, `input_number.${p}_port_y`);
                     }}
                   />
                 </div>
-              </div>
 
-              <div class="cfg-field">
-                <label for="kia-cfg-evse-name">Display Name</label>
-                <input
-                  id="kia-cfg-evse-name"
-                  type="text"
-                  .value=${h.evseName}
-                  placeholder="Home Charger"
-                  @change=${(e: Event) => {
-                    const val = (e.target as HTMLInputElement).value.trim();
-                    if (val) void h.callCockpit("update_config", { evse_name: val });
-                  }}
-                />
-              </div>
+                <div class="cfg-input-grid">
+                  <div class="cfg-field">
+                    <label for="kia-cfg-vname">Vehicle Name</label>
+                    <input
+                      id="kia-cfg-vname"
+                      type="text"
+                      .value=${vName}
+                      @change=${(e: Event) => {
+                        const val = (e.target as HTMLInputElement).value.trim();
+                        if (val) void h.callCockpit("update_config", { vehicle_name: val });
+                      }}
+                    />
+                  </div>
+                  <div class="cfg-field">
+                    <label for="kia-cfg-hero">Hero Image Path</label>
+                    <input
+                      id="kia-cfg-hero"
+                      type="text"
+                      .value=${heroImg}
+                      placeholder=${BUNDLED_HERO_IMAGE}
+                      @change=${(e: Event) => {
+                        const val = (e.target as HTMLInputElement).value.trim();
+                        if (val) void h.callCockpit("update_config", { hero_image: val });
+                      }}
+                    />
+                  </div>
+                </div>
+              </section>
             `
-          : nothing}
-      </section>
+          : html`
+              <!-- Pack, Energy Rates & Alerts -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="kia-card-hdr" style="margin-bottom:0;">
+                  <span class="kia-eyebrow">PACK, RATES &amp; ALERTS</span>
+                  <button
+                    class="kia-btn kia-badge ${alertsOn ? "emerald" : ""}"
+                    @click=${() => {
+                      fireHaptic(host, "light");
+                      void h.setEntityValue("switch", "alerts", !alertsOn, `input_boolean.${p}_notifications`);
+                    }}
+                  >
+                    ${alertsOn ? "Push Alerts ON" : "Push Alerts OFF"}
+                  </button>
+                </div>
+
+                <div class="kia-grid-3" style="gap:6px;">
+                  <div class="cfg-field">
+                    <label for="kia-cfg-pack">Pack (kWh)</label>
+                    <input
+                      id="kia-cfg-pack"
+                      type="number"
+                      step="0.1"
+                      min="20"
+                      max="200"
+                      .value=${String(h.batteryKwh)}
+                      @change=${(e: Event) => {
+                        const val = Number((e.target as HTMLInputElement).value);
+                        if (Number.isFinite(val)) void h.callCockpit("update_config", { battery_kwh: val });
+                      }}
+                    />
+                  </div>
+                  <div class="cfg-field">
+                    <label for="kia-cfg-acrate">AC Rate (${currency})</label>
+                    <input
+                      id="kia-cfg-acrate"
+                      type="number"
+                      step="0.005"
+                      min="0"
+                      max="2"
+                      .value=${String(h.electricityRate)}
+                      @change=${(e: Event) => {
+                        const val = Number((e.target as HTMLInputElement).value);
+                        if (Number.isFinite(val)) void h.callCockpit("update_config", { electricity_rate: val });
+                      }}
+                    />
+                  </div>
+                  <div class="cfg-field">
+                    <label for="kia-cfg-dcrate">DC Rate (${currency})</label>
+                    <input
+                      id="kia-cfg-dcrate"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="3"
+                      .value=${String(h.dcRate)}
+                      @change=${(e: Event) => {
+                        const val = Number((e.target as HTMLInputElement).value);
+                        if (Number.isFinite(val)) void h.callCockpit("update_config", { dc_rate: val });
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <!-- Home Charger Power: 1-Tap Level 2 Breaker Presets + Fine Stepper -->
+                <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span style="font-size:11px;font-weight:800;">Home Charger Power</span>
+                    <div style="width:130px;">
+                      <div class="kia-stepper">
+                        <button
+                          class="kia-btn kia-step-btn"
+                          aria-label="Decrease home charger power"
+                          @click=${() => {
+                            fireHaptic(host, "light");
+                            const nxt = Math.max(1.4, Number((homeKw - 0.2).toFixed(1)));
+                            void h.setEntityValue("number", "home_charge_rate", nxt, `input_number.${p}_home_charge_kw`);
+                          }}
+                        >
+                          <ha-icon icon="mdi:minus" style="--mdc-icon-size:14px"></ha-icon>
+                        </button>
+                        <span class="kia-step-val kia-num" style="font-size:11.5px;">${homeKw.toFixed(1)} kW</span>
+                        <button
+                          class="kia-btn kia-step-btn"
+                          aria-label="Increase home charger power"
+                          @click=${() => {
+                            fireHaptic(host, "light");
+                            const nxt = Math.min(19.2, Number((homeKw + 0.2).toFixed(1)));
+                            void h.setEntityValue("number", "home_charge_rate", nxt, `input_number.${p}_home_charge_kw`);
+                          }}
+                        >
+                          <ha-icon icon="mdi:plus" style="--mdc-icon-size:14px"></ha-icon>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="kia-grid-4" style="gap:5px;">
+                    ${([7.2, 9.6, 11.5, 19.2] as const).map(
+                      (kw) => html`
+                        <button
+                          class="kia-btn kia-pill-btn kia-num ${Math.abs(homeKw - kw) < 0.09 ? "active-sky" : ""}"
+                          style="height:28px;font-size:10px;padding:0 2px;"
+                          @click=${() => {
+                            fireHaptic(host, "light");
+                            void h.setEntityValue("number", "home_charge_rate", kw, `input_number.${p}_home_charge_kw`);
+                          }}
+                        >
+                          ${kw} kW
+                        </button>
+                      `,
+                    )}
+                  </div>
+                </div>
+
+                <!-- Low 12V Warning Threshold: 1-Tap 5% Preset Pills -->
+                <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:7px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:11px;font-weight:800;">Low 12V Warning Threshold</span>
+                    <span class="kia-badge amber kia-num">${low12v}%</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
+                    ${([50, 55, 60, 65, 70] as const).map(
+                      (pct) => html`
+                        <button
+                          class="kia-btn kia-pill-btn kia-num ${low12v === pct ? "active-amber" : ""}"
+                          style="height:30px;font-size:10.5px;padding:0;"
+                          @click=${() => {
+                            fireHaptic(host, "light");
+                            void h.setEntityValue("number", "low_12v_warning_threshold", pct, `input_number.${p}_low_12v`);
+                          }}
+                        >
+                          ${pct}%
+                        </button>
+                      `,
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <!-- Smart Home Charger (EVSE) Auto-Detect & Live Controls -->
+              <section class="kia-card" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="kia-card-hdr" style="margin-bottom:0;">
+                  <span class="kia-eyebrow">VEHICLE &amp; HOME CHARGER</span>
+                  <span class="kia-badge ${h.evseEnabled ? "emerald" : ""}">
+                    ${h.evseEnabled ? "EVSE LINKED" : "VEHICLE ONLY"}
+                  </span>
+                </div>
+
+                <div class="kia-grid-2" style="gap:7px;">
+                  <button
+                    class="kia-btn kia-pill-btn active-sky"
+                    style="height:36px;border-radius:12px;"
+                    @click=${() => {
+                      fireHaptic(host, "medium");
+                      void h.callCockpit("auto_detect_evse");
+                    }}
+                  >
+                    <ha-icon icon="mdi:radar" style="--mdc-icon-size:15px"></ha-icon>
+                    Auto-Detect
+                  </button>
+
+                  <button
+                    class="kia-btn kia-pill-btn ${h.evseEnabled ? "active-emerald" : ""}"
+                    style="height:36px;border-radius:12px;"
+                    @click=${() => {
+                      fireHaptic(host, "light");
+                      void h.callCockpit("update_config", { evse_enabled: !h.evseEnabled });
+                    }}
+                  >
+                    <ha-icon icon="mdi:ev-station" style="--mdc-icon-size:15px"></ha-icon>
+                    ${h.evseEnabled ? "EVSE Enabled" : "Enable EVSE"}
+                  </button>
+                </div>
+
+                ${h.evseEnabled
+                  ? html`
+                      <div class="cfg-input-grid">
+                        <div class="cfg-field">
+                          <label for="kia-cfg-evse-brand">Charger Brand</label>
+                          <select
+                            id="kia-cfg-evse-brand"
+                            .value=${h.evsePreset}
+                            @change=${(e: Event) => {
+                              const val = (e.target as HTMLSelectElement).value;
+                              void h.callCockpit("update_config", { evse_preset: val });
+                            }}
+                          >
+                            ${(
+                              [
+                                { id: "chargepoint", lbl: "ChargePoint" },
+                                { id: "wallbox", lbl: "Wallbox" },
+                                { id: "tesla", lbl: "Tesla Wall Connector" },
+                                { id: "ocpp", lbl: "OCPP" },
+                                { id: "openevse", lbl: "OpenEVSE" },
+                                { id: "emporia", lbl: "Emporia" },
+                                { id: "easee", lbl: "Easee" },
+                                { id: "zaptec", lbl: "Zaptec" },
+                                { id: "custom", lbl: "Custom" },
+                              ] as const
+                            ).map(
+                              (b) => html`<option value=${b.id} ?selected=${h.evsePreset === b.id}>${b.lbl}</option>`,
+                            )}
+                          </select>
+                        </div>
+
+                        <div class="cfg-field">
+                          <label for="kia-cfg-evse-prefix">Entity Prefix</label>
+                          <input
+                            id="kia-cfg-evse-prefix"
+                            type="text"
+                            .value=${h.evsePrefix}
+                            placeholder="e.g. home_charger"
+                            @change=${(e: Event) => {
+                              const val = (e.target as HTMLInputElement).value.trim().toLowerCase();
+                              void h.callCockpit("update_config", { evse_prefix: val });
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      <div class="cfg-field">
+                        <label for="kia-cfg-evse-name">Display Name</label>
+                        <input
+                          id="kia-cfg-evse-name"
+                          type="text"
+                          .value=${h.evseName}
+                          placeholder="Home Charger"
+                          @change=${(e: Event) => {
+                            const val = (e.target as HTMLInputElement).value.trim();
+                            if (val) void h.callCockpit("update_config", { evse_name: val });
+                          }}
+                        />
+                      </div>
+                    `
+                  : nothing}
+              </section>
+            `}
     </div>
   `;
 }

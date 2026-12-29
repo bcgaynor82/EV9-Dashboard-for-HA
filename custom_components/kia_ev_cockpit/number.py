@@ -49,7 +49,7 @@ async def async_setup_entry(
                 state_key="departure_temp",
                 name="Departure Target Temp",
                 icon="mdi:thermometer",
-                min_value=62.0,
+                min_value=17.0,
                 max_value=82.0,
                 step=1.0,
                 unit=None,

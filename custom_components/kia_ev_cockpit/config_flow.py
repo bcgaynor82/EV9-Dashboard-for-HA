@@ -22,6 +22,7 @@ from .const import (
     CONF_HERO_IMAGE,
     CONF_KIA_PREFIX,
     CONF_NOTIFY_SERVICE,
+    CONF_SIDEBAR_PANEL,
     CONF_THEME_MODE,
     CONF_VEHICLE_NAME,
     DEFAULT_BATTERY_KWH,
@@ -30,6 +31,7 @@ from .const import (
     DEFAULT_ELECTRICITY_RATE,
     DEFAULT_HERO_IMAGE,
     DEFAULT_KIA_PREFIX,
+    DEFAULT_SIDEBAR_PANEL,
     DEFAULT_THEME_MODE,
     DEFAULT_VEHICLE_NAME,
     DOMAIN,
@@ -79,6 +81,7 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_DC_RATE, default=DEFAULT_DC_RATE): vol.Coerce(float),
                 vol.Required(CONF_CURRENCY, default=DEFAULT_CURRENCY): vol.In(["$", "€", "£", "C$", "A$"]),
                 vol.Optional(CONF_HERO_IMAGE, default=DEFAULT_HERO_IMAGE): str,
+                vol.Optional(CONF_SIDEBAR_PANEL, default=DEFAULT_SIDEBAR_PANEL): bool,
                 vol.Optional(CONF_EVSE_ENABLED, default=bool(detected_evse.get("evse_enabled", False))): bool,
                 vol.Optional(
                     CONF_EVSE_PRESET, default=str(detected_evse.get("evse_preset", "chargepoint"))
@@ -101,7 +104,7 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
-    """Allow updating theme, custom hero image, rates, and EVSE live via UI."""
+    """Allow updating theme, custom hero image, sidebar panel, rates, and EVSE live via UI."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         self._entry = config_entry
@@ -121,6 +124,7 @@ class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_THEME_MODE, default=cur.get(CONF_THEME_MODE, DEFAULT_THEME_MODE)): vol.In(
                     ["Auto", "Dark", "Light"]
                 ),
+                vol.Optional(CONF_SIDEBAR_PANEL, default=bool(cur.get(CONF_SIDEBAR_PANEL, DEFAULT_SIDEBAR_PANEL))): bool,
                 vol.Optional(CONF_HERO_IMAGE, default=cur.get(CONF_HERO_IMAGE, DEFAULT_HERO_IMAGE)): str,
                 vol.Required(
                     CONF_ELECTRICITY_RATE, default=cur.get(CONF_ELECTRICITY_RATE, DEFAULT_ELECTRICITY_RATE)
