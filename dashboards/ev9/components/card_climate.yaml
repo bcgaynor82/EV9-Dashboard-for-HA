@@ -74,35 +74,99 @@ custom_fields:
       show_name: false
       show_icon: false
       tap_action:
-        action: call-service
-        haptic: light
-        service: "[[[ const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); return on ? 'script.ev9_hybrid_climate_stop' : 'script.ev9_hybrid_climate_start'; ]]]"
-      hold_action:
         action: navigate
-        haptic: medium
+        haptic: light
         navigation_path: "[[[ return '/' + (window.location.pathname.split('/')[1] || 'lovelace') + '/climate'; ]]]"
+      hold_action:
+        action: call-service
+        haptic: medium
+        service: "[[[ const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); return on ? 'script.ev9_hybrid_climate_stop' : 'script.ev9_hybrid_climate_start'; ]]]"
       styles:
         card:
         - background: transparent
         - border: none
         - box-shadow: none
-        - padding: 0
+        - padding: 0 3px
         - margin: 0
         - cursor: pointer
         - text-align: left
         - overflow: visible
         grid:
-        - grid-template-areas: '"c"'
-        - grid-template-columns: 1fr
+        - grid-template-areas: '"ic bdg" "meta meta"'
+        - grid-template-columns: 36px 1fr
+        - row-gap: 11px
+        - column-gap: 6px
+        - align-items: center
         - width: 100%
         custom_fields:
-          c:
+          ic:
+          - width: 36px
+          - height: 36px
+          - justify-self: start
+          - overflow: visible
+          bdg:
+          - justify-self: end
+          - overflow: visible
+          meta:
           - width: 100%
           - justify-self: stretch
           - text-align: left
+          - min-width: 0
           - overflow: visible
       custom_fields:
-        c: |
+        ic:
+          do_not_eval: true
+          card:
+            type: custom:button-card
+            template: ev9_tactile
+            entity: switch.ev9_climate
+            triggers_update:
+            - input_select.ev9_theme_mode
+            - input_number.ev9_target_temp
+            - binary_sensor.ev9_hvac
+            - sensor.ev9_last_updated_at
+            - climate.ev9_climate_control
+            icon: "[[[ const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); if (!on) return 'mdi:fan'; const a = states['climate.ev9_climate_control']?.attributes || {}, f = (hass.config.unit_system.temperature || '°F') === '°F', hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(a.temperature), t = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : cT, c = a.current_temperature != null && a.current_temperature !== '' ? Number(a.current_temperature) : NaN, wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature))), amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN; const w = isFinite(c) && isFinite(t) ? t >= c + 0.5 : (isFinite(amb) && isFinite(t) ? t >= amb + (f ? 2 : 1) : (isFinite(t) && t >= (f ? 72 : 22))); return w ? 'mdi:fire' : 'mdi:snowflake'; ]]]"
+            show_name: false
+            show_icon: true
+            show_state: false
+            tap_action:
+              action: call-service
+              haptic: medium
+              service: "[[[ const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); return on ? 'script.ev9_hybrid_climate_stop' : 'script.ev9_hybrid_climate_start'; ]]]"
+            styles:
+              card:
+              - width: 36px
+              - height: 36px
+              - border-radius: 12px
+              - padding: 0
+              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); if (!on) return '1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.10)'); const a = states['climate.ev9_climate_control']?.attributes || {}, f = (hass.config.unit_system.temperature || '°F') === '°F', hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(a.temperature), t = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : cT, c = a.current_temperature != null && a.current_temperature !== '' ? Number(a.current_temperature) : NaN, wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature))), amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN; const w = isFinite(c) && isFinite(t) ? t >= c + 0.5 : (isFinite(amb) && isFinite(t) ? t >= amb + (f ? 2 : 1) : (isFinite(t) && t >= (f ? 72 : 22))); return '1px solid ' + (w ? C('rgba(234,88,12,0.45)', 'rgba(255,123,41,0.65)') : C('rgba(37,99,235,0.45)', 'rgba(56,189,248,0.65)')); ]]]"
+              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); if (!on) return C('#f3f4f6', 'rgba(255,255,255,0.07)'); const a = states['climate.ev9_climate_control']?.attributes || {}, f = (hass.config.unit_system.temperature || '°F') === '°F', hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(a.temperature), t = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : cT, c = a.current_temperature != null && a.current_temperature !== '' ? Number(a.current_temperature) : NaN, wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature))), amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN; const w = isFinite(c) && isFinite(t) ? t >= c + 0.5 : (isFinite(amb) && isFinite(t) ? t >= amb + (f ? 2 : 1) : (isFinite(t) && t >= (f ? 72 : 22))); return w ? C('#ea580c', '#ff7b29') : C('#2563eb', '#38bdf8'); ]]]"
+              - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); if (!on) return 'none'; const a = states['climate.ev9_climate_control']?.attributes || {}, f = (hass.config.unit_system.temperature || '°F') === '°F', hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(a.temperature), t = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : cT, c = a.current_temperature != null && a.current_temperature !== '' ? Number(a.current_temperature) : NaN, wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature))), amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN; const w = isFinite(c) && isFinite(t) ? t >= c + 0.5 : (isFinite(amb) && isFinite(t) ? t >= amb + (f ? 2 : 1) : (isFinite(t) && t >= (f ? 72 : 22))); return w ? '0 4px 10px ' + C('rgba(234,88,12,0.22)', 'transparent') + ', 0 0 14px ' + C('transparent', 'rgba(255,123,41,0.47)') : '0 4px 10px ' + C('rgba(37,99,235,0.22)', 'transparent') + ', 0 0 14px ' + C('transparent', 'rgba(56,189,248,0.47)'); ]]]"
+              - cursor: pointer
+              icon:
+              - width: 19px
+              - height: 19px
+              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0; const on = states['switch.ev9_climate']?.state === 'on' || (states['binary_sensor.ev9_hvac']?.state === 'on' && !(states['switch.ev9_climate']?.state === 'off' && uTs > hTs + 120000)); return on ? C('#ffffff', '#070b11') : C('#374151', '#cbd5e1'); ]]]"
+        bdg: |
+          [[[
+            const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+            const S = e => states[e]?.state;
+            const uTs = Math.max(Date.parse(states['sensor.ev9_last_updated_at']?.state || '') || 0, Date.parse(states['switch.ev9_climate']?.last_updated || '') || 0), hTs = Date.parse(states['binary_sensor.ev9_hvac']?.last_updated || '') || 0;
+            const on = S('switch.ev9_climate') === 'on' || (S('binary_sensor.ev9_hvac') === 'on' && !(S('switch.ev9_climate') === 'off' && uTs > hTs + 120000));
+            const a = states['climate.ev9_climate_control']?.attributes || {}, c = a.current_temperature != null && a.current_temperature !== '' ? Number(a.current_temperature) : NaN;
+            const u = hass.config.unit_system.temperature || '°F', f = u === '°F';
+            const hT = Number(states['input_number.ev9_target_temp']?.state), cT = Number(a.temperature);
+            const t = (isFinite(hT) && (f ? (hT >= 62 && hT <= 82) : (hT >= 17 && hT <= 27))) ? hT : cT;
+            const wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature)));
+            const amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN;
+            const w = on && (isFinite(c) && isFinite(t) && t > 0 ? t >= c + 0.5 : (isFinite(amb) && isFinite(t) ? t >= amb + (f ? 2 : 1) : (isFinite(t) && t >= (f ? 72 : 22))));
+            const accT = w ? C('#c2410c', '#ff7b29') : C('#1d4ed8', '#38bdf8');
+            const bBg = on ? (w ? C('rgba(234,88,12,0.11)', 'rgba(255,123,41,0.14)') : C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)')) : C('#f3f4f6', 'rgba(255,255,255,0.06)');
+            const bBdr = on ? (w ? C('rgba(234,88,12,0.34)', 'rgba(255,123,41,0.40)') : C('rgba(37,99,235,0.32)', 'rgba(56,189,248,0.40)')) : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)');
+            return `<span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? accT : C('#4b5563', '#94a3b8')};background:${bBg};border:1px solid ${bBdr};padding:4px 9px;border-radius:999px;line-height:1;display:inline-block;">${!on ? 'OFF' : (w ? 'HEAT' : 'A/C')}</span>`;
+          ]]]
+        meta: |
           [[[
             const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
             const S = e => states[e]?.state;
@@ -115,18 +179,13 @@ custom_fields:
             const tn = isFinite(t) && t > 0 ? Math.round(t) : (f ? 72 : 22);
             const wObj = states['weather.home'] || Object.values(states).find(x => x?.entity_id?.startsWith('weather.') && isFinite(Number(x.attributes?.temperature)));
             const amb = wObj && wObj.attributes?.temperature != null ? Number(wObj.attributes.temperature) : NaN;
-            const mode = !on ? 'off' : (isFinite(c) && isFinite(t) && t > 0 ? (t >= c + 0.5 ? 'warming' : 'cooling') : (isFinite(amb) && isFinite(t) ? (t >= amb + (f ? 2 : 1) ? 'warming' : 'cooling') : (isFinite(t) && t >= (f ? 72 : 22) ? 'warming' : 'cooling')));
-            const w = mode === 'warming';
-            const acc = w ? C('#ea580c', '#ff7b29') : C('#2563eb', '#38bdf8');
+            const w = on && (isFinite(c) && isFinite(t) && t > 0 ? t >= c + 0.5 : (isFinite(amb) && isFinite(t) ? t >= amb + (f ? 2 : 1) : (isFinite(t) && t >= (f ? 72 : 22))));
             const accT = w ? C('#c2410c', '#ff7b29') : C('#1d4ed8', '#38bdf8');
             const hyb = S('binary_sensor.ev9_hybrid_comfort_available') === 'on';
             const seatOn = e => { const v = S(e) || 'Off'; return v !== 'Off' && v !== 'unknown' && v !== 'unavailable'; };
             const armed = hyb ? (['select.ev9_seat_driver_with_climate','select.ev9_seat_passenger_with_climate','select.ev9_seat_left_rear_with_climate','select.ev9_seat_right_rear_with_climate','select.ev9_steering_wheel_heat_with_climate'].filter(seatOn).length + (S('switch.ev9_front_defrost_with_climate') === 'on' ? 1 : 0) + (S('switch.ev9_rear_defrost_with_climate') === 'on' ? 1 : 0)) : 0;
-            const bBg = on ? (w ? C('rgba(234,88,12,0.11)', 'rgba(255,123,41,0.14)') : C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.14)')) : C('#f3f4f6', 'rgba(255,255,255,0.06)');
-            const bBdr = on ? (w ? C('rgba(234,88,12,0.34)', 'rgba(255,123,41,0.40)') : C('rgba(37,99,235,0.32)', 'rgba(56,189,248,0.40)')) : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)');
-            const icSh = on ? (w ? '0 4px 10px ' + C('rgba(234,88,12,0.22)', 'transparent') + ', 0 0 14px ' + C('transparent', 'rgba(255,123,41,0.47)') : '0 4px 10px ' + C('rgba(37,99,235,0.22)', 'transparent') + ', 0 0 14px ' + C('transparent', 'rgba(56,189,248,0.47)')) : 'none';
-            const sub = !on ? (armed > 0 ? `${armed} comfort preset${armed === 1 ? '' : 's'} armed` : 'Tap to precondition') : (isFinite(c) && c > (f ? 32 : 0) ? `${Math.round(c)}${u} → ${tn}${u}` : (w ? 'Warming cabin' : 'Cooling cabin'));
-            return `<div class="ev9-bt" style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${on ? acc : C('#f3f4f6', 'rgba(255,255,255,0.07)')};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${icSh};"><ha-icon icon="${w ? 'mdi:fire' : on ? 'mdi:snowflake' : 'mdi:fan'}" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? C('#ffffff', '#070b11') : C('#374151', '#cbd5e1')};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? accT : C('#4b5563', '#94a3b8')};background:${bBg};border:1px solid ${bBdr};padding:4px 9px;border-radius:999px;line-height:1;">${!on ? 'OFF' : (w ? 'HEAT' : 'A/C')}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:${C('#111827', '#fff')};line-height:1.15;padding-left:1px;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? accT : armed > 0 ? C('#c2410c', '#fb923c') : C('#4b5563', '#94a3b8')};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div></div>`;
+            const sub = !on ? (armed > 0 ? `${armed} comfort preset${armed === 1 ? '' : 's'} armed` : 'Tap icon to precondition') : (isFinite(c) && c > (f ? 32 : 0) ? `${Math.round(c)}${u} → ${tn}${u}` : (w ? 'Warming cabin' : 'Cooling cabin'));
+            return `<div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:${C('#111827', '#fff')};line-height:1.15;padding-left:1px;">Climate</div><div style="font-size:10.5px;font-weight:600;color:${on ? accT : armed > 0 ? C('#c2410c', '#fb923c') : C('#4b5563', '#94a3b8')};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${sub}</div></div>`;
           ]]]
   step:
     do_not_eval: true

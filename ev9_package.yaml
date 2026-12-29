@@ -158,6 +158,21 @@ input_select:
     options:
       - Silhouette Pins
       - Universal Pill
+  ev9_soc_bar_style:
+    name: EV9 SoC bar color style
+    icon: mdi:battery-charging-80
+    options:
+      - Classic EV
+      - Minimalist
+      - Mint-Emerald
+  ev9_selected_window:
+    name: EV9 selected window control
+    icon: mdi:car-door-lock
+    options:
+      - FL
+      - FR
+      - RL
+      - RR
   ev9_currency:
     name: EV9 currency symbol
     icon: mdi:currency-usd

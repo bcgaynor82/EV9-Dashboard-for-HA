@@ -663,7 +663,7 @@ cards:
         - input_select.ev9_ac_current_level
         - input_text.ev9_pending_action
         - sensor.ev9_data
-        name: Max 100%
+        name: Min 60%
         show_icon: false
         show_state: false
         tap_action:
@@ -671,11 +671,11 @@ cards:
           haptic: light
           service: script.ev9_set_charge_current
           service_data:
-            level: "1"
+            level: "3"
         styles:
           card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
           - border-radius: 10px
           - height: 32px
           - padding: '0'
@@ -684,7 +684,7 @@ cards:
           name:
           - font-size: 11px
           - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
     c2:
       do_not_eval: true
       card:
@@ -729,7 +729,7 @@ cards:
         - input_select.ev9_ac_current_level
         - input_text.ev9_pending_action
         - sensor.ev9_data
-        name: Min 60%
+        name: Max 100%
         show_icon: false
         show_state: false
         tap_action:
@@ -737,11 +737,11 @@ cards:
           haptic: light
           service: script.ev9_set_charge_current
           service_data:
-            level: "3"
+            level: "1"
         styles:
           card:
-          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('rgba(217, 119, 6, 0.12)', 'rgba(251, 191, 36, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
-          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.20)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
           - border-radius: 10px
           - height: 32px
           - padding: '0'
@@ -750,7 +750,7 @@ cards:
           name:
           - font-size: 11px
           - font-weight: 800
-          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '60%' ? C('#b45309', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const pend = String(states['input_text.ev9_pending_action']?.state || '').startsWith('AC Current'); const cc = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.evStatus?.chargingCurrent); const cur = (!pend && (cc === 1 || cc === 2 || cc === 3)) ? (cc === 1 ? '100%' : cc === 2 ? '90%' : '60%') : (states['input_select.ev9_ac_current_level']?.state || '100%'); return cur === '100%' ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
 
 # ── Off-Peak Utility TOU Charging Schedule ──
 - type: custom:button-card

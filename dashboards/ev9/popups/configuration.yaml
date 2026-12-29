@@ -90,13 +90,17 @@ cards:
         - padding: 11px 13px 12px
         - text-align: left
       grid:
-        - grid-template-areas: '"hdr hdr hdr" "t0 t1 t2"'
+        - grid-template-areas: '"hdr hdr hdr" "t0 t1 t2" "shdr shdr shdr" "s0 s1 s2"'
         - grid-template-columns: repeat(3, 1fr)
         - row-gap: 8px
         - column-gap: 6px
         - width: 100%
       custom_fields:
         hdr:
+          - width: 100%
+          - justify-self: stretch
+          - overflow: visible
+        shdr:
           - width: 100%
           - justify-self: stretch
           - overflow: visible
@@ -236,6 +240,113 @@ cards:
           state:
             - value: Light
               styles: *cfg_pill_sky
+      shdr: |
+        [[[
+          const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+          return `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-top:6px;border-top:1px solid ${C('rgba(17,24,39,0.07)', 'rgba(255,255,255,0.07)')};"><span style="font-size:9.5px;font-weight:900;letter-spacing:0.10em;color:${C('#4b5563', '#94a3b8')};">SOC BAR STYLE</span><span style="font-size:9.5px;font-weight:700;color:${C('#6b7280', '#64748b')};">Blue = DC Fast</span></div>`;
+        ]]]
+      s0:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_soc_bar_style
+          triggers_update:
+            - input_select.ev9_theme_mode
+            - input_select.ev9_soc_bar_style
+          name: Classic EV
+          show_name: true
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: input_select.select_option
+            service_data:
+              entity_id: input_select.ev9_soc_bar_style
+              option: Classic EV
+          styles:
+            card:
+              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = (states['input_select.ev9_soc_bar_style']?.state || 'Classic EV') === 'Classic EV'; return on ? C('rgba(22, 163, 74, 0.12)', 'rgba(34, 197, 94, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = (states['input_select.ev9_soc_bar_style']?.state || 'Classic EV') === 'Classic EV'; return on ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+              - border-radius: 11px
+              - height: 32px
+              - padding: 0 4px
+              - box-shadow: none
+              - cursor: pointer
+            name:
+              - font-size: 10.5px
+              - font-weight: 800
+              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = (states['input_select.ev9_soc_bar_style']?.state || 'Classic EV') === 'Classic EV'; return on ? C('#15803d', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+              - white-space: nowrap
+      s1:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_soc_bar_style
+          triggers_update:
+            - input_select.ev9_theme_mode
+            - input_select.ev9_soc_bar_style
+          name: Minimalist
+          show_name: true
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: input_select.select_option
+            service_data:
+              entity_id: input_select.ev9_soc_bar_style
+              option: Minimalist
+          styles:
+            card:
+              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_select.ev9_soc_bar_style']?.state === 'Minimalist'; return on ? C('rgba(51, 65, 85, 0.12)', 'rgba(226, 232, 240, 0.16)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_select.ev9_soc_bar_style']?.state === 'Minimalist'; return on ? ('1.5px solid ' + C('#334155', '#e2e8f0')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+              - border-radius: 11px
+              - height: 32px
+              - padding: 0 4px
+              - box-shadow: none
+              - cursor: pointer
+            name:
+              - font-size: 10.5px
+              - font-weight: 800
+              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_select.ev9_soc_bar_style']?.state === 'Minimalist'; return on ? C('#111827', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+              - white-space: nowrap
+      s2:
+        do_not_eval: true
+        card:
+          type: custom:button-card
+          template: ev9_tactile
+          entity: input_select.ev9_soc_bar_style
+          triggers_update:
+            - input_select.ev9_theme_mode
+            - input_select.ev9_soc_bar_style
+          name: Mint-Emerald
+          show_name: true
+          show_icon: false
+          show_state: false
+          tap_action:
+            action: call-service
+            haptic: light
+            service: input_select.select_option
+            service_data:
+              entity_id: input_select.ev9_soc_bar_style
+              option: Mint-Emerald
+          styles:
+            card:
+              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_select.ev9_soc_bar_style']?.state === 'Mint-Emerald'; return on ? C('rgba(13, 148, 136, 0.12)', 'rgba(45, 212, 191, 0.18)') : C('#f3f4f6', 'rgba(7, 12, 20, 0.58)'); ]]]"
+              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_select.ev9_soc_bar_style']?.state === 'Mint-Emerald'; return on ? ('1.5px solid ' + C('#0d9488', '#2dd4bf')) : ('1px solid ' + C('rgba(17, 24, 39, 0.08)', 'rgba(255, 255, 255, 0.08)')); ]]]"
+              - border-radius: 11px
+              - height: 32px
+              - padding: 0 4px
+              - box-shadow: none
+              - cursor: pointer
+            name:
+              - font-size: 10.5px
+              - font-weight: 800
+              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const on = states['input_select.ev9_soc_bar_style']?.state === 'Mint-Emerald'; return on ? C('#0f766e', '#ffffff') : C('#374151', '#94a3b8'); ]]]"
+              - white-space: nowrap
 
   # ── 3. Charging Visual, Cable Side & Port Calibration ────────────────────────
   - type: custom:button-card

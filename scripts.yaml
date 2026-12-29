@@ -641,6 +641,61 @@ ev9_set_charge_current:
       data: {value: ""}
       continue_on_error: true
 
+ev9_set_windows_action:
+  alias: "EV9: Set Windows (All or Per-Window)"
+  description: "Closes (0), opens (1), or vents (2) all 4 EV9 windows or a single corner via kia_uvo.set_windows while preserving the other 3 windows."
+  mode: single
+  fields:
+    scope:
+      description: "all, fl, fr, rl, or rr"
+      default: all
+      selector:
+        select:
+          options: ["all", "fl", "fr", "rl", "rr"]
+    mode:
+      description: "0 = Close, 1 = Open, 2 = Ventilation"
+      required: true
+      selector:
+        select:
+          options: ["0", "1", "2"]
+  sequence:
+    - variables:
+        sc: "{{ (scope | default('all')) | lower }}"
+        md: "{{ mode | string }}"
+        ws: "{{ state_attr('sensor.ev9_data', 'vehicle_data').lastVehicleInfo.vehicleStatusRpt.vehicleStatus.windowStatus | default({}) if (state_attr('sensor.ev9_data', 'vehicle_data') is mapping) else {} }}"
+        cur_fl: "{{ (ws.get('windowFL', 0) | int(0)) | string }}"
+        cur_fr: "{{ (ws.get('windowFR', 0) | int(0)) | string }}"
+        cur_rl: "{{ (ws.get('windowRL', 0) | int(0)) | string }}"
+        cur_rr: "{{ (ws.get('windowRR', 0) | int(0)) | string }}"
+        fl_v: "{{ md if sc in ['all', 'fl'] else cur_fl }}"
+        fr_v: "{{ md if sc in ['all', 'fr'] else cur_fr }}"
+        rl_v: "{{ md if sc in ['all', 'rl'] else cur_rl }}"
+        rr_v: "{{ md if sc in ['all', 'rr'] else cur_rr }}"
+        verb: "{{ 'Closing' if md == '0' else ('Opening' if md == '1' else 'Venting') }}"
+        tgt_lbl: "{{ 'All Windows' if sc == 'all' else (sc | upper ~ ' Window') }}"
+        dev_id: "{{ device_id('sensor.ev9_ev_battery_level') or '' }}"
+        base_data:
+          flwindow: "{{ fl_v }}"
+          frwindow: "{{ fr_v }}"
+          rlwindow: "{{ rl_v }}"
+          rrwindow: "{{ rr_v }}"
+        svc_data: "{{ base_data | combine({'device_id': dev_id}) if (dev_id | length) > 0 else base_data }}"
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: "{{ verb }} {{ tgt_lbl }}…"}
+      continue_on_error: true
+    - action: kia_uvo.set_windows
+      data: "{{ svc_data }}"
+      continue_on_error: true
+    - delay:
+        seconds: 4
+    - action: kia_uvo.update
+      continue_on_error: true
+    - action: input_text.set_value
+      target: {entity_id: input_text.ev9_pending_action}
+      data: {value: ""}
+      continue_on_error: true
+
 ev9_step_home_charge_kw:
   alias: "EV9: Step Home Charger Power (kW)"
   description: "Steps input_number.ev9_home_charge_kw by delta kW clamped to [1.4, 22.0]."

@@ -34,33 +34,97 @@ styles:
   - cursor: pointer
   - text-align: left
   grid:
-  - grid-template-areas: '"c"'
-  - grid-template-columns: 1fr
+  - grid-template-areas: '"ic bdg" "meta meta" "pill pill"'
+  - grid-template-columns: 36px 1fr
+  - grid-template-rows: auto 1fr auto
+  - row-gap: 10px
+  - column-gap: 6px
+  - align-items: center
   - width: 100%
   - height: 100%
   custom_fields:
-    c:
+    ic:
+    - width: 36px
+    - height: 36px
+    - justify-self: start
+    - margin-left: 3px
+    - overflow: visible
+    bdg:
+    - justify-self: end
+    - margin-right: 3px
+    - overflow: visible
+    meta:
     - width: 100%
-    - height: 100%
     - justify-self: stretch
-    - align-self: stretch
+    - align-self: start
+    - padding: 0 3px
+    - box-sizing: border-box
     - text-align: left
+    - min-width: 0
+    pill:
+    - width: 100%
+    - justify-self: stretch
+    - align-self: end
 custom_fields:
-  c: |
+  ic:
+    do_not_eval: true
+    card:
+      type: custom:button-card
+      template: ev9_tactile
+      entity: input_boolean.ev9_departure_enabled
+      triggers_update:
+      - input_select.ev9_theme_mode
+      icon: mdi:clock-check-outline
+      show_name: false
+      show_icon: true
+      show_state: false
+      tap_action:
+        action: call-service
+        haptic: medium
+        service: input_boolean.toggle
+        service_data:
+          entity_id: input_boolean.ev9_departure_enabled
+      styles:
+        card:
+        - width: 36px
+        - height: 36px
+        - border-radius: 12px
+        - padding: 0
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? C('#16a34a', '#22c55e') : C('rgba(109,40,217,0.10)', 'rgba(192,132,252,0.14)'); ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + (states['input_boolean.ev9_departure_enabled']?.state === 'on' ? C('rgba(22,163,74,0.45)', 'rgba(34,197,94,0.65)') : C('rgba(109,40,217,0.28)', 'rgba(192,132,252,0.32)')); ]]]"
+        - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? ('0 4px 10px ' + C('rgba(22,163,74,0.25)', 'transparent') + ', 0 0 14px ' + C('transparent', 'rgba(34,197,94,0.48)')) : 'none'; ]]]"
+        - cursor: pointer
+        icon:
+        - width: 19px
+        - height: 19px
+        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_boolean.ev9_departure_enabled']?.state === 'on' ? C('#ffffff', '#070b11') : C('#6d28d9', '#c084fc'); ]]]"
+  bdg: |
     [[[
       const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-      const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
-      let tt = '7:30 AM';
-      if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-      const u = hass.config.unit_system.temperature || '°F', tR = Number(states['input_number.ev9_departure_temp']?.state);
-      const temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
-      const em = C('#16a34a', '#22c55e'), emT = C('#15803d', '#4ade80'), pu = C('#6d28d9', '#c084fc');
-      const pillLeft = on ? `<span style="display:inline-flex;align-items:center;gap:6px;color:${C('#15803d', '#86efac')};font-size:11.5px;font-weight:800;"><span style="width:6px;height:6px;border-radius:999px;background:${em};box-shadow:0 0 6px ${C('transparent', '#22c55e')};flex-shrink:0;"></span>${tt}</span>` : `<span style="color:${C('#4b5563', '#94a3b8')};font-size:11.5px;font-weight:700;">Not Set</span>`;
-      const icBoxBg = on ? em : C('rgba(109,40,217,0.10)', 'rgba(192,132,252,0.14)');
-      const icBoxBdr = on ? C('rgba(22,163,74,0.45)', 'rgba(34,197,94,0.65)') : C('rgba(109,40,217,0.28)', 'rgba(192,132,252,0.32)');
+      const on = states['input_boolean.ev9_departure_enabled']?.state === 'on';
+      const emT = C('#15803d', '#4ade80');
       const bdgBg = on ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : C('#f3f4f6', 'rgba(255,255,255,0.06)');
       const bdgBdr = on ? C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.42)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)');
-      return `<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;text-align:left;"><div class="ev9-bt" style="display:flex;flex-direction:column;gap:11px;width:100%;padding:0 3px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;"><div style="width:36px;height:36px;border-radius:12px;background:${icBoxBg};border:1px solid ${icBoxBdr};display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:${on ? '0 4px 10px ' + C('rgba(22,163,74,0.25)', 'transparent') + ', 0 0 14px ' + C('transparent', 'rgba(34,197,94,0.48)') : 'none'};"><ha-icon icon="mdi:clock-check-outline" style="--mdc-icon-size:19px;width:19px;height:19px;color:${on ? C('#ffffff', '#070b11') : pu};display:flex;flex-shrink:0;"></ha-icon></div><span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? emT : C('#4b5563', '#94a3b8')};background:${bdgBg};border:1px solid ${bdgBdr};padding:4px 9px;border-radius:999px;line-height:1;flex-shrink:0;">${on ? 'ON' : 'OFF'}</span></div><div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:${C('#111827', '#fff')};line-height:1.15;padding-left:1px;">Departure</div><div style="font-size:10.5px;font-weight:600;color:${on ? emT : C('#4b5563', '#94a3b8')};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div></div><div style="height:38px;border-radius:999px;background:${C('#f3f4f6', 'rgba(7,12,20,0.62)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.08)')};box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 12px;width:100%;font-variant-numeric:tabular-nums;">${pillLeft}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:${C('#6b7280', '#64748b')};display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div></div>`;
+      return `<span style="font-size:9.5px;font-weight:800;letter-spacing:0.05em;color:${on ? emT : C('#4b5563', '#94a3b8')};background:${bdgBg};border:1px solid ${bdgBdr};padding:4px 9px;border-radius:999px;line-height:1;display:inline-block;">${on ? 'ON' : 'OFF'}</span>`;
+    ]]]
+  meta: |
+    [[[
+      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+      const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', wk = states['input_boolean.ev9_departure_weekdays']?.state === 'on';
+      const u = hass.config.unit_system.temperature || '°F', tR = Number(states['input_number.ev9_departure_temp']?.state);
+      const temp = (isFinite(tR) ? Math.round(tR) : (u === '°F' ? 72 : 22)) + u;
+      const emT = C('#15803d', '#4ade80');
+      return `<div style="text-align:left;min-width:0;"><div style="font-size:15px;font-weight:800;color:${C('#111827', '#fff')};line-height:1.15;padding-left:1px;">Departure</div><div style="font-size:10.5px;font-weight:600;color:${on ? emT : C('#4b5563', '#94a3b8')};margin-top:2px;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">${on ? `${wk ? 'Weekdays' : 'Daily'} · ${temp}` : 'Tap to schedule'}</div></div>`;
+    ]]]
+  pill: |
+    [[[
+      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+      const on = states['input_boolean.ev9_departure_enabled']?.state === 'on', t = states['input_datetime.ev9_ready_by']?.state;
+      let tt = '7:30 AM';
+      if (t && t.includes(':')) { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); tt = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+      const em = C('#16a34a', '#22c55e');
+      const pillLeft = on ? `<span style="display:inline-flex;align-items:center;gap:6px;color:${C('#15803d', '#86efac')};font-size:11.5px;font-weight:800;"><span style="width:6px;height:6px;border-radius:999px;background:${em};box-shadow:0 0 6px ${C('transparent', '#22c55e')};flex-shrink:0;"></span>${tt}</span>` : `<span style="color:${C('#4b5563', '#94a3b8')};font-size:11.5px;font-weight:700;">Not Set</span>`;
+      return `<div style="height:38px;border-radius:999px;background:${C('#f3f4f6', 'rgba(7,12,20,0.62)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.08)')};box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 12px;width:100%;font-variant-numeric:tabular-nums;">${pillLeft}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:${C('#6b7280', '#64748b')};display:block;flex-shrink:0;"><path d="M9 6l6 6-6 6"/></svg></div>`;
     ]]]
 extra_styles: |
   @media (min-width: 840px) {

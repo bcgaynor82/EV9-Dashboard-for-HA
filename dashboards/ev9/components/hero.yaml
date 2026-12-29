@@ -47,6 +47,8 @@ triggers_update:
 - input_select.ev9_port_side
 - input_boolean.ev9_calibrate_port
 - input_select.ev9_closure_style
+- input_select.ev9_soc_bar_style
+- sensor.ev9_data
 - input_select.ev9_currency
 - input_number.ev9_battery_kwh
 - input_boolean.ev9_session_was_dc
@@ -107,6 +109,7 @@ custom_fields:
       - input_select.ev9_theme_mode
       - device_tracker.ev9_location
       - sensor.ev9_geocoded_location
+      - sensor.ev9_data
       - input_text.ev9_vehicle_name
       - input_select.ev9_closure_style
       - binary_sensor.ev9_front_left_door
@@ -169,8 +172,21 @@ custom_fields:
             }
             const on = e => states[e]?.state === 'on';
             const univ = states['input_select.ev9_closure_style']?.state === 'Universal Pill';
-            const openList = [['binary_sensor.ev9_sunroof','SUNROOF'],['binary_sensor.ev9_front_left_door','FL DOOR'],['binary_sensor.ev9_front_right_door','FR DOOR'],['binary_sensor.ev9_back_left_door','RL DOOR'],['binary_sensor.ev9_back_right_door','RR DOOR'],['binary_sensor.ev9_hood','FRUNK'],['binary_sensor.ev9_trunk','TRUNK']].filter(([e]) => on(e)).map(([,l]) => l);
-            const openBadge = (univ && openList.length) ? `<div style="display:inline-flex;align-items:center;gap:4px;background:${C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.18)')};border:1px solid ${C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.52)')};color:${C('#b91c1c', '#fda4af')};font-size:9.5px;font-weight:900;padding:3.5px 8px;border-radius:999px;line-height:1;white-space:nowrap;"><span style="width:5px;height:5px;border-radius:999px;background:${C('#dc2626', '#f43f5e')};"></span>${openList.length === 1 ? openList[0] + ' OPEN' : openList.length + ' OPEN'}</div>` : '';
+            const openItems = [];
+            let hasCritical = false;
+            [['binary_sensor.ev9_front_left_door','FL DOOR'],['binary_sensor.ev9_front_right_door','FR DOOR'],['binary_sensor.ev9_back_left_door','RL DOOR'],['binary_sensor.ev9_back_right_door','RR DOOR'],['binary_sensor.ev9_hood','FRUNK'],['binary_sensor.ev9_trunk','TRUNK']].forEach(([e, l]) => { if (on(e)) { openItems.push(l + ' OPEN'); hasCritical = true; } });
+            if (on('binary_sensor.ev9_sunroof')) openItems.push('SUNROOF OPEN');
+            const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {};
+            const wEntries = [['FL', Number(ws.windowFL ?? 0)], ['FR', Number(ws.windowFR ?? 0)], ['RL', Number(ws.windowRL ?? 0)], ['RR', Number(ws.windowRR ?? 0)]].filter(([, v]) => v === 1 || v === 2);
+            if (wEntries.length === 4 && wEntries.every(([, v]) => v === 1)) { openItems.push('4 WIN OPEN'); hasCritical = true; }
+            else if (wEntries.length === 4 && wEntries.every(([, v]) => v === 2)) { openItems.push('4 WIN VENT'); }
+            else { wEntries.forEach(([k, v]) => { openItems.push(`${k} WIN ${v === 1 ? 'OPEN' : 'VENT'}`); if (v === 1) hasCritical = true; }); }
+            const pillTxt = openItems.length === 1 ? openItems[0] : `${openItems.length} ALERTS`;
+            const pillBg = hasCritical ? C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.18)') : C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.18)');
+            const pillBdr = hasCritical ? C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.52)') : C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.52)');
+            const pillCol = hasCritical ? C('#b91c1c', '#fda4af') : C('#b45309', '#fde68a');
+            const pillDot = hasCritical ? C('#dc2626', '#f43f5e') : C('#d97706', '#fbbf24');
+            const openBadge = (univ && openItems.length) ? `<div style="display:inline-flex;align-items:center;gap:4px;background:${pillBg};border:1px solid ${pillBdr};color:${pillCol};font-size:9.5px;font-weight:900;padding:3.5px 8px;border-radius:999px;line-height:1;white-space:nowrap;"><span style="width:5px;height:5px;border-radius:999px;background:${pillDot};"></span>${pillTxt}</div>` : '';
             return `<div style="display:inline-flex;align-items:center;gap:7px;max-width:100%;"><span style="font-size:16px;font-weight:900;letter-spacing:0.06em;color:${C('#111827', '#fff')};line-height:1;white-space:nowrap;">${vName}</span><div style="display:inline-flex;align-items:center;gap:5px;background:${bg};border:1px solid ${bdr};color:${col};font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;max-width:145px;overflow:hidden;text-overflow:ellipsis;"><span style="width:6px;height:6px;border-radius:999px;background:${col};flex-shrink:0;box-shadow:0 0 6px ${C('transparent', colD + 'aa')};"></span><span style="overflow:hidden;text-overflow:ellipsis;">${lbl}</span></div>${openBadge}</div>`;
           ]]]
   hdr_r:
@@ -322,6 +338,7 @@ custom_fields:
       - binary_sensor.ev9_hood
       - binary_sensor.ev9_trunk
       - binary_sensor.ev9_sunroof
+      - sensor.ev9_data
       show_name: false
       show_icon: false
       tap_action:
@@ -374,20 +391,49 @@ custom_fields:
             const tCol = thermal === 'warming' ? C('#ea580c', '#ff7b29') : C('#2563eb', '#38bdf8');
             const tGlow = thermal === 'warming' ? C('rgba(234,88,12,0.27)', 'rgba(255,123,41,0.40)') : C('rgba(37,99,235,0.27)', 'rgba(56,189,248,0.40)');
             const useUnivPill = S('input_select.ev9_closure_style') === 'Universal Pill';
-            const pins = [];
+            const rawPins = [];
             const pRed = C('#dc2626', '#f43f5e'), pAmb = C('#d97706', '#fbbf24');
-            if (on('binary_sensor.ev9_sunroof')) pins.push({ ax: 46, ay: 25, px: 40, py: 11, dir: 'up', label: 'SUNROOF', col: pAmb });
-            if (on('binary_sensor.ev9_back_left_door')) pins.push({ ax: 53, ay: 25, px: 58, py: 11, dir: 'up', label: 'RL DOOR', col: pRed });
-            if (on('binary_sensor.ev9_front_left_door')) pins.push({ ax: 61, ay: 29, px: 75, py: 18, dir: 'up', label: 'FL DOOR', col: pRed });
-            if (on('binary_sensor.ev9_hood')) pins.push({ ax: 77, ay: 45, px: 90, py: 38, dir: 'up', label: 'FRUNK', col: pRed });
-            if (on('binary_sensor.ev9_front_right_door')) pins.push({ ax: 42, ay: 74, px: 44, py: 89, dir: 'down', label: 'FR DOOR', col: pRed });
-            if (on('binary_sensor.ev9_back_right_door')) pins.push({ ax: 35, ay: 72, px: 24, py: 86, dir: 'down', label: 'RR DOOR', col: pRed });
-            if (on('binary_sensor.ev9_trunk')) pins.push({ ax: 28.5, ay: 42, px: 15, py: 31, dir: 'up', label: 'TRUNK', col: pRed });
+            if (on('binary_sensor.ev9_sunroof')) rawPins.push({ ax: 46, ay: 29, px: 43, py: 4, dir: 'up', label: 'SUNROOF', col: pAmb, crit: false });
+            if (on('binary_sensor.ev9_back_left_door')) rawPins.push({ ax: 52.5, ay: 31, px: 60, py: 19, dir: 'up', label: 'RL DOOR', col: pRed, crit: true });
+            if (on('binary_sensor.ev9_front_left_door')) rawPins.push({ ax: 63, ay: 43, px: 84, py: 28, dir: 'up', label: 'FL DOOR', col: pRed, crit: true });
+            if (on('binary_sensor.ev9_hood')) rawPins.push({ ax: 67, ay: 46, px: 87, py: 41, dir: 'up', label: 'FRUNK', col: pRed, crit: true });
+            if (on('binary_sensor.ev9_front_right_door')) rawPins.push({ ax: 43, ay: 57, px: 50, py: 85, dir: 'down', label: 'FR DOOR', col: pRed, crit: true });
+            if (on('binary_sensor.ev9_back_right_door')) rawPins.push({ ax: 37, ay: 56, px: 22, py: 85, dir: 'down', label: 'RR DOOR', col: pRed, crit: true });
+            if (on('binary_sensor.ev9_trunk')) rawPins.push({ ax: 32, ay: 45, px: 13, py: 39, dir: 'up', label: 'TRUNK', col: pRed, crit: true });
+            const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {};
+            const winSpec = [
+              ['FL', Number(ws.windowFL ?? 0), 59.5, 35.5, 80, 15],
+              ['FR', Number(ws.windowFR ?? 0), 43, 35, 42, 15],
+              ['RL', Number(ws.windowRL ?? 0), 50, 30, 61, 6],
+              ['RR', Number(ws.windowRR ?? 0), 38, 37, 19, 17],
+            ].filter(w => w[1] === 1 || w[1] === 2);
+            if (winSpec.length === 4 && winSpec.every(w => w[1] === 1)) {
+              rawPins.push({ ax: 48, ay: 33, px: 50, py: 13, dir: 'up', label: 'ALL 4 WIN · OPEN', col: pRed, crit: true });
+            } else if (winSpec.length === 4 && winSpec.every(w => w[1] === 2)) {
+              rawPins.push({ ax: 48, ay: 33, px: 50, py: 13, dir: 'up', label: 'ALL 4 WIN · VENT', col: pAmb, crit: false });
+            } else {
+              winSpec.forEach(([k, v, ax, ay, px, py]) => {
+                rawPins.push({ ax, ay, px, py, dir: 'up', label: `${k} WIN · ${v === 1 ? 'OPEN' : 'VENT'}`, col: v === 1 ? pRed : pAmb, crit: v === 1 });
+              });
+            }
+            const pins = [];
+            rawPins.forEach(raw => {
+              const p = Object.assign({}, raw);
+              for (let i = 0; i < 6; i++) {
+                const hit = pins.find(o => Math.abs(o.px - p.px) < 23 && Math.abs(o.py - p.py) < 11.5);
+                if (!hit) break;
+                if (p.dir === 'down') p.py = Math.min(95, p.py + 12);
+                else if (p.py >= 14) p.py = Math.max(3, p.py - 12);
+                else p.px = p.px < 50 ? Math.max(12, p.px - 14) : Math.min(88, p.px + 14);
+              }
+              pins.push(p);
+            });
+            const hasCritPin = pins.some(p => p.crit);
             const showPins = pins.length && !useUnivPill;
-            const hMargin = `${showPins && pins.some(p => p.dir === 'up') ? '8px' : '-8px'} 0 ${showPins && pins.some(p => p.dir === 'down') ? '8px' : '-2px'} 0`;
-            const sCol = pins.length ? pRed : chg ? chgCol : climOn ? tCol : C('#64748b', '#38bdf8');
-            const aura = pins.length ? C('rgba(220,38,38,0.22)', 'rgba(244,63,94,0.40)') : chg ? (isDc ? C('rgba(37,99,235,0.24)', 'rgba(56,189,248,0.48)') : C('rgba(22,163,74,0.24)', 'rgba(34,197,94,0.45)')) : climOn ? (thermal === 'warming' ? C('rgba(234,88,12,0.24)', 'rgba(255,123,41,0.44)') : C('rgba(37,99,235,0.22)', 'rgba(56,189,248,0.42)')) : C('rgba(17,24,39,0.12)', 'rgba(56,189,248,0.30)');
-            const pinsHtml = showPins ? `<div style="position:absolute;inset:0;pointer-events:none;z-index:3;"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">${pins.map(p => `<line x1="${p.ax}" y1="${p.ay}" x2="${p.px}" y2="${p.py}" stroke-width="0.6" opacity="0.9" style="stroke:${p.col};"/><circle cx="${p.ax}" cy="${p.ay}" r="1.2" style="fill:${p.col};"/>`).join('')}</svg>${pins.map(p => `<div class="pin-pulse" style="position:absolute;left:${p.px}%;top:${p.py}%;transform:${p.dir === 'down' ? 'translate(-50%,0%)' : 'translate(-50%,-100%)'};"><div style="background:${C('rgba(255,255,255,0.96)', 'rgba(10,15,24,0.94)')};border:1px solid ${p.col};color:${C('#111827', '#fff')};font-size:9.5px;font-weight:900;padding:2.5px 7px;border-radius:999px;line-height:1;white-space:nowrap;box-shadow:0 2px 8px ${C('rgba(17,24,39,0.12)', 'transparent')};">${p.label}</div></div>`).join('')}</div>` : '';
+            const hMargin = `${showPins && pins.some(p => p.dir === 'up') ? '12px' : '-8px'} 0 ${showPins && pins.some(p => p.dir === 'down') ? '8px' : '-2px'} 0`;
+            const sCol = pins.length ? (hasCritPin ? pRed : pAmb) : chg ? chgCol : climOn ? tCol : C('#64748b', '#38bdf8');
+            const aura = pins.length ? (hasCritPin ? C('rgba(220,38,38,0.22)', 'rgba(244,63,94,0.40)') : C('rgba(217,119,6,0.22)', 'rgba(251,191,36,0.38)')) : chg ? (isDc ? C('rgba(37,99,235,0.24)', 'rgba(56,189,248,0.48)') : C('rgba(22,163,74,0.24)', 'rgba(34,197,94,0.45)')) : climOn ? (thermal === 'warming' ? C('rgba(234,88,12,0.24)', 'rgba(255,123,41,0.44)') : C('rgba(37,99,235,0.22)', 'rgba(56,189,248,0.42)')) : C('rgba(17,24,39,0.12)', 'rgba(56,189,248,0.30)');
+            const pinsHtml = showPins ? `<div style="position:absolute;inset:0;pointer-events:none;z-index:3;"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">${pins.map(p => `<line x1="${p.ax}" y1="${p.ay}" x2="${p.px}" y2="${p.py}" stroke-width="0.6" opacity="0.9" style="stroke:${p.col};"/><circle cx="${p.ax}" cy="${p.ay}" r="1.2" style="fill:${p.col};"/>`).join('')}</svg>${pins.map(p => `<div class="pin-pulse" style="position:absolute;left:${p.px}%;top:${p.py}%;transform:${p.dir === 'down' ? 'translate(-50%,0%)' : 'translate(-50%,-100%)'};"><div style="background:${C('rgba(255,255,255,0.96)', 'rgba(10,15,24,0.94)')};border:1px solid ${p.col};color:${C('#111827', '#fff')};font-size:9px;font-weight:900;padding:2.5px 7px;border-radius:999px;line-height:1;white-space:nowrap;box-shadow:0 2px 8px ${C('rgba(17,24,39,0.12)', 'transparent')};">${p.label}</div></div>`).join('')}</div>` : '';
             const heroImg = ok(S('input_text.ev9_hero_image')) ? S('input_text.ev9_hero_image') : '/local/ev9/hero.png';
             const pxRaw = num('input_number.ev9_port_x'), pyRaw = num('input_number.ev9_port_y');
             const pxN = (isFinite(pxRaw) && pxRaw > 5) ? pxRaw : 27.6;
@@ -432,6 +478,7 @@ custom_fields:
       entity: sensor.ev9_ev_battery_level
       triggers_update:
       - input_select.ev9_theme_mode
+      - input_select.ev9_soc_bar_style
       - sensor.ev9_ev_battery_level
       - sensor.ev9_ev_range
       - binary_sensor.ev9_ev_battery_charge
@@ -450,6 +497,7 @@ custom_fields:
       - climate.ev9_climate_control
       - input_number.ev9_target_temp
       - sensor.ev9_last_updated_at
+      - sensor.ev9_data
       show_name: false
       show_icon: false
       tap_action:
@@ -515,13 +563,40 @@ custom_fields:
               const rt = new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
               eta = ` · ${h > 0 ? h + 'h ' + m + 'm' : m + 'm'} to ${lim}% (${rt})`;
             }
-            const socCol = !okS ? C('#4b5563', '#a3b3c6') : soc <= 20 ? C('#dc2626', '#ef4444') : soc <= 40 ? C('#d97706', '#f59e0b') : soc <= 70 ? sk : em;
-            const socColD = !okS ? '#a3b3c6' : soc <= 20 ? '#ef4444' : soc <= 40 ? '#f59e0b' : soc <= 70 ? '#38bdf8' : '#22c55e';
-            const alerts = [['binary_sensor.ev9_sunroof','Sunroof'],['binary_sensor.ev9_front_left_door','FL Door'],['binary_sensor.ev9_front_right_door','FR Door'],['binary_sensor.ev9_back_left_door','RL Door'],['binary_sensor.ev9_back_right_door','RR Door'],['binary_sensor.ev9_hood','Frunk'],['binary_sensor.ev9_trunk','Trunk']].filter(([e]) => on(e)).map(([,l]) => l);
+            const socStyle = S('input_select.ev9_soc_bar_style') || 'Classic EV';
+            const teal = C('#0d9488', '#2dd4bf'), plat = C('#334155', '#e2e8f0');
+            const red = C('#dc2626', '#ef4444'), ambC = C('#d97706', '#f59e0b');
+            let socCol = C('#4b5563', '#a3b3c6'), socColD = '#a3b3c6';
+            if (okS) {
+              if (isDc) { socCol = sk; socColD = '#38bdf8'; }
+              else if (chg) { socCol = em; socColD = '#22c55e'; }
+              else if (socStyle === 'Minimalist') {
+                if (soc <= 15) { socCol = red; socColD = '#ef4444'; }
+                else if (soc <= 30) { socCol = ambC; socColD = '#f59e0b'; }
+                else { socCol = plat; socColD = '#e2e8f0'; }
+              } else if (socStyle === 'Mint-Emerald') {
+                if (soc <= 20) { socCol = red; socColD = '#ef4444'; }
+                else if (soc <= 40) { socCol = ambC; socColD = '#f59e0b'; }
+                else if (soc <= 65) { socCol = teal; socColD = '#2dd4bf'; }
+                else { socCol = em; socColD = '#22c55e'; }
+              } else {
+                if (soc <= 20) { socCol = red; socColD = '#ef4444'; }
+                else if (soc <= 40) { socCol = ambC; socColD = '#f59e0b'; }
+                else { socCol = em; socColD = '#22c55e'; }
+              }
+            }
+            const alerts = [['binary_sensor.ev9_front_left_door','FL Door'],['binary_sensor.ev9_front_right_door','FR Door'],['binary_sensor.ev9_back_left_door','RL Door'],['binary_sensor.ev9_back_right_door','RR Door'],['binary_sensor.ev9_hood','Frunk'],['binary_sensor.ev9_trunk','Trunk']].filter(([e]) => on(e)).map(([,l]) => l);
+            let critAlert = alerts.length > 0;
+            if (on('binary_sensor.ev9_sunroof')) alerts.push('Sunroof');
+            const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {};
+            const wA = [['FL', Number(ws.windowFL ?? 0)], ['FR', Number(ws.windowFR ?? 0)], ['RL', Number(ws.windowRL ?? 0)], ['RR', Number(ws.windowRR ?? 0)]].filter(([, v]) => v === 1 || v === 2);
+            if (wA.length === 4 && wA.every(([, v]) => v === 1)) { alerts.push('4 Windows Open'); critAlert = true; }
+            else if (wA.length === 4 && wA.every(([, v]) => v === 2)) { alerts.push('4 Windows Vented'); }
+            else { wA.forEach(([k, v]) => { alerts.push(`${k} Win ${v === 1 ? 'Open' : 'Vented'}`); if (v === 1) critAlert = true; }); }
             const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
             let hL = `To ${acLim}% AC cap · Tap for caps`, hR = '', hC = C('#374151', '#94a3b8');
             if (!okS) { hL = 'Telemetry offline · Tap Sync above'; hC = C('#b91c1c', '#fb7185'); }
-            else if (alerts.length) { hL = `Perimeter alert · ${alerts.join(', ')} open`; hC = C('#b91c1c', '#fb7185'); }
+            else if (alerts.length) { hL = `Perimeter alert · ${alerts.join(', ')}`; hC = critAlert ? C('#b91c1c', '#fb7185') : C('#b45309', '#fbbf24'); }
             else if (chg) { hL = `${isDc ? 'DC Fast' : 'Charging'}${isFinite(kw) && kw > 0 ? ' · ' + kw.toFixed(1) + ' kW' : ''}${eta}`; hC = chgCol; }
             else if (climOn) { hL = `${thermal === 'warming' ? 'Warming cabin' : 'Cooling cabin'}${isFinite(cT) && cT > 0 ? ' to ' + Math.round(cT) + unit : ''}`; hC = tCol; }
             else if (!locked && states['lock.ev9_door_lock'] && !['unavailable','unknown'].includes(S('lock.ev9_door_lock'))) { hL = 'Doors unlocked · Tap Lock or Car'; hC = C('#b45309', '#fbbf24'); }
