@@ -276,6 +276,15 @@ cards:
             - border-radius: 10px
             - padding: 6px 4px
             - box-shadow: none
+            grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+            - justify-items: center
+            - align-items: center
+            custom_fields:
+              c:
+              - width: 100%
+              - justify-self: center
           custom_fields:
             c: |
               [[[
@@ -283,7 +292,7 @@ cards:
                 const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFL ?? 0);
                 const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
                 const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span style="font-size:10px;font-weight:800;color:${C('#111827', '#e2e8f0')};">FL</span><span style="font-size:9px;font-weight:900;color:${col};">${st}</span></div>`;
+                return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">FL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
               ]]]
         - type: custom:button-card
           template: ev9_tactile
@@ -306,6 +315,15 @@ cards:
             - border-radius: 10px
             - padding: 6px 4px
             - box-shadow: none
+            grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+            - justify-items: center
+            - align-items: center
+            custom_fields:
+              c:
+              - width: 100%
+              - justify-self: center
           custom_fields:
             c: |
               [[[
@@ -313,7 +331,7 @@ cards:
                 const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFR ?? 0);
                 const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
                 const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span style="font-size:10px;font-weight:800;color:${C('#111827', '#e2e8f0')};">FR</span><span style="font-size:9px;font-weight:900;color:${col};">${st}</span></div>`;
+                return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">FR</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
               ]]]
         - type: custom:button-card
           template: ev9_tactile
@@ -336,6 +354,15 @@ cards:
             - border-radius: 10px
             - padding: 6px 4px
             - box-shadow: none
+            grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+            - justify-items: center
+            - align-items: center
+            custom_fields:
+              c:
+              - width: 100%
+              - justify-self: center
           custom_fields:
             c: |
               [[[
@@ -343,7 +370,7 @@ cards:
                 const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRL ?? 0);
                 const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
                 const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span style="font-size:10px;font-weight:800;color:${C('#111827', '#e2e8f0')};">RL</span><span style="font-size:9px;font-weight:900;color:${col};">${st}</span></div>`;
+                return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">RL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
               ]]]
         - type: custom:button-card
           template: ev9_tactile
@@ -366,6 +393,15 @@ cards:
             - border-radius: 10px
             - padding: 6px 4px
             - box-shadow: none
+            grid:
+            - grid-template-areas: '"c"'
+            - grid-template-columns: 1fr
+            - justify-items: center
+            - align-items: center
+            custom_fields:
+              c:
+              - width: 100%
+              - justify-self: center
           custom_fields:
             c: |
               [[[
@@ -373,7 +409,7 @@ cards:
                 const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRR ?? 0);
                 const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
                 const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;"><span style="font-size:10px;font-weight:800;color:${C('#111827', '#e2e8f0')};">RR</span><span style="font-size:9px;font-weight:900;color:${col};">${st}</span></div>`;
+                return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">RR</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
               ]]]
     drw:
       do_not_eval: true
@@ -391,11 +427,11 @@ cards:
           - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
           - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)'); ]]]"
           - border-radius: 12px
-          - padding: 6px 8px
+          - padding: 6px 8px 6px 11px
           - box-shadow: none
           grid:
           - grid-template-areas: '"lbl b0 b2 b1"'
-          - grid-template-columns: 1fr auto auto auto
+          - grid-template-columns: 1fr 54px 54px 54px
           - column-gap: 5px
           - align-items: center
           - width: 100%
@@ -409,7 +445,7 @@ cards:
               const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
               const s = states['input_select.ev9_selected_window']?.state || 'FL';
               const map = { FL: 'Front Left', FR: 'Front Right', RL: 'Rear Left', RR: 'Rear Right' };
-              return `<span style="font-size:11px;font-weight:800;color:${C('#111827', '#e2e8f0')};white-space:nowrap;">${map[s] || 'Front Left'}</span>`;
+              return `<span style="font-size:11.5px;font-weight:800;color:${C('#111827', '#e2e8f0')};white-space:nowrap;">${map[s] || 'Front Left'}</span>`;
             ]]]
           b0:
             do_not_eval: true
@@ -433,8 +469,8 @@ cards:
                 - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
                 - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? ('1px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
                 - border-radius: 8px
-                - height: 26px
-                - padding: 0 9px
+                - height: 27px
+                - padding: '0'
                 - box-shadow: none
                 name:
                 - font-size: 10.5px
@@ -462,8 +498,8 @@ cards:
                 - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
                 - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? ('1px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
                 - border-radius: 8px
-                - height: 26px
-                - padding: 0 9px
+                - height: 27px
+                - padding: '0'
                 - box-shadow: none
                 name:
                 - font-size: 10.5px
@@ -481,7 +517,7 @@ cards:
               show_state: false
               tap_action:
                 action: call-service
-                haptic: medium
+                haptic: light
                 service: script.ev9_set_windows_action
                 service_data:
                   scope: "[[[ return (states['input_select.ev9_selected_window']?.state || 'FL').toLowerCase(); ]]]"
@@ -491,8 +527,8 @@ cards:
                 - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? C('rgba(220,38,38,0.11)', 'rgba(244,63,94,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
                 - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? ('1px solid ' + C('#dc2626', '#f43f5e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
                 - border-radius: 8px
-                - height: 26px
-                - padding: 0 9px
+                - height: 27px
+                - padding: '0'
                 - box-shadow: none
                 name:
                 - font-size: 10.5px
