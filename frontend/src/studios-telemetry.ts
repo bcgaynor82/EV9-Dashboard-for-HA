@@ -492,92 +492,96 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
         </button>
       </div>
 
-      <!-- Windows Control (Layout 1: Global Presets + Centered 4-Col Corners + Inline Drawer) -->
-      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
-        <div class="kia-card-hdr" style="margin-bottom:0;">
-          <span class="kia-eyebrow">WINDOWS CONTROL</span>
-          <span class="kia-badge ${winBadgeCls}">${winBadgeTxt}</span>
-        </div>
+      <!-- Windows Control (region-gated: EU / AU / NZ / IN / CN / BR) -->
+      ${h.capabilities.windows
+        ? html`
+            <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
+              <div class="kia-card-hdr" style="margin-bottom:0;">
+                <span class="kia-eyebrow">WINDOWS CONTROL</span>
+                <span class="kia-badge ${winBadgeCls}">${winBadgeTxt}</span>
+              </div>
 
-        <div class="kia-grid-3" style="gap:6px;">
-          <button
-            class="kia-btn kia-pill-btn ${winAllClosed ? "active-emerald" : ""}"
-            style="height:31px;font-size:10.5px;"
-            @click=${() => triggerWindows("all", "0")}
-          >
-            Close All
-          </button>
-          <button
-            class="kia-btn kia-pill-btn ${winAllVent ? "active-amber" : ""}"
-            style="height:31px;font-size:10.5px;"
-            @click=${() => triggerWindows("all", "2")}
-          >
-            Vent All
-          </button>
-          <button
-            class="kia-btn kia-pill-btn ${winAllOpen ? "active-danger" : ""}"
-            style="height:31px;font-size:10.5px;${winAllOpen ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
-            @click=${() => triggerWindows("all", "1", `Open all 4 ${h.liveVehicleName} windows?`)}
-          >
-            Open All
-          </button>
-        </div>
+              <div class="kia-grid-3" style="gap:6px;">
+                <button
+                  class="kia-btn kia-pill-btn ${winAllClosed ? "active-emerald" : ""}"
+                  style="height:31px;font-size:10.5px;"
+                  @click=${() => triggerWindows("all", "0")}
+                >
+                  Close All
+                </button>
+                <button
+                  class="kia-btn kia-pill-btn ${winAllVent ? "active-amber" : ""}"
+                  style="height:31px;font-size:10.5px;"
+                  @click=${() => triggerWindows("all", "2")}
+                >
+                  Vent All
+                </button>
+                <button
+                  class="kia-btn kia-pill-btn ${winAllOpen ? "active-danger" : ""}"
+                  style="height:31px;font-size:10.5px;${winAllOpen ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
+                  @click=${() => triggerWindows("all", "1", `Open all 4 ${h.liveVehicleName} windows?`)}
+                >
+                  Open All
+                </button>
+              </div>
 
-        <div class="kia-grid-4" style="gap:6px;">
-          ${winList.map((w) => {
-            const stTxt = w.val === 1 ? "OPEN" : w.val === 2 ? "VENT" : "CLOSED";
-            const stCol =
-              w.val === 1
-                ? "var(--kia-accent-danger)"
-                : w.val === 2
-                  ? "var(--kia-accent-amber)"
-                  : "var(--kia-accent-emerald)";
-            return html`
-              <button
-                type="button"
-                class="kia-btn win-tile ${selKey === w.key ? "selected" : ""}"
-                @click=${() => {
-                  fireHaptic(host, "selection");
-                  selectedWinMap.set(host, w.key);
-                  (host as { requestUpdate?: () => void }).requestUpdate?.();
-                }}
-              >
-                <span class="win-tile-code">${w.code}</span>
-                <span class="win-tile-state" style="color:${stCol};">${stTxt}</span>
-              </button>
-            `;
-          })}
-        </div>
+              <div class="kia-grid-4" style="gap:6px;">
+                ${winList.map((w) => {
+                  const stTxt = w.val === 1 ? "OPEN" : w.val === 2 ? "VENT" : "CLOSED";
+                  const stCol =
+                    w.val === 1
+                      ? "var(--kia-accent-danger)"
+                      : w.val === 2
+                        ? "var(--kia-accent-amber)"
+                        : "var(--kia-accent-emerald)";
+                  return html`
+                    <button
+                      type="button"
+                      class="kia-btn win-tile ${selKey === w.key ? "selected" : ""}"
+                      @click=${() => {
+                        fireHaptic(host, "selection");
+                        selectedWinMap.set(host, w.key);
+                        (host as { requestUpdate?: () => void }).requestUpdate?.();
+                      }}
+                    >
+                      <span class="win-tile-code">${w.code}</span>
+                      <span class="win-tile-state" style="color:${stCol};">${stTxt}</span>
+                    </button>
+                  `;
+                })}
+              </div>
 
-        <div class="win-drawer">
-          <span style="font-size:11.5px;font-weight:800;color:var(--kia-text-primary);white-space:nowrap;">
-            ${selWin.name}
-          </span>
-          <div class="win-drawer-btns">
-            <button
-              class="kia-btn kia-pill-btn ${selWin.val === 0 ? "active-emerald" : ""}"
-              style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
-              @click=${() => triggerWindows(selWin.key, "0")}
-            >
-              Close
-            </button>
-            <button
-              class="kia-btn kia-pill-btn ${selWin.val === 2 ? "active-amber" : ""}"
-              style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
-              @click=${() => triggerWindows(selWin.key, "2")}
-            >
-              Vent
-            </button>
-            <button
-              class="kia-btn kia-pill-btn"
-              style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;${selWin.val === 1 ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
-              @click=${() => triggerWindows(selWin.key, "1")}
-            >
-              Open
-            </button>
-          </div>
-        </div>
-      </section>
+              <div class="win-drawer">
+                <span style="font-size:11.5px;font-weight:800;color:var(--kia-text-primary);white-space:nowrap;">
+                  ${selWin.name}
+                </span>
+                <div class="win-drawer-btns">
+                  <button
+                    class="kia-btn kia-pill-btn ${selWin.val === 0 ? "active-emerald" : ""}"
+                    style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
+                    @click=${() => triggerWindows(selWin.key, "0")}
+                  >
+                    Close
+                  </button>
+                  <button
+                    class="kia-btn kia-pill-btn ${selWin.val === 2 ? "active-amber" : ""}"
+                    style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
+                    @click=${() => triggerWindows(selWin.key, "2")}
+                  >
+                    Vent
+                  </button>
+                  <button
+                    class="kia-btn kia-pill-btn"
+                    style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;${selWin.val === 1 ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
+                    @click=${() => triggerWindows(selWin.key, "1")}
+                  >
+                    Open
+                  </button>
+                </div>
+              </div>
+            </section>
+          `
+        : nothing}
 
       <!-- Range & Limit Projections -->
       <section class="kia-card">
@@ -744,6 +748,38 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
                     </div>
                   `,
                 )}
+              </div>
+            `
+          : nothing}
+
+        ${!h.capabilities.windows
+          ? html`
+              <div class="kia-grid-4" style="gap:6px;margin-top:6px;">
+                ${winList.map((w) => {
+                  const stTxt = w.val === 1 ? "OPEN" : w.val === 2 ? "VENT" : "CLOSED";
+                  const stCol =
+                    w.val === 1
+                      ? "var(--kia-accent-danger)"
+                      : w.val === 2
+                        ? "var(--kia-accent-amber)"
+                        : "var(--kia-accent-emerald)";
+                  const alert = w.val === 1 || w.val === 2;
+                  return html`
+                    <div
+                      class="tpms-cell"
+                      style="flex-direction:column;gap:2px;padding:7px 4px;${alert ? `border-color:color-mix(in srgb,${stCol} 44%,transparent);` : ""}"
+                    >
+                      <span style="display:flex;align-items:center;gap:4px;font-size:10px;font-weight:800;">
+                        <ha-icon
+                          icon="mdi:window-closed-variant"
+                          style="--mdc-icon-size:12px;color:${alert ? stCol : "var(--kia-text-secondary)"}"
+                        ></ha-icon>
+                        ${w.code}
+                      </span>
+                      <span style="font-size:9.5px;font-weight:900;color:${stCol};">${stTxt}</span>
+                    </div>
+                  `;
+                })}
               </div>
             `
           : nothing}
@@ -1271,39 +1307,43 @@ export function renderLocationStudio(host: EventTarget, h: CockpitHelper): Templ
         </div>
       </section>
 
-      <!-- Flash Lights + Horn & Lights (exact v3.1 pill buttons) -->
-      <div class="kia-grid-2">
-        <button
-          class="kia-btn kia-pill-btn"
-          style="height:44px;border-radius:999px;"
-          @click=${() => {
-            fireHaptic(host, "light");
-            void h.callCockpit("safe_action", {
-              target_action: "button.press",
-              target_entity: `button.${p}_start_hazard_lights`,
-            });
-          }}
-        >
-          <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-sky)"></ha-icon>
-          Flash Lights
-        </button>
+      <!-- Flash Lights + Horn & Lights (region-gated: EU / AU / NZ / IN / CN / BR / Hyundai-Genesis USA) -->
+      ${h.capabilities.hazard_lights || h.capabilities.horn_lights
+        ? html`
+            <div class="kia-grid-2">
+              <button
+                class="kia-btn kia-pill-btn"
+                style="height:44px;border-radius:999px;"
+                @click=${() => {
+                  fireHaptic(host, "light");
+                  void h.callCockpit("safe_action", {
+                    target_action: "button.press",
+                    target_entity: `button.${p}_start_hazard_lights`,
+                  });
+                }}
+              >
+                <ha-icon icon="mdi:alarm-light-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-sky)"></ha-icon>
+                Flash Lights
+              </button>
 
-        <button
-          class="kia-btn kia-pill-btn"
-          style="height:44px;border-radius:999px;"
-          @click=${() => {
-            if (!window.confirm(`Sound ${h.liveVehicleName} horn and flash lights?`)) return;
-            fireHaptic(host, "heavy");
-            void h.callCockpit("safe_action", {
-              target_action: "button.press",
-              target_entity: `button.${p}_start_horn_and_lights`,
-            });
-          }}
-        >
-          <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-amber)"></ha-icon>
-          Horn &amp; Lights
-        </button>
-      </div>
+              <button
+                class="kia-btn kia-pill-btn"
+                style="height:44px;border-radius:999px;"
+                @click=${() => {
+                  if (!window.confirm(`Sound ${h.liveVehicleName} horn and flash lights?`)) return;
+                  fireHaptic(host, "heavy");
+                  void h.callCockpit("safe_action", {
+                    target_action: "button.press",
+                    target_entity: `button.${p}_start_hazard_lights_and_horn`,
+                  });
+                }}
+              >
+                <ha-icon icon="mdi:bullhorn-outline" style="--mdc-icon-size:18px;color:var(--kia-accent-amber)"></ha-icon>
+                Horn &amp; Lights
+              </button>
+            </div>
+          `
+        : nothing}
 
       <!-- Open Directions + Force Refresh -->
       <div class="kia-grid-2">

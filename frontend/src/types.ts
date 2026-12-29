@@ -594,6 +594,65 @@ export class CockpitHelper {
     };
   }
 
+  /** Region-supported remote command capabilities (auto-detected by v4 backend or v3.1 sensors/payload). */
+  public get capabilities(): {
+    windows: boolean;
+    charge_port: boolean;
+    charging_current: boolean;
+    off_peak: boolean;
+    hazard_lights: boolean;
+    horn_lights: boolean;
+  } {
+    const m = this.cockpitMeta.capabilities as Record<string, unknown> | undefined;
+    if (m && typeof m === "object" && typeof m.windows === "boolean") {
+      return {
+        windows: Boolean(m.windows),
+        charge_port: Boolean(m.charge_port),
+        charging_current: Boolean(m.charging_current),
+        off_peak: Boolean(m.off_peak),
+        hazard_lights: Boolean(m.hazard_lights),
+        horn_lights: Boolean(m.horn_lights),
+      };
+    }
+
+    // Fallback when running against v3.1 template sensors
+    if (this.raw(`binary_sensor.${this.prefix}_cap_windows`)) {
+      const hh = this.isOn(`binary_sensor.${this.prefix}_cap_hazard_horn`);
+      return {
+        windows: this.isOn(`binary_sensor.${this.prefix}_cap_windows`),
+        charge_port: this.isOn(`binary_sensor.${this.prefix}_cap_charge_port`),
+        charging_current: this.isOn(`binary_sensor.${this.prefix}_cap_charging_current`),
+        off_peak: this.isOn(`binary_sensor.${this.prefix}_cap_off_peak`),
+        hazard_lights: hh,
+        horn_lights: hh,
+      };
+    }
+
+    // Payload fallback
+    const st = this.raw(`sensor.${this.prefix}_data`);
+    const vd = st?.attributes?.vehicle_data as Record<string, unknown> | undefined;
+    const isUsaKia = Boolean(vd && typeof vd === "object" && ("lastVehicleInfo" in vd || "vinKey" in vd));
+    const geo = this.raw(`sensor.${this.prefix}_geocoded_location`);
+    const addr = (geo?.attributes?.address || {}) as Record<string, unknown>;
+    const cc = String(addr.country_code || "").trim().toLowerCase();
+    const isCa = cc === "ca";
+    const isUs = cc === "us" || isUsaKia;
+    const isBr = cc === "br";
+    const hasType1 =
+      Boolean(vd && typeof vd === "object" && !isUsaKia && ("vehicleStatus" in vd || "State" in vd)) ||
+      this.has(`binary_sensor.${this.prefix}_front_left_window`);
+    const hazard = !isUsaKia && !isCa && (isUs || hasType1);
+
+    return {
+      windows: !isUs && !isCa && hasType1,
+      charge_port: !isUs && !isCa && !isBr && hasType1,
+      charging_current: !isUs && !isCa && hasType1,
+      off_peak: !isUs && (isCa || hasType1),
+      hazard_lights: hazard,
+      horn_lights: hazard,
+    };
+  }
+
   public get charging(): boolean {
     return this.isOn(`binary_sensor.${this.prefix}_ev_battery_charge`);
   }

@@ -455,23 +455,118 @@ class KiaCockpitManager:
         return {"1": "100%", "2": "90%", "3": "60%"}.get(str(raw).strip())
 
     def read_window_status(self) -> dict[str, int]:
-        """Read 4-corner window status from vehicleStatus.windowStatus (0=Closed, 1=Open, 2=Vented)."""
+        """Read 4-corner window status across US (windowStatus) and EU/AU/BR (windowOpen / binary sensors)."""
         vs = self.read_vehicle_raw_status()
         ws = vs.get("windowStatus") if isinstance(vs.get("windowStatus"), dict) else {}
+        wo = vs.get("windowOpen") if isinstance(vs.get("windowOpen"), dict) else {}
         out: dict[str, int] = {}
-        for code, key in (
-            ("fl", "windowFL"),
-            ("fr", "windowFR"),
-            ("rl", "windowRL"),
-            ("rr", "windowRR"),
+        for code, us_key, eu_key, bs_suf in (
+            ("fl", "windowFL", "frontLeft", "front_left_window"),
+            ("fr", "windowFR", "frontRight", "front_right_window"),
+            ("rl", "windowRL", "backLeft", "back_left_window"),
+            ("rr", "windowRR", "backRight", "back_right_window"),
         ):
-            raw = ws.get(key, 0)
+            raw = ws.get(us_key)
+            if raw is None:
+                raw = wo.get(eu_key)
+            if raw is None and self._is_on(f"binary_sensor.{self.prefix}_{bs_suf}"):
+                raw = 1
             try:
-                val = int(raw)
+                val = int(raw or 0)
                 out[code] = val if val in (0, 1, 2) else 0
             except (TypeError, ValueError):
                 out[code] = 0
         return out
+
+    def read_regional_capabilities(self) -> dict[str, bool]:
+        """Auto-detect region-supported Kia Connect remote commands from kia_uvo config entry or payload."""
+        region: int | None = None
+        brand: int = 1
+        if self.hass is not None and hasattr(self.hass, "config_entries") and hasattr(
+            self.hass.config_entries, "async_entries"
+        ):
+            try:
+                entries = list(self.hass.config_entries.async_entries("kia_uvo"))
+            except Exception:
+                entries = []
+            if entries:
+                chosen = entries[0]
+                dev_id = self.get_kia_device_id()
+                if dev_id and len(entries) > 1:
+                    try:
+                        from homeassistant.helpers import device_registry as dr
+
+                        dev = dr.async_get(self.hass).async_get(dev_id)
+                        if dev:
+                            for ent in entries:
+                                if ent.entry_id in dev.config_entries:
+                                    chosen = ent
+                                    break
+                    except Exception:
+                        pass
+                raw_reg = chosen.data.get("region")
+                raw_brand = chosen.data.get("brand")
+                try:
+                    if raw_reg is not None:
+                        region = int(raw_reg)
+                except (TypeError, ValueError):
+                    pass
+                try:
+                    if raw_brand is not None:
+                        brand = int(raw_brand)
+                except (TypeError, ValueError):
+                    pass
+
+        if region is not None:
+            # hyundai_kia_connect_api REGIONS:
+            # 1=Europe, 2=Canada, 3=USA, 4=China, 5=Australia, 6=India, 7=NZ, 8=Brazil, 9=Europe CCI/GSPA
+            # BRANDS: 1=Kia, 2=Hyundai, 3=Genesis
+            is_type1_or_eu = region in (1, 4, 5, 6, 7, 9)
+            is_br = region == 8
+            is_ca = region == 2
+            is_usa_hyu = region == 3 and brand in (2, 3)
+            hazard = is_type1_or_eu or is_br or is_usa_hyu
+            return {
+                "windows": is_type1_or_eu or is_br,
+                "charge_port": is_type1_or_eu,
+                "charging_current": is_type1_or_eu or is_br,
+                "off_peak": is_type1_or_eu or is_br or is_ca,
+                "hazard_lights": hazard,
+                "horn_lights": hazard,
+            }
+
+        # Fallback when kia_uvo config entry isn't inspectable: inspect raw payload & geocoded country
+        st = self.hass.states.get(f"sensor.{self.prefix}_data") if self.hass else None
+        vd = st.attributes.get("vehicle_data") if (st and isinstance(st.attributes, dict)) else None
+        is_usa_kia = isinstance(vd, dict) and ("lastVehicleInfo" in vd or "vinKey" in vd)
+
+        cc = ""
+        geo = self.hass.states.get(f"sensor.{self.prefix}_geocoded_location") if self.hass else None
+        if geo and isinstance(geo.attributes, dict):
+            addr = geo.attributes.get("address")
+            if isinstance(addr, dict):
+                cc = str(addr.get("country_code") or "").strip().lower()
+        if not cc and self.hass and hasattr(self.hass, "config"):
+            cc = str(getattr(self.hass.config, "country", "") or "").strip().lower()
+
+        is_ca = cc == "ca"
+        is_us = cc == "us" or is_usa_kia
+        is_br = cc == "br"
+        has_type1 = (
+            isinstance(vd, dict)
+            and not is_usa_kia
+            and ("vehicleStatus" in vd or "State" in vd)
+        ) or (self._state(f"binary_sensor.{self.prefix}_front_left_window") is not None)
+
+        hazard = (not is_usa_kia) and (not is_ca) and (is_us or has_type1)
+        return {
+            "windows": (not is_us) and (not is_ca) and has_type1,
+            "charge_port": (not is_us) and (not is_ca) and (not is_br) and has_type1,
+            "charging_current": (not is_us) and (not is_ca) and has_type1,
+            "off_peak": (not is_us) and (is_ca or has_type1),
+            "hazard_lights": hazard,
+            "horn_lights": hazard,
+        }
 
     def read_evse_status(self) -> str:
         eid = self.resolve_evse_entity("status")
@@ -1231,7 +1326,10 @@ class KiaCockpitManager:
             return "Starting Charge…" if target_action == "switch.turn_on" else "Stopping Charge…"
         if target_entity == f"button.{p}_start_hazard_lights":
             return "Flashing Lights…"
-        if target_entity == f"button.{p}_start_horn_and_lights":
+        if target_entity in (
+            f"button.{p}_start_hazard_lights_and_horn",
+            f"button.{p}_start_horn_and_lights",
+        ):
             return "Horn & Lights…"
         if target_entity == f"button.{p}_force_update":
             return "Refreshing…"
@@ -1556,10 +1654,14 @@ class KiaCockpitManager:
         tgt_lbl = "All Windows" if sc == "all" else f"{sc.upper()} Window"
         self.set_pending_action(f"{verb} {tgt_lbl}…")
         if self.hass.services.has_service("kia_uvo", "set_windows"):
-            await self.hass.services.async_call("kia_uvo", "set_windows", payload, blocking=False)
-            if self.hass.services.has_service("kia_uvo", "update"):
-                await asyncio.sleep(4)
-                await self.hass.services.async_call("kia_uvo", "update", {}, blocking=False)
+            try:
+                await self.hass.services.async_call("kia_uvo", "set_windows", payload, blocking=False)
+                if self.hass.services.has_service("kia_uvo", "update"):
+                    await asyncio.sleep(4)
+                    await self.hass.services.async_call("kia_uvo", "update", {}, blocking=False)
+            except Exception as err:
+                _LOGGER.warning("set_windows_action failed (region may not support remote windows): %s", err)
+            finally:
                 self.set_pending_action("")
 
     def shift_off_peak_time(self, boundary: str, minutes: int) -> str:

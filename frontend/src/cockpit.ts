@@ -1233,10 +1233,10 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   const hornPress = bindPress(
     host,
     () => {
-      if (!window.confirm(`Sound ${h.vehicleName} horn and flash lights?`)) return;
+      if (!window.confirm(`Sound ${h.liveVehicleName} horn and flash lights?`)) return;
       void h.callCockpit("safe_action", {
         target_action: "button.press",
-        target_entity: `button.${p}_start_horn_and_lights`,
+        target_entity: `button.${p}_start_hazard_lights_and_horn`,
       });
     },
     () => navigateSubview("location"),
@@ -1339,10 +1339,12 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         : `${pins[0].label} OPEN`
       : `${pins.length} ${hasCritPin ? "OPEN" : "VENT"}`;
 
+  const showHazardHorn = h.capabilities.hazard_lights || h.capabilities.horn_lights;
+
   return html`
     <div class="kia-shell">
       <div class="cockpit-grid" data-layout=${h.config.layout || "auto"}>
-        <!-- Column 1: Hero Showcase + 4 Quick Controls (+ 5-Tile Vitals on Tablet) -->
+        <!-- Column 1: Hero Showcase + Adaptive Quick Controls (+ 5-Tile Vitals on Tablet) -->
         <div class="cockpit-col">
           <section class="hero-card" part="hero">
             <!-- Hero Top Bar: EV9 + Zone | Sync/Pending | Gear -->
@@ -1508,8 +1510,12 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             </button>
           </section>
 
-          <!-- 4 Quick Controls: Locked | Flash | Horn | Defrost (1:1 v3.1 quick_controls.yaml) -->
-          <div class="qc-grid" part="dock">
+          <!-- Adaptive Quick Controls: 4-Col (Locked | Flash | Horn | Defrost) on supported regions; 2-Col (Locked | Defrost) on Kia USA & Canada -->
+          <div
+            class="qc-grid"
+            part="dock"
+            style=${showHazardHorn ? "" : "grid-template-columns:repeat(2,minmax(0,1fr));"}
+          >
             <button
               class="kia-btn qc-btn ${lockBusy ? "busy" : locked ? "" : "unlocked"}"
               @pointerdown=${lockPress.onPointerDown}
@@ -1530,39 +1536,43 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </span>
             </button>
 
-            <button
-              class="kia-btn qc-btn ${flashBusy ? "busy" : ""}"
-              @pointerdown=${flashPress.onPointerDown}
-              @pointermove=${flashPress.onPointerMove}
-              @pointerup=${flashPress.onPointerUp}
-              @pointercancel=${flashPress.onPointerCancel}
-              @contextmenu=${flashPress.onContextMenu}
-            >
-              <ha-icon
-                icon="mdi:alarm-light-outline"
-                style="--mdc-icon-size:21px;color:${flashBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
-              ></ha-icon>
-              <span class="qc-lbl" style="color:${flashBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
-                ${flashBusy ? "Flashing…" : "Flash"}
-              </span>
-            </button>
+            ${showHazardHorn
+              ? html`
+                  <button
+                    class="kia-btn qc-btn ${flashBusy ? "busy" : ""}"
+                    @pointerdown=${flashPress.onPointerDown}
+                    @pointermove=${flashPress.onPointerMove}
+                    @pointerup=${flashPress.onPointerUp}
+                    @pointercancel=${flashPress.onPointerCancel}
+                    @contextmenu=${flashPress.onContextMenu}
+                  >
+                    <ha-icon
+                      icon="mdi:alarm-light-outline"
+                      style="--mdc-icon-size:21px;color:${flashBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                    ></ha-icon>
+                    <span class="qc-lbl" style="color:${flashBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                      ${flashBusy ? "Flashing…" : "Flash"}
+                    </span>
+                  </button>
 
-            <button
-              class="kia-btn qc-btn ${hornBusy ? "busy" : ""}"
-              @pointerdown=${hornPress.onPointerDown}
-              @pointermove=${hornPress.onPointerMove}
-              @pointerup=${hornPress.onPointerUp}
-              @pointercancel=${hornPress.onPointerCancel}
-              @contextmenu=${hornPress.onContextMenu}
-            >
-              <ha-icon
-                icon="mdi:bullhorn-outline"
-                style="--mdc-icon-size:21px;color:${hornBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
-              ></ha-icon>
-              <span class="qc-lbl" style="color:${hornBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
-                ${hornBusy ? "Sending…" : "Horn"}
-              </span>
-            </button>
+                  <button
+                    class="kia-btn qc-btn ${hornBusy ? "busy" : ""}"
+                    @pointerdown=${hornPress.onPointerDown}
+                    @pointermove=${hornPress.onPointerMove}
+                    @pointerup=${hornPress.onPointerUp}
+                    @pointercancel=${hornPress.onPointerCancel}
+                    @contextmenu=${hornPress.onContextMenu}
+                  >
+                    <ha-icon
+                      icon="mdi:bullhorn-outline"
+                      style="--mdc-icon-size:21px;color:${hornBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}"
+                    ></ha-icon>
+                    <span class="qc-lbl" style="color:${hornBusy ? "var(--kia-accent-sky)" : "var(--kia-text-secondary)"}">
+                      ${hornBusy ? "Sending…" : "Horn"}
+                    </span>
+                  </button>
+                `
+              : nothing}
 
             <button
               class="kia-btn qc-btn ${defrostBusy ? "busy" : defrostOn ? "active-sky" : ""}"

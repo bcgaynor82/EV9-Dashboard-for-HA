@@ -750,3 +750,45 @@ def test_windows_control_and_soc_bar_style() -> None:
     # Invalid style is ignored
     mgr.update_config({"soc_bar_style": "Rainbow"})
     assert mgr.data["soc_bar_style"] == "Mint-Emerald"
+
+
+def test_regional_capabilities_matrix() -> None:
+    # 1. Config-entry driven detection for all regions
+    def _caps_for(region: int, brand: int = 1) -> dict[str, bool]:
+        hass, mgr = _make_manager()
+        fake_entry = types.SimpleNamespace(entry_id="kia1", data={"region": region, "brand": brand})
+        hass.config_entries = types.SimpleNamespace(async_entries=lambda dom: [fake_entry] if dom == "kia_uvo" else [])
+        return mgr.read_regional_capabilities()
+
+    # Kia USA (region=3, brand=1): all 6 gated controls hidden
+    assert _caps_for(3, 1) == {
+        "windows": False,
+        "charge_port": False,
+        "charging_current": False,
+        "off_peak": False,
+        "hazard_lights": False,
+        "horn_lights": False,
+    }
+    # Hyundai USA (region=3, brand=2): hazard & horn supported
+    assert _caps_for(3, 2)["hazard_lights"] is True
+    assert _caps_for(3, 2)["horn_lights"] is True
+    assert _caps_for(3, 2)["windows"] is False
+    # Canada (region=2): only off_peak supported
+    assert _caps_for(2, 1)["off_peak"] is True
+    assert _caps_for(2, 1)["windows"] is False
+    assert _caps_for(2, 1)["hazard_lights"] is False
+    # Brazil (region=8): all except charge_port supported
+    assert _caps_for(8, 2)["windows"] is True
+    assert _caps_for(8, 2)["charge_port"] is False
+    assert _caps_for(8, 2)["charging_current"] is True
+    # Europe / AU / NZ / IN / CN / EU-CCI: all 6 supported
+    for reg in (1, 4, 5, 6, 7, 9):
+        assert all(_caps_for(reg, 1).values())
+
+    # 2. Fallback payload detection (no kia_uvo config entry)
+    hass, mgr = _make_manager()
+    hass.states.set("sensor.ev9_data", "ok", {"vehicle_data": {"lastVehicleInfo": {}, "vinKey": "abc"}})
+    assert all(v is False for v in mgr.read_regional_capabilities().values())
+
+    hass.states.set("sensor.ev9_data", "ok", {"vehicle_data": {"vehicleStatus": {}}})
+    assert all(v is True for v in mgr.read_regional_capabilities().values())

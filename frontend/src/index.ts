@@ -26,7 +26,7 @@ import {
 } from "./types";
 
 /**
- * Turnkey Kia EV Cockpit Card (v4.0.0-beta.5 — Complete 1:1 v3.1 Cockpit + All 7 Subviews Parity).
+ * Turnkey Kia EV Cockpit Card (v4.0.0-beta.6 — Complete 1:1 v3.1 Cockpit + All 7 Subviews Parity).
  * Zero external HACS dependencies: native Lit Web Components, embedded core HA map & history-graph,
  * 1/2/3-col container queries, light-dark() adaptive theming, tactile press/hold shortcuts, and 7 native HA subviews.
  */
