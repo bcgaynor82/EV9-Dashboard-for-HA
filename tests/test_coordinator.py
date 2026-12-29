@@ -698,3 +698,55 @@ def test_evse_auto_detect_tpms_psi_port_door_and_hvac_reconciliation() -> None:
     # When ha_kia_hyundai is fresher than kia_uvo, HVAC=on is honored
     hass.states.get("binary_sensor.ev9_hvac").last_updated = datetime(2026, 12, 28, 23, 12, 0, tzinfo=timezone.utc)
     assert mgr.is_hvac_on() is True
+
+
+def test_windows_control_and_soc_bar_style() -> None:
+    hass, mgr = _make_manager(available_services={("kia_uvo", "set_windows")})
+    hass.states.set(
+        "sensor.ev9_data",
+        "ok",
+        {
+            "vehicle_data": {
+                "lastVehicleInfo": {
+                    "vehicleStatusRpt": {
+                        "vehicleStatus": {
+                            "windowStatus": {
+                                "windowFL": 2,
+                                "windowFR": 0,
+                                "windowRL": 1,
+                                "windowRR": 0,
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+
+    assert mgr.read_window_status() == {"fl": 2, "fr": 0, "rl": 1, "rr": 0}
+
+    # Single-window update (FR -> Open "1") must preserve FL="2", RL="1", RR="0"
+    asyncio.run(mgr.async_set_windows_action("fr", "1"))
+    assert (
+        "kia_uvo",
+        "set_windows",
+        {"flwindow": "2", "frwindow": "1", "rlwindow": "1", "rrwindow": "0"},
+    ) in hass.services.calls
+
+    # Global preset ("all" -> Close "0") overrides all 4 corners
+    hass.services.calls.clear()
+    asyncio.run(mgr.async_set_windows_action("all", "0"))
+    assert (
+        "kia_uvo",
+        "set_windows",
+        {"flwindow": "0", "frwindow": "0", "rlwindow": "0", "rrwindow": "0"},
+    ) in hass.services.calls
+
+    # SoC Bar Style config persistence & validation
+    assert mgr.data["soc_bar_style"] == "Classic EV"
+    res = mgr.update_config({"soc_bar_style": "Mint-Emerald"})
+    assert res["soc_bar_style"] == "Mint-Emerald"
+    assert mgr.data["soc_bar_style"] == "Mint-Emerald"
+    # Invalid style is ignored
+    mgr.update_config({"soc_bar_style": "Rainbow"})
+    assert mgr.data["soc_bar_style"] == "Mint-Emerald"

@@ -42,6 +42,58 @@ export const studioTelemetryStyles = css`
       border-color: color-mix(in srgb, var(--kia-accent-amber) 48%, transparent);
     }
 
+    .win-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--kia-inset-alt);
+      border: 1px solid var(--kia-border-soft);
+      padding: 4px 2px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .win-tile.selected {
+      background: color-mix(in srgb, var(--kia-accent-sky) 14%, var(--kia-inset-alt));
+      border: 1.5px solid var(--kia-accent-sky);
+    }
+
+    .win-tile-code {
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--kia-text-primary);
+    }
+
+    .win-tile-state {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+    }
+
+    .win-drawer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--kia-inset-alt);
+      border: 1px solid var(--kia-border-soft);
+      border-radius: 12px;
+      padding: 6px 8px 6px 11px;
+    }
+
+    .win-drawer-btns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(52px, 1fr));
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
     .vital-pill {
       display: inline-flex;
       font-size: 9px;
@@ -299,6 +351,9 @@ function openMoreInfo(host: EventTarget, entityId: string | null): void {
   );
 }
 
+type WinCorner = "fl" | "fr" | "rl" | "rr";
+const selectedWinMap = new WeakMap<EventTarget, WinCorner>();
+
 /** Studio 3: Vehicle Diagnostics & Health (1:1 v3.1 diagnostics.yaml) */
 export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): TemplateResult {
   const p = h.prefix;
@@ -353,13 +408,53 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
 
   const tires = h.tpmsTires;
 
+  const winState = h.windows;
+  const winList: Array<{ key: WinCorner; code: string; name: string; val: number }> = [
+    { key: "fl", code: "FL", name: "Front Left", val: winState.fl },
+    { key: "fr", code: "FR", name: "Front Right", val: winState.fr },
+    { key: "rl", code: "RL", name: "Rear Left", val: winState.rl },
+    { key: "rr", code: "RR", name: "Rear Right", val: winState.rr },
+  ];
+  const selKey: WinCorner = selectedWinMap.get(host) || "fl";
+  const selWin = winList.find((w) => w.key === selKey) || winList[0];
+  const winOpenCnt = winList.filter((w) => w.val === 1).length;
+  const winVentCnt = winList.filter((w) => w.val === 2).length;
+  const winAllClosed = winOpenCnt === 0 && winVentCnt === 0;
+  const winAllOpen = winOpenCnt === 4;
+  const winAllVent = winVentCnt === 4;
+  const winPending = /^(Closing|Opening|Venting)\b/.test(h.pendingAction) ? h.pendingAction : "";
+  const winBadgeTxt = winPending
+    ? winPending.toUpperCase()
+    : winAllClosed
+      ? "ALL CLOSED"
+      : winAllOpen
+        ? "ALL 4 OPEN"
+        : winAllVent
+          ? "ALL 4 VENTED"
+          : `${winOpenCnt + winVentCnt} ${winOpenCnt > 0 ? "OPEN" : "VENTED"}`;
+  const winBadgeCls = winPending
+    ? "sky"
+    : winAllClosed
+      ? "emerald"
+      : winOpenCnt > 0
+        ? "danger"
+        : "amber";
+
   const alertCnt =
     doors.filter((d) => d.open).length +
     body.filter((b) => b.open).length +
-    tires.filter((t) => t.low).length;
+    tires.filter((t) => t.low).length +
+    winOpenCnt +
+    winVentCnt;
 
   const pillStyle = (col: string) =>
     `color:${col};background:color-mix(in srgb,${col} 13%,transparent);border:1px solid color-mix(in srgb,${col} 34%,transparent);`;
+
+  const triggerWindows = (scope: "all" | WinCorner, mode: "0" | "1" | "2", confirmMsg?: string) => {
+    if (confirmMsg && !window.confirm(confirmMsg)) return;
+    fireHaptic(host, "medium");
+    void h.callCockpit("set_windows_action", { scope, mode });
+  };
 
   return html`
     <div class="kia-studio">
@@ -396,6 +491,93 @@ export function renderDiagnosticsStudio(host: EventTarget, h: CockpitHelper): Te
           Unlock Doors
         </button>
       </div>
+
+      <!-- Windows Control (Layout 1: Global Presets + Centered 4-Col Corners + Inline Drawer) -->
+      <section class="kia-card" style="display:flex;flex-direction:column;gap:7px;">
+        <div class="kia-card-hdr" style="margin-bottom:0;">
+          <span class="kia-eyebrow">WINDOWS CONTROL</span>
+          <span class="kia-badge ${winBadgeCls}">${winBadgeTxt}</span>
+        </div>
+
+        <div class="kia-grid-3" style="gap:6px;">
+          <button
+            class="kia-btn kia-pill-btn ${winAllClosed ? "active-emerald" : ""}"
+            style="height:31px;font-size:10.5px;"
+            @click=${() => triggerWindows("all", "0")}
+          >
+            Close All
+          </button>
+          <button
+            class="kia-btn kia-pill-btn ${winAllVent ? "active-amber" : ""}"
+            style="height:31px;font-size:10.5px;"
+            @click=${() => triggerWindows("all", "2")}
+          >
+            Vent All
+          </button>
+          <button
+            class="kia-btn kia-pill-btn ${winAllOpen ? "active-danger" : ""}"
+            style="height:31px;font-size:10.5px;${winAllOpen ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
+            @click=${() => triggerWindows("all", "1", `Open all 4 ${h.liveVehicleName} windows?`)}
+          >
+            Open All
+          </button>
+        </div>
+
+        <div class="kia-grid-4" style="gap:6px;">
+          ${winList.map((w) => {
+            const stTxt = w.val === 1 ? "OPEN" : w.val === 2 ? "VENT" : "CLOSED";
+            const stCol =
+              w.val === 1
+                ? "var(--kia-accent-danger)"
+                : w.val === 2
+                  ? "var(--kia-accent-amber)"
+                  : "var(--kia-accent-emerald)";
+            return html`
+              <button
+                type="button"
+                class="kia-btn win-tile ${selKey === w.key ? "selected" : ""}"
+                @click=${() => {
+                  fireHaptic(host, "selection");
+                  selectedWinMap.set(host, w.key);
+                  (host as { requestUpdate?: () => void }).requestUpdate?.();
+                }}
+              >
+                <span class="win-tile-code">${w.code}</span>
+                <span class="win-tile-state" style="color:${stCol};">${stTxt}</span>
+              </button>
+            `;
+          })}
+        </div>
+
+        <div class="win-drawer">
+          <span style="font-size:11.5px;font-weight:800;color:var(--kia-text-primary);white-space:nowrap;">
+            ${selWin.name}
+          </span>
+          <div class="win-drawer-btns">
+            <button
+              class="kia-btn kia-pill-btn ${selWin.val === 0 ? "active-emerald" : ""}"
+              style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
+              @click=${() => triggerWindows(selWin.key, "0")}
+            >
+              Close
+            </button>
+            <button
+              class="kia-btn kia-pill-btn ${selWin.val === 2 ? "active-amber" : ""}"
+              style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;"
+              @click=${() => triggerWindows(selWin.key, "2")}
+            >
+              Vent
+            </button>
+            <button
+              class="kia-btn kia-pill-btn"
+              style="height:27px;font-size:10.5px;border-radius:8px;padding:0 6px;${selWin.val === 1 ? "background:color-mix(in srgb,var(--kia-accent-danger) 15%,transparent);border-color:color-mix(in srgb,var(--kia-accent-danger) 55%,transparent);color:var(--kia-accent-danger);" : ""}"
+              @click=${() => triggerWindows(selWin.key, "1")}
+            >
+              Open
+            </button>
+          </div>
+        </div>
+      </section>
 
       <!-- Range & Limit Projections -->
       <section class="kia-card">
@@ -1304,6 +1486,48 @@ export function renderConfigStudio(host: EventTarget, h: CockpitHelper): Templat
               </button>
             `,
           )}
+        </div>
+
+        <div
+          style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--kia-border-soft);"
+        >
+          <span class="kia-eyebrow">SOC BAR STYLE</span>
+          <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted);">Blue = DC Fast</span>
+        </div>
+        <div class="kia-grid-3" style="gap:6px;">
+          ${(
+            [
+              {
+                val: "Classic EV",
+                activeStyle:
+                  "background:color-mix(in srgb,var(--kia-accent-emerald) 16%,transparent);border-color:var(--kia-accent-emerald);color:light-dark(#15803d,#ffffff);",
+              },
+              {
+                val: "Minimalist",
+                activeStyle:
+                  "background:light-dark(rgba(51,65,85,0.12),rgba(226,232,240,0.16));border-color:light-dark(#334155,#e2e8f0);color:light-dark(#111827,#ffffff);",
+              },
+              {
+                val: "Mint-Emerald",
+                activeStyle:
+                  "background:light-dark(rgba(13,148,136,0.12),rgba(45,212,191,0.18));border-color:light-dark(#0d9488,#2dd4bf);color:light-dark(#0f766e,#ffffff);",
+              },
+            ] as const
+          ).map((opt) => {
+            const on = h.socBarStyle === opt.val;
+            return html`
+              <button
+                class="kia-btn kia-pill-btn"
+                style="height:32px;font-size:10.5px;padding:0 4px;${on ? opt.activeStyle : ""}"
+                @click=${() => {
+                  fireHaptic(host, "light");
+                  void h.callCockpit("update_config", { soc_bar_style: opt.val });
+                }}
+              >
+                ${opt.val}
+              </button>
+            `;
+          })}
         </div>
       </section>
 

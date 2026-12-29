@@ -960,9 +960,9 @@ export function renderChargingStudio(host: EventTarget, h: CockpitHelper): Templ
         <div class="kia-grid-3" style="gap:6px;">
           ${(
             [
-              { val: "100%", lbl: "Max 100%", cls: "active-emerald" },
-              { val: "90%", lbl: "Reduced 90%", cls: "active-sky" },
               { val: "60%", lbl: "Min 60%", cls: "active-amber" },
+              { val: "90%", lbl: "Reduced 90%", cls: "active-sky" },
+              { val: "100%", lbl: "Max 100%", cls: "active-emerald" },
             ] as const
           ).map(
             (opt) => html`

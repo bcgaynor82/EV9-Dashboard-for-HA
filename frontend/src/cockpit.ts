@@ -979,17 +979,102 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   const isRightPort = portSide.toLowerCase() === "right";
   const calibrate = h.cockpitOn("switch", "calibrate_charge_port_crosshair", `input_boolean.${p}_calibrate_port`);
 
-  // Exact v3.1 Silhouette Pins
-  const pins: Array<{ ax: number; ay: number; px: number; py: number; dir: "up" | "down"; label: string; col: string }> = [];
-  if (h.isOn(`binary_sensor.${p}_sunroof`)) pins.push({ ax: 46, ay: 25, px: 40, py: 11, dir: "up", label: "SUNROOF", col: "var(--kia-accent-amber)" });
-  if (h.isOn(`binary_sensor.${p}_back_left_door`)) pins.push({ ax: 53, ay: 25, px: 58, py: 11, dir: "up", label: "RL DOOR", col: "var(--kia-accent-danger)" });
-  if (h.isOn(`binary_sensor.${p}_front_left_door`)) pins.push({ ax: 61, ay: 29, px: 75, py: 18, dir: "up", label: "FL DOOR", col: "var(--kia-accent-danger)" });
-  if (h.isOn(`binary_sensor.${p}_hood`)) pins.push({ ax: 77, ay: 45, px: 90, py: 38, dir: "up", label: "FRUNK", col: "var(--kia-accent-danger)" });
-  if (h.isOn(`binary_sensor.${p}_front_right_door`)) pins.push({ ax: 42, ay: 74, px: 44, py: 89, dir: "down", label: "FR DOOR", col: "var(--kia-accent-danger)" });
-  if (h.isOn(`binary_sensor.${p}_back_right_door`)) pins.push({ ax: 35, ay: 72, px: 24, py: 86, dir: "down", label: "RR DOOR", col: "var(--kia-accent-danger)" });
-  if (h.isOn(`binary_sensor.${p}_trunk`)) pins.push({ ax: 28.5, ay: 42, px: 15, py: 31, dir: "up", label: "TRUNK", col: "var(--kia-accent-danger)" });
+  // Calibrated Silhouette Pins (doors, body, and upper-greenhouse windows with all-4 grouping & anti-collision)
+  interface PinItem {
+    ax: number;
+    ay: number;
+    px: number;
+    py: number;
+    dir: "up" | "down";
+    label: string;
+    col: string;
+    crit: boolean;
+  }
+  const rawPins: PinItem[] = [];
+  if (h.isOn(`binary_sensor.${p}_sunroof`)) {
+    rawPins.push({ ax: 46, ay: 29, px: 43, py: 4, dir: "up", label: "SUNROOF", col: "var(--kia-accent-amber)", crit: false });
+  }
+  if (h.isOn(`binary_sensor.${p}_back_left_door`)) {
+    rawPins.push({ ax: 52.5, ay: 31, px: 60, py: 19, dir: "up", label: "RL DOOR", col: "var(--kia-accent-danger)", crit: true });
+  }
+  if (h.isOn(`binary_sensor.${p}_front_left_door`)) {
+    rawPins.push({ ax: 63, ay: 43, px: 84, py: 28, dir: "up", label: "FL DOOR", col: "var(--kia-accent-danger)", crit: true });
+  }
+  if (h.isOn(`binary_sensor.${p}_hood`)) {
+    rawPins.push({ ax: 67, ay: 46, px: 87, py: 41, dir: "up", label: "FRUNK", col: "var(--kia-accent-danger)", crit: true });
+  }
+  if (h.isOn(`binary_sensor.${p}_front_right_door`)) {
+    rawPins.push({ ax: 43, ay: 57, px: 50, py: 85, dir: "down", label: "FR DOOR", col: "var(--kia-accent-danger)", crit: true });
+  }
+  if (h.isOn(`binary_sensor.${p}_back_right_door`)) {
+    rawPins.push({ ax: 37, ay: 56, px: 22, py: 85, dir: "down", label: "RR DOOR", col: "var(--kia-accent-danger)", crit: true });
+  }
+  if (h.isOn(`binary_sensor.${p}_trunk`)) {
+    rawPins.push({ ax: 32, ay: 45, px: 13, py: 39, dir: "up", label: "TRUNK", col: "var(--kia-accent-danger)", crit: true });
+  }
+
+  const winState = h.windows;
+  const activeWins: Array<{ k: string; v: number; ax: number; ay: number; px: number; py: number }> = [
+    { k: "FL", v: winState.fl, ax: 59.5, ay: 35.5, px: 80, py: 15 },
+    { k: "FR", v: winState.fr, ax: 43, ay: 35, px: 42, py: 15 },
+    { k: "RL", v: winState.rl, ax: 50, ay: 30, px: 61, py: 6 },
+    { k: "RR", v: winState.rr, ax: 38, ay: 37, px: 19, py: 17 },
+  ].filter((w) => w.v === 1 || w.v === 2);
+
+  if (activeWins.length === 4 && activeWins.every((w) => w.v === 1)) {
+    rawPins.push({
+      ax: 48,
+      ay: 33,
+      px: 50,
+      py: 13,
+      dir: "up",
+      label: "ALL 4 WIN · OPEN",
+      col: "var(--kia-accent-danger)",
+      crit: true,
+    });
+  } else if (activeWins.length === 4 && activeWins.every((w) => w.v === 2)) {
+    rawPins.push({
+      ax: 48,
+      ay: 33,
+      px: 50,
+      py: 13,
+      dir: "up",
+      label: "ALL 4 WIN · VENT",
+      col: "var(--kia-accent-amber)",
+      crit: false,
+    });
+  } else {
+    for (const w of activeWins) {
+      rawPins.push({
+        ax: w.ax,
+        ay: w.ay,
+        px: w.px,
+        py: w.py,
+        dir: "up",
+        label: `${w.k} WIN · ${w.v === 1 ? "OPEN" : "VENT"}`,
+        col: w.v === 1 ? "var(--kia-accent-danger)" : "var(--kia-accent-amber)",
+        crit: w.v === 1,
+      });
+    }
+  }
+
+  // Deterministic anti-collision pass so simultaneous pins never overlap
+  const pins: PinItem[] = [];
+  for (const raw of rawPins) {
+    const pt = { ...raw };
+    for (let i = 0; i < 6; i++) {
+      const hit = pins.find((o) => Math.abs(o.px - pt.px) < 23 && Math.abs(o.py - pt.py) < 11.5);
+      if (!hit) break;
+      if (pt.dir === "down") pt.py = Math.min(95, pt.py + 12);
+      else if (pt.py >= 14) pt.py = Math.max(3, pt.py - 12);
+      else pt.px = pt.px < 50 ? Math.max(12, pt.px - 14) : Math.min(88, pt.px + 14);
+    }
+    pins.push(pt);
+  }
+
+  const hasCritPin = pins.some((pt) => pt.crit);
   const showPins = pins.length > 0 && closureStyle !== "Universal Pill";
-  const carMargin = `${showPins && pins.some((pt) => pt.dir === "up") ? "8px" : "-6px"} 0 ${showPins && pins.some((pt) => pt.dir === "down") ? "8px" : "-2px"} 0`;
+  const carMargin = `${showPins && pins.some((pt) => pt.dir === "up") ? "12px" : "-6px"} 0 ${showPins && pins.some((pt) => pt.dir === "down") ? "8px" : "-2px"} 0`;
 
   // Armed hybrid presets
   const seatOn = (eid: string) => {
@@ -1015,19 +1100,34 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   const svc = h.str(`sensor.${p}_next_service`, "—");
   const vitalsWarn = pins.length > 0 || (Number.isFinite(dtc) && dtc > 0) || (Number.isFinite(aux12v) && aux12v < 65);
 
-  // SoC color matches v3.1 hero.yaml exactly
-  const socCol = !socOk
-    ? "var(--kia-text-secondary)"
-    : socPct <= 20
-      ? "var(--kia-accent-danger)"
-      : socPct <= 40
-        ? "var(--kia-accent-amber)"
-        : socPct <= 70
-          ? "var(--kia-accent-sky)"
-          : "var(--kia-accent-emerald)";
+  // Configurable 3-style SoC Bar Color (Sky Blue strictly reserved for active DC Fast Charging)
+  const socStyle = h.socBarStyle;
+  let socCol = "var(--kia-text-secondary)";
+  if (socOk) {
+    if (isDc) {
+      socCol = "var(--kia-accent-sky)";
+    } else if (charging) {
+      socCol = "var(--kia-accent-emerald)";
+    } else if (socStyle === "Minimalist") {
+      if (socPct <= 15) socCol = "var(--kia-accent-danger)";
+      else if (socPct <= 30) socCol = "var(--kia-accent-amber)";
+      else socCol = "light-dark(#334155, #e2e8f0)";
+    } else if (socStyle === "Mint-Emerald") {
+      if (socPct <= 20) socCol = "var(--kia-accent-danger)";
+      else if (socPct <= 40) socCol = "var(--kia-accent-amber)";
+      else if (socPct <= 65) socCol = "light-dark(#0d9488, #2dd4bf)";
+      else socCol = "var(--kia-accent-emerald)";
+    } else {
+      if (socPct <= 20) socCol = "var(--kia-accent-danger)";
+      else if (socPct <= 40) socCol = "var(--kia-accent-amber)";
+      else socCol = "var(--kia-accent-emerald)";
+    }
+  }
 
   const auraBg = pins.length
-    ? "radial-gradient(ellipse at 50% 60%, rgba(244,63,94,0.36) 0%, transparent 72%)"
+    ? hasCritPin
+      ? "radial-gradient(ellipse at 50% 60%, rgba(244,63,94,0.36) 0%, transparent 72%)"
+      : "radial-gradient(ellipse at 50% 60%, rgba(251,191,36,0.34) 0%, transparent 72%)"
     : charging
       ? isDc
         ? "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.44) 0%, transparent 72%)"
@@ -1039,7 +1139,9 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         : "radial-gradient(ellipse at 50% 60%, rgba(56,189,248,0.28) 0%, transparent 72%)";
 
   const floorLineCol = pins.length
-    ? "var(--kia-accent-danger)"
+    ? hasCritPin
+      ? "var(--kia-accent-danger)"
+      : "var(--kia-accent-amber)"
     : charging
       ? isDc
         ? "var(--kia-accent-sky)"
@@ -1050,16 +1152,34 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
           : "var(--kia-accent-sky)"
         : "var(--kia-accent-sky)";
 
-  // Hero contextual footer (1:1 v3.1 priority order)
+  // Hero contextual footer (1:1 v3.1 priority order + windows)
+  const footerAlerts: string[] = [];
+  if (h.isOn(`binary_sensor.${p}_front_left_door`)) footerAlerts.push("FL Door");
+  if (h.isOn(`binary_sensor.${p}_front_right_door`)) footerAlerts.push("FR Door");
+  if (h.isOn(`binary_sensor.${p}_back_left_door`)) footerAlerts.push("RL Door");
+  if (h.isOn(`binary_sensor.${p}_back_right_door`)) footerAlerts.push("RR Door");
+  if (h.isOn(`binary_sensor.${p}_hood`)) footerAlerts.push("Frunk");
+  if (h.isOn(`binary_sensor.${p}_trunk`)) footerAlerts.push("Trunk");
+  if (h.isOn(`binary_sensor.${p}_sunroof`)) footerAlerts.push("Sunroof");
+  if (activeWins.length === 4 && activeWins.every((w) => w.v === 1)) {
+    footerAlerts.push("4 Windows Open");
+  } else if (activeWins.length === 4 && activeWins.every((w) => w.v === 2)) {
+    footerAlerts.push("4 Windows Vented");
+  } else {
+    for (const w of activeWins) {
+      footerAlerts.push(`${w.k} Win ${w.v === 1 ? "Open" : "Vented"}`);
+    }
+  }
+
   let footL = `To ${acLim}% AC cap · Tap for caps`;
   let footR = "";
   let footC = "var(--kia-text-secondary)";
   if (!socOk) {
     footL = "Telemetry offline · Tap Sync above";
     footC = "var(--kia-accent-danger)";
-  } else if (pins.length > 0) {
-    footL = `Perimeter alert · ${pins.map((pt) => pt.label).join(", ")} open`;
-    footC = "var(--kia-accent-danger)";
+  } else if (footerAlerts.length > 0) {
+    footL = `Perimeter alert · ${footerAlerts.join(", ")}`;
+    footC = hasCritPin ? "var(--kia-accent-danger)" : "var(--kia-accent-amber)";
   } else if (charging) {
     footL = `${isDc ? "DC Fast" : "Charging"}${liveKw > 0 ? ` · ${liveKw.toFixed(1)} kW` : ""}${etaHero}`;
     footC = isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)";
@@ -1074,7 +1194,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
     footR = `+${eToLim.toFixed(1)} kWh · ${h.currency}${cToLim.toFixed(2)}`;
   }
 
-  // Gesture bindings (1:1 v3.1 tap + hold behavior!)
+  // Gesture bindings (1:1 v3.1 Option A: tap bento body -> Details Studio; tap icon box or hold -> Quick Action)
   const carPress = bindPress(
     host,
     () => navigateSubview("diagnostics"),
@@ -1130,38 +1250,52 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
     "medium",
   );
 
+  const triggerChargeToggle = () => {
+    const msg = charging
+      ? `Stop active ${h.liveVehicleName} charging session?`
+      : `Start ${h.liveVehicleName} charging?`;
+    if (!window.confirm(msg)) return;
+    fireHaptic(host, "medium");
+    void h.callCockpit("safe_action", {
+      target_action: charging ? "switch.turn_off" : "switch.turn_on",
+      target_entity: `switch.${p}_ev_charging`,
+    });
+  };
+
+  const triggerClimateToggle = () => {
+    fireHaptic(host, "medium");
+    void h.callCockpit(hvacOn ? "hybrid_climate_stop" : "hybrid_climate_start");
+  };
+
+  const triggerDepartureToggle = () => {
+    fireHaptic(host, "medium");
+    void h.setEntityValue(
+      "switch",
+      "departure_planner",
+      !depOn,
+      `input_boolean.${p}_departure_enabled`,
+    );
+  };
+
   const chargingTopPress = bindPress(
     host,
-    () => {
-      const msg = charging
-        ? `Stop active ${h.vehicleName} charging session?`
-        : `Start ${h.vehicleName} charging?`;
-      if (!window.confirm(msg)) return;
-      void h.callCockpit("safe_action", {
-        target_action: charging ? "switch.turn_off" : "switch.turn_on",
-        target_entity: `switch.${p}_ev_charging`,
-      });
-    },
     () => navigateSubview("charging"),
-    "medium",
+    triggerChargeToggle,
+    "light",
   );
 
   const climateTopPress = bindPress(
     host,
-    () => void h.callCockpit(hvacOn ? "hybrid_climate_stop" : "hybrid_climate_start"),
     () => navigateSubview("climate"),
+    triggerClimateToggle,
+    "light",
   );
 
   const departurePress = bindPress(
     host,
     () => navigateSubview("departure"),
-    () =>
-      void h.setEntityValue(
-        "switch",
-        "departure_planner",
-        !depOn,
-        `input_boolean.${p}_departure_enabled`,
-      ),
+    triggerDepartureToggle,
+    "light",
   );
 
   const stepLimit = (delta: number) => {
@@ -1181,7 +1315,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
     : plugged
       ? eToLim > 0
         ? `Ready · +${eToLim.toFixed(1)} kWh`
-        : "Ready · Tap to charge"
+        : "Ready · Tap icon to charge"
       : eToLim > 0
         ? `Unplugged · +${eToLim.toFixed(1)} kWh`
         : "Unplugged";
@@ -1189,7 +1323,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   const climateSub = !hvacOn
     ? armedCount > 0
       ? `${armedCount} comfort preset${armedCount === 1 ? "" : "s"} armed`
-      : "Tap to precondition"
+      : "Tap icon to precondition"
     : Number.isFinite(curCabin)
       ? `${Math.round(curCabin)}${h.tempUnit} → ${targetT}${h.tempUnit}`
       : warming
@@ -1197,6 +1331,13 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
         : "Cooling cabin";
 
   const tCol = warming ? "#ff7b29" : "#38bdf8";
+
+  const univPillText =
+    pins.length === 1
+      ? pins[0].label.includes("OPEN") || pins[0].label.includes("VENT")
+        ? pins[0].label
+        : `${pins[0].label} OPEN`
+      : `${pins.length} ${hasCritPin ? "OPEN" : "VENT"}`;
 
   return html`
     <div class="kia-shell">
@@ -1220,8 +1361,8 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 </span>
                 ${closureStyle === "Universal Pill" && pins.length > 0
                   ? html`
-                      <span class="kia-badge danger">
-                        ${pins.length === 1 ? `${pins[0].label} OPEN` : `${pins.length} OPEN`}
+                      <span class="kia-badge ${hasCritPin ? "danger" : "amber"}">
+                        ${univPillText}
                       </span>
                     `
                   : nothing}
@@ -1306,7 +1447,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                             class="hero-pin-lbl"
                             style="left:${pt.px}%;top:${pt.py}%;transform:${pt.dir === "down" ? "translate(-50%,0%)" : "translate(-50%,-100%)"};"
                           >
-                            <div class="hero-pin-chip" style="border:1px solid ${pt.col};">${pt.label}</div>
+                            <div class="hero-pin-chip" style="border:1px solid ${pt.col};font-size:9px;">${pt.label}</div>
                           </div>
                         `,
                       )}
@@ -1445,29 +1586,46 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
           </div>
         </div>
 
-        <!-- Column 2: 2x2 Atelier Bento (EXACT v3.1 order: Charging | Climate / Last Charge | Departure) -->
+        <!-- Column 2: 2x2 Atelier Bento (Option A: Tap card -> Studio, Tap icon / Hold -> Quick Action) -->
         <div class="cockpit-col">
           <div class="bento-grid">
             <!-- 1. Charging Bento (Top-Left) -->
             <div class="bento-card ${charging ? (isDc ? "cool" : "live-emerald") : ""}">
-              <button
+              <div
                 class="kia-btn bento-top-btn"
+                role="button"
+                tabindex="0"
                 @pointerdown=${chargingTopPress.onPointerDown}
                 @pointermove=${chargingTopPress.onPointerMove}
                 @pointerup=${chargingTopPress.onPointerUp}
                 @pointercancel=${chargingTopPress.onPointerCancel}
                 @contextmenu=${chargingTopPress.onContextMenu}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigateSubview("charging");
+                  }
+                }}
               >
                 <div class="bento-hdr">
-                  <div
-                    class="bento-icon-box"
+                  <button
+                    type="button"
+                    class="kia-btn bento-icon-box"
+                    aria-label=${charging ? "Stop charging" : "Start charging"}
+                    title=${charging ? "Tap to stop charging" : "Tap to start charging"}
                     style="background:${charging ? (isDc ? "var(--kia-accent-sky)" : "var(--kia-accent-emerald)") : ""}"
+                    @pointerdown=${(e: Event) => e.stopPropagation()}
+                    @pointerup=${(e: Event) => e.stopPropagation()}
+                    @click=${(e: Event) => {
+                      e.stopPropagation();
+                      triggerChargeToggle();
+                    }}
                   >
                     <ha-icon
                       icon="mdi:ev-station"
                       style="--mdc-icon-size:19px;color:${charging ? "#ffffff" : "var(--kia-text-secondary)"}"
                     ></ha-icon>
-                  </div>
+                  </button>
                   <span class="kia-badge ${charging ? (isDc ? "sky" : "emerald") : plugged ? "sky" : ""}">
                     ${charging ? (isDc ? "DC FAST" : "AC L2") : plugged ? "PLUGGED" : "IDLE"}
                   </span>
@@ -1478,7 +1636,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     ${chargeSub}
                   </div>
                 </div>
-              </button>
+              </div>
 
               <div
                 class="bento-pill-track"
@@ -1517,26 +1675,43 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </div>
             </div>
 
-            <!-- 2. Climate Bento (Top-Right — static icon + staged target temp stepper) -->
+            <!-- 2. Climate Bento (Top-Right — Tap card -> Climate Studio, Tap icon / Hold -> Start/Stop) -->
             <div class="bento-card ${hvacOn ? (warming ? "warm" : "cool") : ""}">
-              <button
+              <div
                 class="kia-btn bento-top-btn"
+                role="button"
+                tabindex="0"
                 @pointerdown=${climateTopPress.onPointerDown}
                 @pointermove=${climateTopPress.onPointerMove}
                 @pointerup=${climateTopPress.onPointerUp}
                 @pointercancel=${climateTopPress.onPointerCancel}
                 @contextmenu=${climateTopPress.onContextMenu}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigateSubview("climate");
+                  }
+                }}
               >
                 <div class="bento-hdr">
-                  <div
-                    class="bento-icon-box"
+                  <button
+                    type="button"
+                    class="kia-btn bento-icon-box"
+                    aria-label=${hvacOn ? "Stop climate" : "Start climate"}
+                    title=${hvacOn ? "Tap to stop climate" : "Tap to start climate"}
                     style="background:${hvacOn ? (warming ? "var(--kia-accent-orange)" : "var(--kia-accent-sky)") : ""}"
+                    @pointerdown=${(e: Event) => e.stopPropagation()}
+                    @pointerup=${(e: Event) => e.stopPropagation()}
+                    @click=${(e: Event) => {
+                      e.stopPropagation();
+                      triggerClimateToggle();
+                    }}
                   >
                     <ha-icon
                       icon=${hvacOn ? (warming ? "mdi:fire" : "mdi:snowflake") : "mdi:fan"}
                       style="--mdc-icon-size:19px;color:${hvacOn ? "#ffffff" : "var(--kia-text-secondary)"}"
                     ></ha-icon>
-                  </div>
+                  </button>
                   <span class="kia-badge ${hvacOn ? (warming ? "orange" : "sky") : ""}">
                     ${!hvacOn ? "OFF" : warming ? "HEAT" : "A/C"}
                   </span>
@@ -1550,7 +1725,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                     ${climateSub}
                   </div>
                 </div>
-              </button>
+              </div>
 
               <div class="bento-pill-track">
                 <button
@@ -1633,27 +1808,44 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </div>
             </button>
 
-            <!-- 4. Departure Bento (Bottom-Right — Tap -> Departure, Hold -> Toggle ON/OFF) -->
-            <button
+            <!-- 4. Departure Bento (Bottom-Right — Tap card -> Departure, Tap icon / Hold -> Toggle ON/OFF) -->
+            <div
               class="kia-btn bento-card bottom-row ${depOn ? "live-emerald" : ""}"
+              role="button"
+              tabindex="0"
               style="align-items:stretch;"
               @pointerdown=${departurePress.onPointerDown}
               @pointermove=${departurePress.onPointerMove}
               @pointerup=${departurePress.onPointerUp}
               @pointercancel=${departurePress.onPointerCancel}
               @contextmenu=${departurePress.onContextMenu}
+              @keydown=${(e: KeyboardEvent) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  navigateSubview("departure");
+                }
+              }}
             >
               <div class="bento-top-btn">
                 <div class="bento-hdr">
-                  <div
-                    class="bento-icon-box"
+                  <button
+                    type="button"
+                    class="kia-btn bento-icon-box"
+                    aria-label=${depOn ? "Disable departure planner" : "Enable departure planner"}
+                    title=${depOn ? "Tap to disable departure" : "Tap to enable departure"}
                     style="background:${depOn ? "var(--kia-accent-emerald)" : "color-mix(in srgb,var(--kia-accent-purple) 14%,transparent)"};border:1px solid ${depOn ? "color-mix(in srgb,var(--kia-accent-emerald) 60%,transparent)" : "color-mix(in srgb,var(--kia-accent-purple) 30%,transparent)"};"
+                    @pointerdown=${(e: Event) => e.stopPropagation()}
+                    @pointerup=${(e: Event) => e.stopPropagation()}
+                    @click=${(e: Event) => {
+                      e.stopPropagation();
+                      triggerDepartureToggle();
+                    }}
                   >
                     <ha-icon
                       icon="mdi:clock-check-outline"
                       style="--mdc-icon-size:19px;color:${depOn ? "#ffffff" : "var(--kia-accent-purple)"}"
                     ></ha-icon>
-                  </div>
+                  </button>
                   <span class="kia-badge ${depOn ? "emerald" : ""}">${depOn ? "ON" : "OFF"}</span>
                 </div>
                 <div>
@@ -1675,7 +1867,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                   : html`<span style="color:var(--kia-text-secondary);font-size:11.5px;font-weight:700;">Not Set</span>`}
                 ${renderChevron(13)}
               </div>
-            </button>
+            </div>
           </div>
 
           <!-- Tablet / Desktop 5-Tile Vehicle Vitals & Perimeter Card (1:1 v3.1 vitals.yaml) -->
@@ -1764,14 +1956,14 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
           <section class="kia-card">
             <div class="kia-card-hdr">
               <span class="kia-eyebrow">SECURITY &amp; PERIMETER</span>
-              <span class="kia-badge ${pins.length > 0 ? "danger" : "emerald"}">
-                ${pins.length > 0 ? `${pins.length} OPEN` : "ALL SECURED"}
+              <span class="kia-badge ${pins.length > 0 ? (hasCritPin ? "danger" : "amber") : "emerald"}">
+                ${pins.length > 0 ? `${pins.length} ${hasCritPin ? "OPEN" : "VENT"}` : "ALL SECURED"}
               </span>
             </div>
             <div style="font-size:11px;font-weight:700;color:var(--kia-text-secondary);">
-              ${pins.length > 0
-                ? `Open closures: ${pins.map((pt) => pt.label).join(", ")}`
-                : "Doors, hood, trunk, and roof closed."}
+              ${footerAlerts.length > 0
+                ? `Active alerts: ${footerAlerts.join(", ")}`
+                : "Doors, hood, trunk, roof, and windows closed."}
             </div>
           </section>
 

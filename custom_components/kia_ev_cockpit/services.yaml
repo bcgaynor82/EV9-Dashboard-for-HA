@@ -363,6 +363,45 @@ update_config:
       name: Charger Display Name
       selector:
         text:
+    soc_bar_style:
+      name: SoC Bar Color Style
+      selector:
+        select:
+          options:
+            - Classic EV
+            - Minimalist
+            - Mint-Emerald
+
+set_windows_action:
+  name: Control Vehicle Windows (All or Single Corner)
+  description: Closes (0), opens (1), or vents (2) all 4 windows or a single corner via Kia Connect while preserving unmodified windows.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    scope:
+      name: Target Window Scope
+      default: all
+      selector:
+        select:
+          options:
+            - all
+            - fl
+            - fr
+            - rl
+            - rr
+    mode:
+      name: Window Action Mode
+      required: true
+      default: "0"
+      selector:
+        select:
+          options:
+            - "0"
+            - "1"
+            - "2"
 
 auto_detect_evse:
   name: Auto-Detect Smart Home Charger

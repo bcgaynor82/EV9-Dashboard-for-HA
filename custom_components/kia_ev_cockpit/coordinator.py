@@ -53,6 +53,7 @@ from .const import (
     NOTIF_ACTION_REFRESH,
     NOTIF_ACTION_START_CHARGE,
     NOTIF_ACTION_STOP_CLIMATE,
+    SOC_BAR_STYLES,
     STORAGE_VERSION,
     SUPPORTED_EVSE_PRESETS,
     VALID_SEAT_MODES,
@@ -146,6 +147,7 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "vehicle_name": str(cfg.get(CONF_VEHICLE_NAME, DEFAULT_VEHICLE_NAME)),
         "hero_image": str(cfg.get(CONF_HERO_IMAGE, DEFAULT_HERO_IMAGE)),
         "theme_mode": str(cfg.get(CONF_THEME_MODE, DEFAULT_THEME_MODE)),
+        "soc_bar_style": "Classic EV",
         "charge_anim_style": "Wallbox",
         "closure_style": "Silhouette Pins",
         "currency": str(cfg.get(CONF_CURRENCY, DEFAULT_CURRENCY)),
@@ -452,6 +454,25 @@ class KiaCockpitManager:
             return None
         return {"1": "100%", "2": "90%", "3": "60%"}.get(str(raw).strip())
 
+    def read_window_status(self) -> dict[str, int]:
+        """Read 4-corner window status from vehicleStatus.windowStatus (0=Closed, 1=Open, 2=Vented)."""
+        vs = self.read_vehicle_raw_status()
+        ws = vs.get("windowStatus") if isinstance(vs.get("windowStatus"), dict) else {}
+        out: dict[str, int] = {}
+        for code, key in (
+            ("fl", "windowFL"),
+            ("fr", "windowFR"),
+            ("rl", "windowRL"),
+            ("rr", "windowRR"),
+        ):
+            raw = ws.get(key, 0)
+            try:
+                val = int(raw)
+                out[code] = val if val in (0, 1, 2) else 0
+            except (TypeError, ValueError):
+                out[code] = 0
+        return out
+
     def read_evse_status(self) -> str:
         eid = self.resolve_evse_entity("status")
         if not eid:
@@ -611,6 +632,7 @@ class KiaCockpitManager:
     def _attach_listeners(self) -> None:
         p = self.prefix
         watched: list[str] = [
+            f"sensor.{p}_data",
             f"sensor.{p}_ev_battery_level",
             f"sensor.{p}_ev_range",
             f"sensor.{p}_ev_charging_power",
@@ -1510,6 +1532,36 @@ class KiaCockpitManager:
         if self.hass.services.has_service("kia_uvo", "set_charging_current"):
             await self.hass.services.async_call("kia_uvo", "set_charging_current", data, blocking=False)
 
+    async def async_set_windows_action(self, scope: str = "all", mode: str = "0") -> None:
+        """Close (0), open (1), or vent (2) all 4 windows or a single corner via Kia Connect."""
+        sc = str(scope or "all").strip().lower()
+        if sc not in ("all", "fl", "fr", "rl", "rr"):
+            sc = "all"
+        md = str(mode if mode is not None else "0").strip()
+        if md not in ("0", "1", "2"):
+            md = "0"
+
+        cur = self.read_window_status()
+        payload: dict[str, Any] = {
+            "flwindow": md if sc in ("all", "fl") else str(cur["fl"]),
+            "frwindow": md if sc in ("all", "fr") else str(cur["fr"]),
+            "rlwindow": md if sc in ("all", "rl") else str(cur["rl"]),
+            "rrwindow": md if sc in ("all", "rr") else str(cur["rr"]),
+        }
+        dev_id = self.get_kia_device_id()
+        if dev_id:
+            payload["device_id"] = dev_id
+
+        verb = "Closing" if md == "0" else ("Opening" if md == "1" else "Venting")
+        tgt_lbl = "All Windows" if sc == "all" else f"{sc.upper()} Window"
+        self.set_pending_action(f"{verb} {tgt_lbl}…")
+        if self.hass.services.has_service("kia_uvo", "set_windows"):
+            await self.hass.services.async_call("kia_uvo", "set_windows", payload, blocking=False)
+            if self.hass.services.has_service("kia_uvo", "update"):
+                await asyncio.sleep(4)
+                await self.hass.services.async_call("kia_uvo", "update", {}, blocking=False)
+                self.set_pending_action("")
+
     def shift_off_peak_time(self, boundary: str, minutes: int) -> str:
         """Shift off_peak_start or off_peak_end by +/- minutes and return new HH:MM:SS."""
         key = "off_peak_start" if boundary.lower() in ("start", "off_peak_start") else "off_peak_end"
@@ -1587,6 +1639,11 @@ class KiaCockpitManager:
             if nm:
                 self.data["evse_name"] = nm[:48]
                 changed = True
+        if "soc_bar_style" in updates and updates["soc_bar_style"] is not None:
+            style = str(updates["soc_bar_style"]).strip()
+            if style in SOC_BAR_STYLES:
+                self.data["soc_bar_style"] = style
+                changed = True
         if changed:
             self._schedule_save()
             self.async_notify_listeners()
@@ -1600,6 +1657,7 @@ class KiaCockpitManager:
             "evse_preset": self.data.get("evse_preset"),
             "evse_prefix": self.data.get("evse_prefix"),
             "evse_name": self.data.get("evse_name"),
+            "soc_bar_style": self.data.get("soc_bar_style", "Classic EV"),
         }
 
     def auto_detect_evse(self) -> dict[str, Any] | None:

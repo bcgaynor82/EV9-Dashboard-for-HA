@@ -570,6 +570,30 @@ export class CockpitHelper {
     return this.cockpitStr("select", "ac_charging_current", "100%", `input_select.${this.prefix}_ac_current_level`);
   }
 
+  /** Configured SoC bar color style ("Classic EV" | "Minimalist" | "Mint-Emerald"). */
+  public get socBarStyle(): "Classic EV" | "Minimalist" | "Mint-Emerald" {
+    const m = this.cockpitMeta.soc_bar_style;
+    if (m === "Minimalist" || m === "Mint-Emerald" || m === "Classic EV") return m;
+    const v3 = this.str(`input_select.${this.prefix}_soc_bar_style`, "Classic EV");
+    return v3 === "Minimalist" || v3 === "Mint-Emerald" ? v3 : "Classic EV";
+  }
+
+  /** Live 4-corner window status (0 = Closed, 1 = Open, 2 = Vented). */
+  public get windows(): { fl: number; fr: number; rl: number; rr: number } {
+    const m = this.cockpitMeta.windows as Record<string, unknown> | undefined;
+    const ws = (this.rawVehicleStatus.windowStatus || {}) as Record<string, unknown>;
+    const norm = (v: unknown): number => {
+      const n = Number(v);
+      return n === 1 || n === 2 ? n : 0;
+    };
+    return {
+      fl: norm(m?.fl ?? ws.windowFL),
+      fr: norm(m?.fr ?? ws.windowFR),
+      rl: norm(m?.rl ?? ws.windowRL),
+      rr: norm(m?.rr ?? ws.windowRR),
+    };
+  }
+
   public get charging(): boolean {
     return this.isOn(`binary_sensor.${this.prefix}_ev_battery_charge`);
   }

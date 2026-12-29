@@ -60,6 +60,8 @@ class KiaHybridComfortAvailableSensor(KiaCockpitEntity, BinarySensorEntity):
             "tpms": self._manager.read_tpms_detail(),
             "charge_port_open": self._manager.read_charge_port_open(),
             "vehicle_charging_current": self._manager.read_vehicle_charging_current(),
+            "soc_bar_style": str(d.get("soc_bar_style", "Classic EV")),
+            "windows": self._manager.read_window_status(),
         }
 
 

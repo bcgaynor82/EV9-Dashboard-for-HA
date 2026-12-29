@@ -195,6 +195,14 @@ def _register_services(hass: HomeAssistant) -> None:
         if mgr is not None:
             await mgr.async_step_target_temp(int(call.data.get("delta", 1)))
 
+    async def _handle_set_windows_action(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_set_windows_action(
+                str(call.data.get("scope", "all")),
+                str(call.data.get("mode", "0")),
+            )
+
     async def _handle_notify(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
@@ -217,6 +225,7 @@ def _register_services(hass: HomeAssistant) -> None:
         ("apply_comfort_preset", _handle_apply_comfort_preset),
         ("charge_port_action", _handle_charge_port_action),
         ("set_charge_current", _handle_set_charge_current),
+        ("set_windows_action", _handle_set_windows_action),
         ("shift_off_peak_time", _handle_shift_off_peak_time),
         ("apply_off_peak_schedule", _handle_apply_off_peak_schedule),
         ("apply_model_preset", _handle_apply_model_preset),
