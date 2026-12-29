@@ -6648,25 +6648,28 @@ Ne.styles = [
   de`
       :host {
         display: block;
-        min-height: 100vh;
+        min-height: 100%;
         width: 100%;
         box-sizing: border-box;
         background: var(--primary-background-color, light-dark(#f4f6f9, #05080e));
-        padding: env(safe-area-inset-top, 0px) 10px calc(18px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 10px 14px;
+      }
+      :host([narrow]) {
+        padding-top: 0;
       }
       .panel-top {
         display: flex;
         align-items: center;
         justify-content: space-between;
         max-width: 1220px;
-        margin: 0 auto 4px;
-        min-height: 40px;
+        margin: 0 auto 2px;
+        height: 44px;
       }
       .panel-menu-wrap {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        color: var(--kia-text-primary);
+        color: var(--primary-text-color, var(--kia-text-primary));
       }
       .panel-body {
         max-width: 1220px;
@@ -6678,7 +6681,7 @@ pe([
   te({ attribute: !1 })
 ], Ne.prototype, "hass", 2);
 pe([
-  te({ type: Boolean })
+  te({ type: Boolean, reflect: !0 })
 ], Ne.prototype, "narrow", 2);
 pe([
   te({ attribute: !1 })
