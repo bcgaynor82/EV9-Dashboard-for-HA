@@ -1406,6 +1406,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             <!-- Hero Car Stage (Tap -> Diagnostics, Hold -> Force Refresh) -->
             <button
               class="kia-btn hero-car-btn"
+              @click=${carPress.onClick}
               @pointerdown=${carPress.onPointerDown}
               @pointermove=${carPress.onPointerMove}
               @pointerup=${carPress.onPointerUp}
@@ -1521,6 +1522,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
           >
             <button
               class="kia-btn qc-btn ${lockBusy ? "busy" : locked ? "" : "unlocked"}"
+              @click=${lockPress.onClick}
               @pointerdown=${lockPress.onPointerDown}
               @pointermove=${lockPress.onPointerMove}
               @pointerup=${lockPress.onPointerUp}
@@ -1543,6 +1545,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               ? html`
                   <button
                     class="kia-btn qc-btn ${flashBusy ? "busy" : ""}"
+                    @click=${flashPress.onClick}
                     @pointerdown=${flashPress.onPointerDown}
                     @pointermove=${flashPress.onPointerMove}
                     @pointerup=${flashPress.onPointerUp}
@@ -1564,6 +1567,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               ? html`
                   <button
                     class="kia-btn qc-btn ${hornBusy ? "busy" : ""}"
+                    @click=${hornPress.onClick}
                     @pointerdown=${hornPress.onPointerDown}
                     @pointermove=${hornPress.onPointerMove}
                     @pointerup=${hornPress.onPointerUp}
@@ -1583,6 +1587,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
 
             <button
               class="kia-btn qc-btn ${defrostBusy ? "busy" : defrostOn ? "active-sky" : ""}"
+              @click=${defrostPress.onClick}
               @pointerdown=${defrostPress.onPointerDown}
               @pointermove=${defrostPress.onPointerMove}
               @pointerup=${defrostPress.onPointerUp}
@@ -1612,6 +1617,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 class="kia-btn bento-top-btn"
                 role="button"
                 tabindex="0"
+                @click=${chargingTopPress.onClick}
                 @pointerdown=${chargingTopPress.onPointerDown}
                 @pointermove=${chargingTopPress.onPointerMove}
                 @pointerup=${chargingTopPress.onPointerUp}
@@ -1698,6 +1704,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 class="kia-btn bento-top-btn"
                 role="button"
                 tabindex="0"
+                @click=${climateTopPress.onClick}
                 @pointerdown=${climateTopPress.onPointerDown}
                 @pointermove=${climateTopPress.onPointerMove}
                 @pointerup=${climateTopPress.onPointerUp}
@@ -1831,6 +1838,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               role="button"
               tabindex="0"
               style="align-items:stretch;"
+              @click=${departurePress.onClick}
               @pointerdown=${departurePress.onPointerDown}
               @pointermove=${departurePress.onPointerMove}
               @pointerup=${departurePress.onPointerUp}

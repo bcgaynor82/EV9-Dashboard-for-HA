@@ -143,14 +143,47 @@ export function navigateSubview(view: CockpitView, host?: EventTarget): void {
 }
 
 /**
- * Create pointer tap + long-press (480ms) handlers with tactile haptics and scroll-cancel safety.
+ * Create click-driven tap + 480ms long-press handlers with tactile haptics and scroll-cancel safety.
+ * Gesture state is stored in a WeakMap keyed by the DOM element so live Home Assistant `hass`
+ * re-renders mid-press never drop taps, reset start coordinates, or leak long-press timers.
  */
 export interface PressBindings {
+  onClick: (e: MouseEvent) => void;
   onPointerDown: (e: PointerEvent) => void;
   onPointerUp: (e: PointerEvent) => void;
-  onPointerCancel: () => void;
+  onPointerCancel: (e: PointerEvent) => void;
   onPointerMove: (e: PointerEvent) => void;
   onContextMenu: (e: Event) => void;
+}
+
+interface PressState {
+  timer?: number;
+  active: boolean;
+  held: boolean;
+  startX: number;
+  startY: number;
+  suppressClickUntil: number;
+}
+
+const pressStateMap = new WeakMap<EventTarget, PressState>();
+
+function getPressState(el: EventTarget | null): PressState {
+  if (!el) {
+    return { active: false, held: false, startX: 0, startY: 0, suppressClickUntil: 0 };
+  }
+  let st = pressStateMap.get(el);
+  if (!st) {
+    st = { active: false, held: false, startX: 0, startY: 0, suppressClickUntil: 0 };
+    pressStateMap.set(el, st);
+  }
+  return st;
+}
+
+function clearPressTimer(st: PressState): void {
+  if (st.timer !== undefined) {
+    window.clearTimeout(st.timer);
+    st.timer = undefined;
+  }
 }
 
 export function bindPress(
@@ -159,31 +192,22 @@ export function bindPress(
   onHold?: () => void,
   haptic: "light" | "medium" = "light",
 ): PressBindings {
-  let timer: number | undefined;
-  let held = false;
-  let moved = false;
-  let startX = 0;
-  let startY = 0;
-
-  const clear = () => {
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      timer = undefined;
-    }
-  };
-
   return {
     onPointerDown: (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      held = false;
-      moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      clear();
+      const st = getPressState(e.currentTarget);
+      clearPressTimer(st);
+      st.active = true;
+      st.held = false;
+      st.startX = e.clientX;
+      st.startY = e.clientY;
       if (onHold) {
-        timer = window.setTimeout(() => {
-          if (!moved) {
-            held = true;
+        st.timer = window.setTimeout(() => {
+          st.timer = undefined;
+          if (st.active) {
+            st.held = true;
+            st.active = false;
+            st.suppressClickUntil = Date.now() + 650;
             fireHaptic(host, "medium");
             onHold();
           }
@@ -191,21 +215,41 @@ export function bindPress(
       }
     },
     onPointerMove: (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
-        moved = true;
-        clear();
+      const st = getPressState(e.currentTarget);
+      if (!st.active) return;
+      if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) > 14) {
+        st.active = false;
+        clearPressTimer(st);
       }
     },
-    onPointerUp: () => {
-      clear();
-      if (!held && !moved) {
-        fireHaptic(host, haptic);
-        onTap();
+    onPointerUp: (e: PointerEvent) => {
+      const st = getPressState(e.currentTarget);
+      clearPressTimer(st);
+      st.active = false;
+      if (st.held) {
+        st.suppressClickUntil = Date.now() + 650;
+        st.held = false;
       }
     },
-    onPointerCancel: () => {
-      clear();
-      moved = true;
+    onPointerCancel: (e: PointerEvent) => {
+      const st = getPressState(e.currentTarget);
+      clearPressTimer(st);
+      st.active = false;
+      st.held = false;
+    },
+    onClick: (e: MouseEvent) => {
+      const st = getPressState(e.currentTarget);
+      clearPressTimer(st);
+      st.active = false;
+      if (st.held || Date.now() < st.suppressClickUntil) {
+        st.held = false;
+        st.suppressClickUntil = 0;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      fireHaptic(host, haptic);
+      onTap();
     },
     onContextMenu: (e: Event) => {
       if (onHold) e.preventDefault();

@@ -507,6 +507,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                 <button
                   class="kia-btn kia-pill-btn ${saveMode || winterMatch ? "active-orange" : ""}"
                   style="height:34px;font-size:10px;padding:0 4px;"
+                  @click=${winterPress.onClick}
                   @pointerdown=${winterPress.onPointerDown}
                   @pointermove=${winterPress.onPointerMove}
                   @pointerup=${winterPress.onPointerUp}
@@ -523,6 +524,7 @@ export function renderClimateStudio(host: EventTarget, h: CockpitHelper): Templa
                 <button
                   class="kia-btn kia-pill-btn ${saveMode || summerMatch ? "active-sky" : ""}"
                   style="height:34px;font-size:10px;padding:0 4px;"
+                  @click=${summerPress.onClick}
                   @pointerdown=${summerPress.onPointerDown}
                   @pointermove=${summerPress.onPointerMove}
                   @pointerup=${summerPress.onPointerUp}

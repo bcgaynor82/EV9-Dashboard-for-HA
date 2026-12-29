@@ -113,11 +113,13 @@ export class KiaEvCockpitCard extends LitElement {
     }
     this._localView = target;
     try {
-      window.history.pushState({ kiaCockpitView: target }, "");
+      if ((window.history.state as { kiaCockpitView?: string } | null)?.kiaCockpitView !== target) {
+        window.history.pushState({ kiaCockpitView: target }, "");
+      }
     } catch {
       // Ignore sandboxed history restrictions
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   private _onPopState = (e: PopStateEvent): void => {
@@ -300,6 +302,8 @@ export class KiaEvCockpitPanel extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @property({ type: Boolean, reflect: true }) public narrow = false;
   @property({ attribute: false }) public panel?: { config?: Record<string, unknown> };
+  private _cachedCfgKey = "";
+  private _cachedCfg?: CockpitCardConfig;
 
   protected render() {
     if (!this.hass) return html``;
@@ -307,16 +311,23 @@ export class KiaEvCockpitPanel extends LitElement {
     const pCfg = this.panel?.config || {};
     const prefix = String(pCfg.kia_prefix || discovered[0]?.prefix || "ev9").trim().toLowerCase();
     const match = discovered.find((v) => v.prefix === prefix) || discovered[0];
-    const cardCfg: CockpitCardConfig = {
-      type: "custom:kia-ev-cockpit-card",
-      vehicle_prefix: prefix,
-      vehicle_name: String(pCfg.vehicle_name || match?.name || "EV9"),
-      hero_image: match?.heroImage || BUNDLED_HERO_IMAGE,
-      theme_mode: "Auto",
-      layout: "auto",
-      view: "cockpit",
-      navigation_mode: "in_card",
-    };
+    const vName = String(pCfg.vehicle_name || match?.name || "EV9");
+    const heroImg = match?.heroImage || BUNDLED_HERO_IMAGE;
+    const cfgKey = `${prefix}|${vName}|${heroImg}`;
+    if (!this._cachedCfg || this._cachedCfgKey !== cfgKey) {
+      this._cachedCfgKey = cfgKey;
+      this._cachedCfg = {
+        type: "custom:kia-ev-cockpit-card",
+        vehicle_prefix: prefix,
+        vehicle_name: vName,
+        hero_image: heroImg,
+        theme_mode: "Auto",
+        layout: "auto",
+        view: "cockpit",
+        navigation_mode: "in_card",
+      };
+    }
+    const cardCfg = this._cachedCfg;
 
     return html`
       ${this.narrow
