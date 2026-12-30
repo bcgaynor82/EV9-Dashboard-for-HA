@@ -2032,7 +2032,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               .cardConfig=${{
                 type: "map",
                 theme_mode: h.themeMode === "Dark" ? "dark" : h.themeMode === "Light" ? "light" : "auto",
-                default_zoom: 15,
+                default_zoom: 16,
                 entities: [{ entity: `device_tracker.${p}_location` }],
               }}
               fallbackText="Vehicle map unavailable."

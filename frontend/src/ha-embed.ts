@@ -43,6 +43,13 @@ export class KiaHaCardEmbed extends LitElement {
       box-sizing: border-box;
     }
 
+    :host([frameless]) {
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      border-radius: 0;
+    }
+
     .embed-host {
       width: 100%;
       height: var(--kia-embed-height, auto);

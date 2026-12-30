@@ -183,12 +183,95 @@ export const atelierTokens = css`
     .kia-studio {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 13px;
       width: 100%;
       max-width: 560px;
       margin: 0 auto;
-      padding: 8px 10px 14px;
+      padding: 10px 12px 18px;
       color: var(--kia-text-primary);
+    }
+
+    .kia-studio-col {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .studio-span-2 {
+      min-width: 0;
+    }
+
+    .kia-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--kia-surface-pill-track);
+      border: 1px solid var(--kia-border-soft);
+    }
+
+    .kia-tab-bar.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kia-tab-btn {
+      height: 35px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--kia-text-secondary);
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      padding: 0 4px;
+      gap: 4px;
+    }
+
+    .kia-tab-btn.active {
+      background: var(--kia-surface-card);
+      border-color: color-mix(in srgb, var(--kia-accent-sky) 44%, transparent);
+      color: var(--kia-accent-sky);
+      box-shadow: var(--kia-shadow-card);
+    }
+
+    .kia-tab-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .kia-tab-dot.danger {
+      background: var(--kia-accent-danger);
+      box-shadow: 0 0 6px color-mix(in srgb, var(--kia-accent-danger) 65%, transparent);
+    }
+
+    .kia-tab-dot.amber {
+      background: var(--kia-accent-amber);
+      box-shadow: 0 0 6px color-mix(in srgb, var(--kia-accent-amber) 60%, transparent);
+    }
+
+    .kia-tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--kia-accent-emerald);
+      background: color-mix(in srgb, var(--kia-accent-emerald) 15%, transparent);
+      border: 1px solid color-mix(in srgb, var(--kia-accent-emerald) 38%, transparent);
+    }
+
+    .kia-tab-panel-hidden {
+      display: none;
     }
 
     .kia-card {
@@ -196,7 +279,7 @@ export const atelierTokens = css`
       border: 1px solid var(--kia-border);
       box-shadow: var(--kia-shadow-card);
       border-radius: var(--kia-radius-md);
-      padding: 13px 14px;
+      padding: 15px 16px;
       overflow: hidden;
     }
 
@@ -205,7 +288,7 @@ export const atelierTokens = css`
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 9px;
+      margin-bottom: 11px;
     }
 
     .kia-eyebrow {
@@ -448,6 +531,41 @@ export const atelierTokens = css`
       }
       50% {
         opacity: 1;
+      }
+    }
+  }
+
+  @layer responsive {
+    @container (min-width: 840px) {
+      .kia-studio {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 16px;
+        max-width: 920px;
+        padding: 14px 16px 24px;
+      }
+
+      .kia-studio-col {
+        gap: 14px;
+      }
+
+      .studio-span-2 {
+        grid-column: 1 / -1;
+      }
+
+      .kia-mobile-tabs {
+        display: none;
+      }
+
+      .kia-tablet-reveal.kia-tab-panel-hidden {
+        display: flex;
+      }
+
+      .kia-tab-btn {
+        font-size: 12px;
+        padding: 0 10px;
+        gap: 6px;
       }
     }
   }
