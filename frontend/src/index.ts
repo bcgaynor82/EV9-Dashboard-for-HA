@@ -79,7 +79,7 @@ const inCardNavStyles = css`
 `;
 
 /**
- * Turnkey Kia EV Cockpit Card (v4.0.0-beta.11 — Native Lovelace 7-Subview Strategy + Standalone Single Card).
+ * Turnkey Kia EV Cockpit Card (v4.0.0-beta.12 — Native Lovelace 7-Subview Strategy + Standalone Single Card).
  * Zero external HACS dependencies: native Lit Web Components, embedded core HA map & history-graph,
  * bundled hero assets, 1/2/3-col container queries, light-dark() adaptive theming, and full-card 1-tap bentos.
  */

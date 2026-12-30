@@ -12,14 +12,32 @@ export const cockpitStyles = css`
     .cockpit-grid {
       display: grid;
       grid-template-columns: 1fr;
+      grid-template-areas:
+        "hero"
+        "dock"
+        "bentos";
       gap: 10px;
       width: 100%;
     }
 
-    .cockpit-col {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .area-hero {
+      grid-area: hero;
+      min-width: 0;
+    }
+    .area-dock {
+      grid-area: dock;
+      min-width: 0;
+    }
+    .area-bentos {
+      grid-area: bentos;
+      min-width: 0;
+    }
+    .area-vitals {
+      grid-area: vitals;
+      min-width: 0;
+    }
+    .area-map {
+      grid-area: map;
       min-width: 0;
     }
 
@@ -545,24 +563,30 @@ export const cockpitStyles = css`
     /* ── Tablet / Desktop 5-Tile Vitals Card (1:1 v3.1 vitals.yaml — hidden on phone!) ── */
     .vitals-card {
       display: none;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      width: 100%;
       background: var(--kia-surface-glass);
       border: 1px solid var(--kia-border);
       box-shadow: var(--kia-shadow-card);
       border-radius: 22px;
-      padding: 14px 15px;
+      padding: 12px 14px;
+      text-align: left;
     }
 
     .vitals-5 {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: 1.36fr 0.85fr 0.88fr 1.06fr 0.62fr;
+      gap: 5px;
+      width: 100%;
     }
 
     .v5-tile {
       background: light-dark(#f9fafb, rgba(7, 12, 20, 0.54));
       border: 1px solid light-dark(rgba(17, 24, 39, 0.08), rgba(255, 255, 255, 0.06));
       border-radius: 11px;
-      padding: 7px 8px;
+      padding: 7px 6px;
       text-align: left;
       min-width: 0;
       font-variant-numeric: tabular-nums;
@@ -571,13 +595,14 @@ export const cockpitStyles = css`
     .v5-cap {
       font-size: 7.5px;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       color: var(--kia-text-muted);
       line-height: 1;
+      white-space: nowrap;
     }
 
     .v5-val {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 900;
       margin-top: 3px;
       line-height: 1.1;
@@ -586,18 +611,10 @@ export const cockpitStyles = css`
       text-overflow: ellipsis;
     }
 
-    /* ── 3rd Column Wide Desktop Rail ── */
-    .wide-rail {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .studio-rail-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+    .v5-unit {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--kia-text-muted);
     }
 
     @keyframes kia-spin {
@@ -695,21 +712,38 @@ export const cockpitStyles = css`
   @layer responsive {
     .tablet-map-card {
       display: none;
+      min-width: 0;
     }
 
+    /* Landscape Tablet (840px - 1279px): Balanced 2-Col 50/50 Cockpit (1:1 v3.1 layout.yaml, zero scroll)
+       Left: Hero + Quick Controls + Vitals (~520px) | Right: Live Map (215px) + 2x2 Bentos (~520px) */
     @container (min-width: 840px) {
       .cockpit-grid:not([data-layout="compact"]) {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-        align-items: start;
+        grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+        grid-template-rows: 215px auto auto auto;
+        grid-template-areas:
+          "hero   map"
+          "hero   bentos"
+          "dock   bentos"
+          "vitals bentos";
+        align-items: stretch;
         gap: 12px;
       }
-      .cockpit-grid:not([data-layout="compact"]) .vitals-card,
+      .cockpit-grid:not([data-layout="compact"]) .vitals-card {
+        display: flex;
+      }
       .cockpit-grid:not([data-layout="compact"]) .tablet-map-card {
         display: block;
+        height: 215px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .area-bentos {
+        height: 100%;
+        grid-template-rows: repeat(2, minmax(140px, 1fr));
       }
       .cockpit-grid:not([data-layout="compact"]) .bento-card,
       .cockpit-grid:not([data-layout="compact"]) .bento-card.bottom-row {
-        height: 148px;
+        height: 100%;
+        min-height: 140px;
         padding: 12px 13px;
         gap: 8px;
       }
@@ -718,23 +752,63 @@ export const cockpitStyles = css`
       }
     }
 
-    @container (min-width: 1200px) {
+    /* Wide Desktop / Large iPad Pro / Wall Panel (>= 1280px): Balanced 3-Col Command Center (1:1 v3.1)
+       Col 1: Hero + Dock | Col 2: 2x2 Bentos + Vitals | Col 3: Full-Height Panoramic Live Map */
+    @container (min-width: 1280px) {
       .cockpit-grid:not([data-layout="compact"]) {
-        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) minmax(0, 0.85fr);
-        align-items: start;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.08fr) minmax(0, 0.96fr);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+          "hero bentos map"
+          "dock vitals map";
+        align-items: stretch;
         gap: 12px;
       }
-      .cockpit-grid:not([data-layout="compact"]) .wide-rail {
-        display: flex;
+      .cockpit-grid:not([data-layout="compact"]) .area-hero {
+        height: 100%;
+        justify-content: space-between;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .area-dock {
+        height: 100%;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .area-dock .qc-btn {
+        height: 100%;
+        min-height: 64px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .area-bentos {
+        height: 100%;
+        grid-template-rows: repeat(2, minmax(156px, 1fr));
+      }
+      .cockpit-grid:not([data-layout="compact"]) .bento-card,
+      .cockpit-grid:not([data-layout="compact"]) .bento-card.bottom-row {
+        height: 100%;
+        min-height: 156px;
+        padding: 13px 14px;
+        gap: 9px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .tablet-map-card {
+        display: block;
+        height: 100%;
+        min-height: 430px;
       }
     }
 
-    .cockpit-grid[data-layout="wide"] .vitals-card,
+    .cockpit-grid[data-layout="wide"] {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.08fr) minmax(0, 0.96fr);
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        "hero bentos map"
+        "dock vitals map";
+      align-items: stretch;
+      gap: 12px;
+    }
+    .cockpit-grid[data-layout="wide"] .vitals-card {
+      display: flex;
+    }
     .cockpit-grid[data-layout="wide"] .tablet-map-card {
       display: block;
-    }
-    .cockpit-grid[data-layout="wide"] .wide-rail {
-      display: flex;
+      height: 100%;
+      min-height: 430px;
     }
   }
 `;
@@ -1368,9 +1442,8 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   return html`
     <div class="kia-shell">
       <div class="cockpit-grid" data-layout=${h.config.layout || "auto"}>
-        <!-- Column 1: Hero Showcase + Adaptive Quick Controls (+ 5-Tile Vitals on Tablet) -->
-        <div class="cockpit-col">
-          <section class="hero-card" part="hero">
+        <!-- Hero Showcase Card -->
+        <section class="hero-card area-hero" part="hero">
             <!-- Hero Top Bar: EV9 + Zone | Sync/Pending | Gear -->
             <div class="hero-hdr">
               <button
@@ -1537,7 +1610,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
 
           <!-- Adaptive Quick Controls: 4-Col (Flash+Horn) / 3-Col (Flash-only e.g. Brazil) / 2-Col (Locked | Defrost on Kia USA & CA) -->
           <div
-            class="qc-grid"
+            class="qc-grid area-dock"
             part="dock"
             style=${qcCols === 4 ? "" : `grid-template-columns:repeat(${qcCols},minmax(0,1fr));`}
           >
@@ -1627,11 +1700,8 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </span>
             </button>
           </div>
-        </div>
-
-        <!-- Column 2: 2x2 Atelier Bento (Option A: 1-Tap full card -> Studio; Tap icon box -> Quick Action) -->
-        <div class="cockpit-col">
-          <div class="bento-grid">
+        <!-- 2x2 Atelier Bento Grid (Option A: 1-Tap full card -> Studio; Tap icon box -> Quick Action) -->
+        <div class="bento-grid area-bentos">
             <!-- 1. Charging Bento (Top-Left) -->
             <div class="bento-card ${charging ? (isDc ? "cool" : "live-emerald") : ""}">
               <button
@@ -1905,9 +1975,16 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             </div>
           </div>
 
-          <!-- Tablet / Desktop 5-Tile Vehicle Vitals & Perimeter Card (1:1 v3.1 vitals.yaml) -->
-          <section class="vitals-card">
-            <div class="kia-card-hdr" style="margin-bottom:9px;">
+          <!-- Tablet / Desktop 5-Tile Vehicle Vitals & Perimeter Card (1:1 v3.1 vitals.yaml, tap -> Diagnostics) -->
+          <button
+            type="button"
+            class="kia-btn vitals-card area-vitals"
+            @click=${() => {
+              fireHaptic(host, "light");
+              navigateSubview("diagnostics", host);
+            }}
+          >
+            <div class="kia-card-hdr" style="margin-bottom:8px;width:100%;">
               <span class="kia-eyebrow">VEHICLE VITALS &amp; PERIMETER</span>
               <span class="kia-badge ${vitalsWarn ? "amber" : "emerald"}">
                 ${pins.length > 0 ? `${pins.length} PERIMETER` : vitalsWarn ? "CHECK" : "ALL CLEAR"}
@@ -1916,7 +1993,11 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
             <div class="vitals-5">
               <div class="v5-tile">
                 <div class="v5-cap">ODOMETER</div>
-                <div class="v5-val">${Number.isFinite(odo) ? `${Math.round(odo).toLocaleString()} ${h.distUnit}` : "—"}</div>
+                <div class="v5-val">
+                  ${Number.isFinite(odo)
+                    ? html`${Math.round(odo).toLocaleString()}<span class="v5-unit"> ${h.distUnit}</span>`
+                    : "—"}
+                </div>
               </div>
               <div class="v5-tile">
                 <div class="v5-cap">12V AUX</div>
@@ -1932,7 +2013,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               </div>
               <div class="v5-tile">
                 <div class="v5-cap">SERVICE</div>
-                <div class="v5-val">${svc}</div>
+                <div class="v5-val">${Number.isFinite(Number(svc)) ? Math.round(Number(svc)).toLocaleString() : svc}</div>
               </div>
               <div class="v5-tile">
                 <div class="v5-cap">DTC</div>
@@ -1941,12 +2022,12 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
                 </div>
               </div>
             </div>
-          </section>
+          </button>
 
-          <!-- Tablet / Desktop Live Location Map (1:1 v3.1 components/map.yaml, hidden on phone) -->
-          <div class="tablet-map-card">
+          <!-- Tablet (top-right horizon) & Wide Desktop (Col 3 full-height panoramic) Live Location Map -->
+          <div class="tablet-map-card area-map">
             <kia-ha-card-embed
-              style="--kia-embed-radius:20px;--kia-embed-height:305px;"
+              style="height:100%;--kia-embed-radius:22px;--kia-embed-height:100%;"
               .hass=${h.hass}
               .cardConfig=${{
                 type: "map",
@@ -1957,84 +2038,6 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
               fallbackText="Vehicle map unavailable."
             ></kia-ha-card-embed>
           </div>
-        </div>
-
-        <!-- Column 3 (Wide Desktop >=1200px or layout="wide"): Range Projections, Perimeter & Studio Rail -->
-        <aside class="wide-rail">
-          <section class="kia-card">
-            <div class="kia-card-hdr">
-              <span class="kia-eyebrow">RANGE PROJECTIONS</span>
-              <span class="kia-badge emerald">CAP ${activeLim}%</span>
-            </div>
-            <div class="kia-grid-2">
-              <div class="kia-tile">
-                <div class="kia-tile-cap">AT ${activeLim}% CAP</div>
-                <div class="kia-tile-val" style="color:var(--kia-accent-emerald)">
-                  ${socOk && rngOk && soc > 0
-                    ? Math.round(Math.max(rng, rng * (100 / soc)) * (activeLim / 100))
-                    : "—"}
-                  <span style="font-size:10px;color:var(--kia-text-muted)">${h.distUnit}</span>
-                </div>
-              </div>
-              <div class="kia-tile">
-                <div class="kia-tile-cap">FULL 100%</div>
-                <div class="kia-tile-val">
-                  ${socOk && rngOk && soc > 0
-                    ? Math.round(Math.max(rng, rng * (100 / soc)))
-                    : "—"}
-                  <span style="font-size:10px;color:var(--kia-text-muted)">${h.distUnit}</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="kia-card">
-            <div class="kia-card-hdr">
-              <span class="kia-eyebrow">SECURITY &amp; PERIMETER</span>
-              <span class="kia-badge ${pins.length > 0 ? (hasCritPin ? "danger" : "amber") : "emerald"}">
-                ${pins.length > 0 ? `${pins.length} ${hasCritPin ? "OPEN" : "VENT"}` : "ALL SECURED"}
-              </span>
-            </div>
-            <div style="font-size:11px;font-weight:700;color:var(--kia-text-secondary);">
-              ${footerAlerts.length > 0
-                ? `Active alerts: ${footerAlerts.join(", ")}`
-                : "Doors, hood, trunk, roof, and windows closed."}
-            </div>
-          </section>
-
-          <section class="kia-card">
-            <div class="kia-card-hdr">
-              <span class="kia-eyebrow">STUDIOS</span>
-              <span class="kia-badge sky">7 VIEWS</span>
-            </div>
-            <div class="studio-rail-grid">
-              ${(
-                [
-                  { v: "climate", l: "Climate", ic: "mdi:fan" },
-                  { v: "charging", l: "Charging", ic: "mdi:ev-station" },
-                  { v: "diagnostics", l: "Diagnostics", ic: "mdi:car-info" },
-                  { v: "analytics", l: "Analytics", ic: "mdi:chart-areaspline" },
-                  { v: "departure", l: "Departure", ic: "mdi:clock-outline" },
-                  { v: "location", l: "Location", ic: "mdi:map-marker-outline" },
-                ] as const
-              ).map(
-                (item) => html`
-                  <button
-                    class="kia-btn kia-pill-btn"
-                    style="height:34px;font-size:10.5px;"
-                    @click=${() => {
-                      fireHaptic(host, "light");
-                      navigateSubview(item.v, host);
-                    }}
-                  >
-                    <ha-icon icon=${item.ic} style="--mdc-icon-size:14px;color:var(--kia-accent-sky)"></ha-icon>
-                    ${item.l}
-                  </button>
-                `,
-              )}
-            </div>
-          </section>
-        </aside>
       </div>
     </div>
   `;
