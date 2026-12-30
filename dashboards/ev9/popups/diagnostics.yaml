@@ -1,751 +1,985 @@
-# EV9 Popup: Vehicle Diagnostics, Range Projections, Vitals & Perimeter (Telemetry Only)
+# EV9 Popup: 3-Tab Vehicle Diagnostics (Overview · 12V & ICCU · Perimeter & Tires)
 type: vertical-stack
 cards:
-- type: grid
-  columns: 2
-  square: false
-  cards:
-  - type: custom:button-card
-    template: ev9_tactile
-    entity: lock.ev9_door_lock
-    triggers_update:
-    - input_select.ev9_theme_mode
-    name: Lock Doors
-    icon: mdi:lock
-    show_name: true
-    show_icon: true
-    show_state: false
-    tap_action:
-      action: call-service
-      haptic: medium
-      service: script.ev9_safe_action
-      service_data:
-        target_action: lock.lock
-        target_entity: lock.ev9_door_lock
-    styles:
+# ── 0. 3-Tab Segmented Navigation Bar with Alert Dots ─────────────────────────
+- type: custom:button-card
+  entity: input_select.ev9_diag_tab
+  triggers_update:
+  - input_select.ev9_theme_mode
+  - input_select.ev9_diag_tab
+  show_name: false
+  show_icon: false
+  show_state: false
+  tap_action:
+    action: none
+  styles:
+    card:
+    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f3f4f6', 'rgba(7, 12, 20, 0.72)'); ]]]"
+    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+    - border-radius: 14px
+    - padding: 4px
+    - box-shadow: none
+    grid:
+    - grid-template-areas: '"t1 t2 t3"'
+    - grid-template-columns: repeat(3, minmax(0, 1fr))
+    - column-gap: 4px
+    - width: 100%
+  custom_fields:
+    t1:
+      do_not_eval: true
       card:
-      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(155deg, ' + C('#f0fdf4', 'rgba(16, 185, 129, 0.16)') + ' 0%, ' + C('#ffffff', 'rgba(10, 15, 23, 0.96)') + ' 85%)'; ]]]"
-      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.10)'); ]]]"
-      - border-radius: 999px
-      - height: 42px
-      - padding: 0 14px
-      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
-      - cursor: pointer
-      grid:
-      - grid-template-areas: '"i n"'
-      - grid-template-columns: min-content min-content
-      - justify-content: center
-      - align-items: center
-      - column-gap: 7px
-      img_cell:
-      - width: 17px
-      - height: 17px
-      icon:
-      - width: 17px
-      - height: 17px
-      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#4b5563', '#a3b3c6'); ]]]"
-      name:
-      - font-size: 12px
-      - font-weight: 800
-      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#ffffff'); ]]]"
-      - white-space: nowrap
-    state:
-    - value: locked
-      styles:
-        card:
-        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1.5px solid ' + C('#16a34a', 'rgba(52, 211, 153, 0.80)'); ]]]"
-        icon:
-        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#16a34a', '#34d399'); ]]]"
-  - type: custom:button-card
-    template: ev9_tactile
-    entity: lock.ev9_door_lock
-    triggers_update:
-    - input_select.ev9_theme_mode
-    name: Unlock Doors
-    icon: mdi:lock-open-variant
-    show_name: true
-    show_icon: true
-    show_state: false
-    tap_action:
-      action: call-service
-      haptic: medium
-      service: script.ev9_safe_action
-      service_data:
-        target_action: lock.unlock
-        target_entity: lock.ev9_door_lock
-      confirmation:
-        text: Unlock all vehicle doors?
-    styles:
+        type: custom:button-card
+        template: ev9_tactile
+        entity: input_select.ev9_diag_tab
+        triggers_update:
+        - input_select.ev9_theme_mode
+        - input_select.ev9_diag_tab
+        - sensor.ev9_dtc_count
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: call-service
+          haptic: light
+          service: input_select.select_option
+          service_data:
+            entity_id: input_select.ev9_diag_tab
+            option: Overview
+        styles:
+          card:
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const v = states['input_select.ev9_diag_tab']?.state || 'Overview'; return (v !== '12V & ICCU' && v !== 'Perimeter & Tires') ? C('#ffffff', 'rgba(56, 189, 248, 0.20)') : 'transparent'; ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const v = states['input_select.ev9_diag_tab']?.state || 'Overview'; return (v !== '12V & ICCU' && v !== 'Perimeter & Tires') ? ('1px solid ' + C('rgba(37, 99, 235, 0.28)', 'rgba(56, 189, 248, 0.55)')) : '1px solid transparent'; ]]]"
+          - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const v = states['input_select.ev9_diag_tab']?.state || 'Overview'; return (v !== '12V & ICCU' && v !== 'Perimeter & Tires') ? ('0 1px 4px ' + C('rgba(17, 24, 39, 0.08)', 'transparent')) : 'none'; ]]]"
+          - border-radius: 10px
+          - height: 34px
+          - padding: 0 4px
+          - cursor: pointer
+          grid:
+          - grid-template-areas: '"c"'
+          - grid-template-columns: 1fr
+          - align-items: center
+          - justify-items: center
+        custom_fields:
+          c: |
+            [[[
+              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+              const v = states['input_select.ev9_diag_tab']?.state || 'Overview';
+              const on = v !== '12V & ICCU' && v !== 'Perimeter & Tires';
+              const dtc = Number(states['sensor.ev9_dtc_count']?.state);
+              const alert = isFinite(dtc) && dtc > 0;
+              const dot = alert ? `<span style="width:6px;height:6px;border-radius:999px;background:${C('#dc2626','#f43f5e')};display:inline-block;flex-shrink:0;"></span>` : '';
+              return `<div style="display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:800;white-space:nowrap;color:${on ? C('#1d4ed8', '#ffffff') : C('#4b5563', '#94a3b8')};">Overview${dot}</div>`;
+            ]]]
+    t2:
+      do_not_eval: true
       card:
-      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(155deg, ' + C('#fffbeb', 'rgba(245, 158, 11, 0.16)') + ' 0%, ' + C('#ffffff', 'rgba(12, 14, 19, 0.96)') + ' 85%)'; ]]]"
-      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.10)'); ]]]"
-      - border-radius: 999px
-      - height: 42px
-      - padding: 0 14px
-      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
-      - cursor: pointer
-      grid:
-      - grid-template-areas: '"i n"'
-      - grid-template-columns: min-content min-content
-      - justify-content: center
-      - align-items: center
-      - column-gap: 7px
-      img_cell:
-      - width: 17px
-      - height: 17px
-      icon:
-      - width: 17px
-      - height: 17px
-      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#4b5563', '#a3b3c6'); ]]]"
-      name:
-      - font-size: 12px
-      - font-weight: 800
-      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#ffffff'); ]]]"
-      - white-space: nowrap
-    state:
-    - value: unlocked
-      styles:
-        card:
-        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1.5px solid ' + C('#d97706', 'rgba(251, 191, 36, 0.85)'); ]]]"
-        icon:
-        - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#d97706', '#fbbf24'); ]]]"
-# ── Windows Control (Layout 1: All Presets + 4-Col Status + Inline Per-Window Drawer) ──
+        type: custom:button-card
+        template: ev9_tactile
+        entity: input_select.ev9_diag_tab
+        triggers_update:
+        - input_select.ev9_theme_mode
+        - input_select.ev9_diag_tab
+        - sensor.ev9_12v_health_status
+        - sensor.ev9_car_battery_level
+        - input_number.ev9_low_12v
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: call-service
+          haptic: light
+          service: input_select.select_option
+          service_data:
+            entity_id: input_select.ev9_diag_tab
+            option: 12V & ICCU
+        styles:
+          card:
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_diag_tab']?.state === '12V & ICCU' ? C('#ffffff', 'rgba(56, 189, 248, 0.20)') : 'transparent'; ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_diag_tab']?.state === '12V & ICCU' ? ('1px solid ' + C('rgba(37, 99, 235, 0.28)', 'rgba(56, 189, 248, 0.55)')) : '1px solid transparent'; ]]]"
+          - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_diag_tab']?.state === '12V & ICCU' ? ('0 1px 4px ' + C('rgba(17, 24, 39, 0.08)', 'transparent')) : 'none'; ]]]"
+          - border-radius: 10px
+          - height: 34px
+          - padding: 0 4px
+          - cursor: pointer
+          grid:
+          - grid-template-areas: '"c"'
+          - grid-template-columns: 1fr
+          - align-items: center
+          - justify-items: center
+        custom_fields:
+          c: |
+            [[[
+              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+              const on = states['input_select.ev9_diag_tab']?.state === '12V & ICCU';
+              const st = states['sensor.ev9_12v_health_status']?.state || 'Healthy';
+              const soc = Number(states['sensor.ev9_car_battery_level']?.state);
+              const thr = Number(states['input_number.ev9_low_12v']?.state || 60);
+              const isRed = st === 'Watch 12V' || (isFinite(soc) && soc > 0 && soc < thr);
+              const isAmb = !isRed && st === 'Elevated Top-Ups';
+              const dot = (isRed || isAmb) ? `<span style="width:6px;height:6px;border-radius:999px;background:${isRed ? C('#dc2626','#f43f5e') : C('#d97706','#fbbf24')};display:inline-block;flex-shrink:0;"></span>` : '';
+              return `<div style="display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:800;white-space:nowrap;color:${on ? C('#1d4ed8', '#ffffff') : C('#4b5563', '#94a3b8')};">12V &amp; ICCU${dot}</div>`;
+            ]]]
+    t3:
+      do_not_eval: true
+      card:
+        type: custom:button-card
+        template: ev9_tactile
+        entity: input_select.ev9_diag_tab
+        triggers_update:
+        - input_select.ev9_theme_mode
+        - input_select.ev9_diag_tab
+        - sensor.ev9_data
+        - binary_sensor.ev9_front_left_door
+        - binary_sensor.ev9_front_right_door
+        - binary_sensor.ev9_back_left_door
+        - binary_sensor.ev9_back_right_door
+        - binary_sensor.ev9_hood
+        - binary_sensor.ev9_trunk
+        - binary_sensor.ev9_sunroof
+        - binary_sensor.ev9_tire_pressure_all
+        - binary_sensor.ev9_tire_pressure_front_left
+        - binary_sensor.ev9_tire_pressure_front_right
+        - binary_sensor.ev9_tire_pressure_rear_left
+        - binary_sensor.ev9_tire_pressure_rear_right
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: call-service
+          haptic: light
+          service: input_select.select_option
+          service_data:
+            entity_id: input_select.ev9_diag_tab
+            option: Perimeter & Tires
+        styles:
+          card:
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_diag_tab']?.state === 'Perimeter & Tires' ? C('#ffffff', 'rgba(56, 189, 248, 0.20)') : 'transparent'; ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_diag_tab']?.state === 'Perimeter & Tires' ? ('1px solid ' + C('rgba(37, 99, 235, 0.28)', 'rgba(56, 189, 248, 0.55)')) : '1px solid transparent'; ]]]"
+          - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return states['input_select.ev9_diag_tab']?.state === 'Perimeter & Tires' ? ('0 1px 4px ' + C('rgba(17, 24, 39, 0.08)', 'transparent')) : 'none'; ]]]"
+          - border-radius: 10px
+          - height: 34px
+          - padding: 0 4px
+          - cursor: pointer
+          grid:
+          - grid-template-areas: '"c"'
+          - grid-template-columns: 1fr
+          - align-items: center
+          - justify-items: center
+        custom_fields:
+          c: |
+            [[[
+              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+              const on = states['input_select.ev9_diag_tab']?.state === 'Perimeter & Tires';
+              const isOn = e => states[e]?.state === 'on';
+              const openDoor = ['binary_sensor.ev9_front_left_door','binary_sensor.ev9_front_right_door','binary_sensor.ev9_back_left_door','binary_sensor.ev9_back_right_door','binary_sensor.ev9_hood','binary_sensor.ev9_trunk','binary_sensor.ev9_sunroof'].some(isOn);
+              const lowTire = ['binary_sensor.ev9_tire_pressure_all','binary_sensor.ev9_tire_pressure_front_left','binary_sensor.ev9_tire_pressure_front_right','binary_sensor.ev9_tire_pressure_rear_left','binary_sensor.ev9_tire_pressure_rear_right'].some(isOn);
+              const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {};
+              const winOpen = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].some(v => Number(v ?? 0) === 1 || Number(v ?? 0) === 2);
+              const dot = (openDoor || winOpen || lowTire) ? `<span style="width:6px;height:6px;border-radius:999px;background:${(openDoor || winOpen) ? C('#dc2626','#f43f5e') : C('#d97706','#fbbf24')};display:inline-block;flex-shrink:0;"></span>` : '';
+              return `<div style="display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:800;white-space:nowrap;color:${on ? C('#1d4ed8', '#ffffff') : C('#4b5563', '#94a3b8')};">Perimeter &amp; Tires${dot}</div>`;
+            ]]]
+
+# ══ TAB 1: OVERVIEW (Locks · Range Projections · Vehicle Vitals) ══════════════
 - type: conditional
   conditions:
   - condition: state
-    entity: binary_sensor.ev9_cap_windows
-    state: 'on'
+    entity: input_select.ev9_diag_tab
+    state_not: 12V & ICCU
+  - condition: state
+    entity: input_select.ev9_diag_tab
+    state_not: Perimeter & Tires
   card:
-    type: custom:button-card
-    entity: sensor.ev9_data
-    triggers_update:
-    - input_select.ev9_theme_mode
-    - input_select.ev9_selected_window
-    - input_text.ev9_pending_action
-    - sensor.ev9_data
-    show_name: false
-    show_icon: false
-    show_state: false
-    tap_action:
-      action: none
-    styles:
-      card:
-      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
-      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)'); ]]]"
-      - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
-      - border-radius: 18px
-      - padding: 11px 13px 12px
-      - text-align: left
-      grid:
-      - grid-template-areas: '"hdr" "all" "row" "drw"'
-      - grid-template-columns: 1fr
-      - row-gap: 7px
-      - width: 100%
-      custom_fields:
-        hdr: &diag_full
-        - width: 100%
-        - justify-self: stretch
-        - overflow: visible
-        all: *diag_full
-        row: *diag_full
-        drw: *diag_full
-    custom_fields:
-      hdr: |
-        [[[
-          const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-          const pend = String(states['input_text.ev9_pending_action']?.state || '');
-          const isPend = pend.includes('Window');
-          const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {};
-          const vals = [Number(ws.windowFL ?? 0), Number(ws.windowFR ?? 0), Number(ws.windowRL ?? 0), Number(ws.windowRR ?? 0)];
-          const active = vals.filter(v => v === 1 || v === 2);
-          const anyOpen = vals.some(v => v === 1);
-          const allVent = active.length === 4 && vals.every(v => v === 2);
-          const allOpen = active.length === 4 && vals.every(v => v === 1);
-          const lbl = isPend ? pend.toUpperCase() : (!active.length ? 'ALL CLOSED' : allOpen ? '4 OPEN' : allVent ? '4 VENTED' : `${active.length} ${anyOpen ? 'OPEN' : 'VENTED'}`);
-          const col = isPend ? C('#1d4ed8', '#38bdf8') : (!active.length ? C('#15803d', '#4ade80') : anyOpen ? C('#dc2626', '#fb7185') : C('#b45309', '#fbbf24'));
-          const bg = isPend ? C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.16)') : (!active.length ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)') : anyOpen ? C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.16)') : C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)'));
-          const bdr = isPend ? C('rgba(37,99,235,0.34)', 'rgba(56,189,248,0.42)') : (!active.length ? C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.40)') : anyOpen ? C('rgba(220,38,38,0.35)', 'rgba(244,63,94,0.45)') : C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)'));
-          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">WINDOWS CONTROL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3px 9px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">${lbl}</span></div>`;
-        ]]]
-      all:
-        do_not_eval: true
-        card:
-          type: grid
-          columns: 3
-          square: false
-          cards:
-          - type: custom:button-card
-            template: ev9_tactile
-            entity: sensor.ev9_data
-            triggers_update: [input_select.ev9_theme_mode, sensor.ev9_data, input_text.ev9_pending_action]
-            name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing All') ? 'Closing…' : 'Close All'; ]]]"
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: call-service
-              haptic: medium
-              service: script.ev9_set_windows_action
-              service_data:
-                scope: all
-                mode: "0"
-            styles:
-              card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allC = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 0); return allC ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allC = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 0); return allC ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
-              - border-radius: 10px
-              - height: 32px
-              - padding: '0'
-              - box-shadow: none
-              name:
-              - font-size: 11px
-              - font-weight: 800
-              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allC = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 0); return allC ? C('#15803d', '#4ade80') : C('#111827', '#e2e8f0'); ]]]"
-          - type: custom:button-card
-            template: ev9_tactile
-            entity: sensor.ev9_data
-            triggers_update: [input_select.ev9_theme_mode, sensor.ev9_data, input_text.ev9_pending_action]
-            name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Venting All') ? 'Venting…' : 'Vent All'; ]]]"
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: call-service
-              haptic: medium
-              service: script.ev9_set_windows_action
-              service_data:
-                scope: all
-                mode: "2"
-            styles:
-              card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allV = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 2); return allV ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allV = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 2); return allV ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
-              - border-radius: 10px
-              - height: 32px
-              - padding: '0'
-              - box-shadow: none
-              name:
-              - font-size: 11px
-              - font-weight: 800
-              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allV = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 2); return allV ? C('#b45309', '#fbbf24') : C('#111827', '#e2e8f0'); ]]]"
-          - type: custom:button-card
-            template: ev9_tactile
-            entity: sensor.ev9_data
-            triggers_update: [input_select.ev9_theme_mode, sensor.ev9_data, input_text.ev9_pending_action]
-            name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening All') ? 'Opening…' : 'Open All'; ]]]"
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: call-service
-              haptic: heavy
-              service: script.ev9_set_windows_action
-              service_data:
-                scope: all
-                mode: "1"
-              confirmation:
-                text: Open all 4 EV9 windows?
-            styles:
-              card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allO = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 1); return allO ? C('rgba(220,38,38,0.11)', 'rgba(244,63,94,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allO = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 1); return allO ? ('1.5px solid ' + C('#dc2626', '#f43f5e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
-              - border-radius: 10px
-              - height: 32px
-              - padding: '0'
-              - box-shadow: none
-              name:
-              - font-size: 11px
-              - font-weight: 800
-              - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allO = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 1); return allO ? C('#dc2626', '#fb7185') : C('#111827', '#e2e8f0'); ]]]"
-      row:
-        do_not_eval: true
-        card:
-          type: grid
-          columns: 4
-          square: false
-          cards:
-          - type: custom:button-card
-            template: ev9_tactile
-            entity: input_select.ev9_selected_window
-            triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-            show_name: false
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: call-service
-              haptic: light
-              service: input_select.select_option
-              service_data:
-                entity_id: input_select.ev9_selected_window
-                option: FL
-            styles:
-              card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = (states['input_select.ev9_selected_window']?.state || 'FL') === 'FL'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = (states['input_select.ev9_selected_window']?.state || 'FL') === 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFL ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
-              - border-radius: 10px
-              - padding: 6px 4px
-              - box-shadow: none
-              grid:
-              - grid-template-areas: '"c"'
-              - grid-template-columns: 1fr
-              - justify-items: center
-              - align-items: center
-              custom_fields:
-                c:
-                - width: 100%
-                - justify-self: center
-            custom_fields:
-              c: |
-                [[[
-                  const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                  const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFL ?? 0);
-                  const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
-                  const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                  return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">FL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
-                ]]]
-          - type: custom:button-card
-            template: ev9_tactile
-            entity: input_select.ev9_selected_window
-            triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-            show_name: false
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: call-service
-              haptic: light
-              service: input_select.select_option
-              service_data:
-                entity_id: input_select.ev9_selected_window
-                option: FR
-            styles:
-              card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'FR'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'FR'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFR ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
-              - border-radius: 10px
-              - padding: 6px 4px
-              - box-shadow: none
-              grid:
-              - grid-template-areas: '"c"'
-              - grid-template-columns: 1fr
-              - justify-items: center
-              - align-items: center
-              custom_fields:
-                c:
-                - width: 100%
-                - justify-self: center
-            custom_fields:
-              c: |
-                [[[
-                  const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                  const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFR ?? 0);
-                  const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
-                  const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                  return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">FR</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
-                ]]]
-          - type: custom:button-card
-            template: ev9_tactile
-            entity: input_select.ev9_selected_window
-            triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-            show_name: false
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: call-service
-              haptic: light
-              service: input_select.select_option
-              service_data:
-                entity_id: input_select.ev9_selected_window
-                option: RL
-            styles:
-              card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RL'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRL ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
-              - border-radius: 10px
-              - padding: 6px 4px
-              - box-shadow: none
-              grid:
-              - grid-template-areas: '"c"'
-              - grid-template-columns: 1fr
-              - justify-items: center
-              - align-items: center
-              custom_fields:
-                c:
-                - width: 100%
-                - justify-self: center
-            custom_fields:
-              c: |
-                [[[
-                  const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                  const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRL ?? 0);
-                  const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
-                  const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                  return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">RL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
-                ]]]
-          - type: custom:button-card
-            template: ev9_tactile
-            entity: input_select.ev9_selected_window
-            triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-            show_name: false
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: call-service
-              haptic: light
-              service: input_select.select_option
-              service_data:
-                entity_id: input_select.ev9_selected_window
-                option: RR
-            styles:
-              card:
-              - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RR'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
-              - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RR'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRR ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
-              - border-radius: 10px
-              - padding: 6px 4px
-              - box-shadow: none
-              grid:
-              - grid-template-areas: '"c"'
-              - grid-template-columns: 1fr
-              - justify-items: center
-              - align-items: center
-              custom_fields:
-                c:
-                - width: 100%
-                - justify-self: center
-            custom_fields:
-              c: |
-                [[[
-                  const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                  const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRR ?? 0);
-                  const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
-                  const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
-                  return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">RR</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
-                ]]]
-      drw:
-        do_not_eval: true
-        card:
-          type: custom:button-card
-          entity: input_select.ev9_selected_window
-          triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-          show_name: false
-          show_icon: false
-          show_state: false
-          tap_action:
-            action: none
+    type: vertical-stack
+    cards:
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: ev9_tactile
+        entity: lock.ev9_door_lock
+        triggers_update:
+        - input_select.ev9_theme_mode
+        name: Lock Doors
+        icon: mdi:lock
+        show_name: true
+        show_icon: true
+        show_state: false
+        tap_action:
+          action: call-service
+          haptic: medium
+          service: script.ev9_safe_action
+          service_data:
+            target_action: lock.lock
+            target_entity: lock.ev9_door_lock
+        styles:
+          card:
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(155deg, ' + C('#f0fdf4', 'rgba(16, 185, 129, 0.16)') + ' 0%, ' + C('#ffffff', 'rgba(10, 15, 23, 0.96)') + ' 85%)'; ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+          - border-radius: 999px
+          - height: 44px
+          - padding: 0 16px
+          - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
+          - cursor: pointer
+          grid:
+          - grid-template-areas: '"i n"'
+          - grid-template-columns: min-content min-content
+          - justify-content: center
+          - align-items: center
+          - column-gap: 7px
+          img_cell:
+          - width: 17px
+          - height: 17px
+          icon:
+          - width: 17px
+          - height: 17px
+          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#4b5563', '#a3b3c6'); ]]]"
+          name:
+          - font-size: 12.5px
+          - font-weight: 800
+          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#ffffff'); ]]]"
+          - white-space: nowrap
+        state:
+        - value: locked
           styles:
             card:
-            - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
-            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)'); ]]]"
-            - border-radius: 12px
-            - padding: 6px 8px 6px 11px
-            - box-shadow: none
-            grid:
-            - grid-template-areas: '"lbl b0 b2 b1"'
-            - grid-template-columns: 1fr 54px 54px 54px
-            - column-gap: 5px
-            - align-items: center
-            - width: 100%
-            custom_fields:
-              lbl:
-              - justify-self: start
-              - min-width: 0
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1.5px solid ' + C('#16a34a', 'rgba(52, 211, 153, 0.80)'); ]]]"
+            icon:
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#16a34a', '#34d399'); ]]]"
+      - type: custom:button-card
+        template: ev9_tactile
+        entity: lock.ev9_door_lock
+        triggers_update:
+        - input_select.ev9_theme_mode
+        name: Unlock Doors
+        icon: mdi:lock-open-variant
+        show_name: true
+        show_icon: true
+        show_state: false
+        tap_action:
+          action: call-service
+          haptic: medium
+          service: script.ev9_safe_action
+          service_data:
+            target_action: lock.unlock
+            target_entity: lock.ev9_door_lock
+          confirmation:
+            text: Unlock all vehicle doors?
+        styles:
+          card:
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(155deg, ' + C('#fffbeb', 'rgba(245, 158, 11, 0.16)') + ' 0%, ' + C('#ffffff', 'rgba(12, 14, 19, 0.96)') + ' 85%)'; ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.10)', 'rgba(255, 255, 255, 0.10)'); ]]]"
+          - border-radius: 999px
+          - height: 44px
+          - padding: 0 16px
+          - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 8px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
+          - cursor: pointer
+          grid:
+          - grid-template-areas: '"i n"'
+          - grid-template-columns: min-content min-content
+          - justify-content: center
+          - align-items: center
+          - column-gap: 7px
+          img_cell:
+          - width: 17px
+          - height: 17px
+          icon:
+          - width: 17px
+          - height: 17px
+          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#4b5563', '#a3b3c6'); ]]]"
+          name:
+          - font-size: 12.5px
+          - font-weight: 800
+          - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#111827', '#ffffff'); ]]]"
+          - white-space: nowrap
+        state:
+        - value: unlocked
+          styles:
+            card:
+            - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1.5px solid ' + C('#d97706', 'rgba(251, 191, 36, 0.85)'); ]]]"
+            icon:
+            - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#d97706', '#fbbf24'); ]]]"
+    - type: custom:button-card
+      entity: sensor.ev9_ev_battery_level
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: none
+      styles: &ev9_s1
+        card:
+        - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+        - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)'); ]]]"
+        - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
+        - border-radius: 18px
+        - padding: 16px 18px
+        - text-align: left
+        grid:
+        - grid-template-areas: '"c"'
+        - grid-template-columns: 1fr
+        - width: 100%
+        custom_fields:
+          c:
+          - width: 100%
+          - justify-self: stretch
+      custom_fields:
+        c: |
+          [[[
+            const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+            const num = e => Number(states[e]?.state);
+            const dUnit = hass.config.unit_system.length || 'mi';
+            const rawCur = states['input_select.ev9_currency']?.state;
+            const cur = (rawCur && !['unknown','unavailable'].includes(rawCur)) ? rawCur : '$';
+            const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
+            const okS = isFinite(socR) && socR > 0, okR = isFinite(rngR) && rngR >= 0;
+            const soc = okS ? Math.min(100, Math.max(1, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
+            const dc = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' && (states['input_boolean.ev9_session_was_dc']?.state === 'on' || (isFinite(num('sensor.ev9_ev_charging_power')) && num('sensor.ev9_ev_charging_power') > 25));
+            const lR = num(dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
+            const lim = Math.min(100, Math.max(10, isFinite(lR) ? Math.round(lR) : 80));
+            const fullMi = (okS && okR) ? Math.max(rng, Math.round(rng * (100 / soc))) : NaN;
+            const capMi = isFinite(fullMi) ? Math.round(fullMi * (lim / 100)) : NaN;
+            const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
+            const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), pri = C('#111827', '#fff'), mut = C('#4b5563', '#94a3b8');
+            const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.06)')};display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:${mut};font-variant-numeric:tabular-nums;"><span>Needed to ${lim}% Cap</span><span style="color:${C('#111827', '#e2e8f0')};">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
+            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">RANGE &amp; LIMIT PROJECTIONS</span><span style="font-size:9.5px;font-weight:800;color:${em};background:${C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')};border:1px solid ${C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.4)')};padding:3.5px 10px;border-radius:999px;line-height:1;">CAP ${lim}%</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-variant-numeric:tabular-nums;"><div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:14px;padding:13px 10px;text-align:center;"><div style="font-size:9.5px;font-weight:800;color:${mut};">TARGET (${lim}%)</div><div style="font-size:21px;font-weight:900;color:${em};margin-top:4px;">${isFinite(capMi) ? capMi : '—'} <span style="font-size:11.5px;font-weight:600;color:${mut};">${dUnit}</span></div></div><div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:14px;padding:13px 10px;text-align:center;"><div style="font-size:9.5px;font-weight:800;color:${mut};">FULL CAPACITY</div><div style="font-size:21px;font-weight:900;color:${pri};margin-top:4px;">${isFinite(fullMi) ? fullMi : '—'} <span style="font-size:11.5px;font-weight:600;color:${mut};">${dUnit}</span></div></div></div>${ftr}</div>`;
+          ]]]
+      triggers_update:
+      - input_select.ev9_theme_mode
+      - sensor.ev9_ev_battery_level
+      - sensor.ev9_ev_range
+      - binary_sensor.ev9_ev_battery_charge
+      - sensor.ev9_ev_charging_power
+      - input_boolean.ev9_session_was_dc
+      - number.ev9_ac_charging_limit
+      - number.ev9_dc_charging_limit
+      - sensor.ev9_energy_to_limit
+      - sensor.ev9_cost_to_limit
+      - input_select.ev9_currency
+    - type: custom:button-card
+      entity: sensor.ev9_ev_battery_level
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: none
+      styles: *ev9_s1
+      custom_fields:
+        c: |
+          [[[
+            const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+            const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state);
+            const dUnit = hass.config.unit_system.length || 'mi';
+            const ago = s => { const d = new Date(s); if (isNaN(d)) return '—'; const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); return m < 1 ? 'Just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m/60) + 'h ago' : Math.floor(m/1440) + 'd ago'; };
+            const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), am = C('#b45309', '#fbbf24'), rd = C('#dc2626', '#f43f5e'), pu = C('#6d28d9', '#c084fc');
+            const pri = C('#111827', '#fff'), mut = C('#374151', '#94a3b8');
+            const tile = (cap, val, sub, acc, warn, pill) => { const c = warn ? rd : acc; const sh = pill ? `<div style="display:inline-flex;font-size:9.5px;font-weight:800;color:${c};background:color-mix(in srgb,${c} 12%,transparent);border:1px solid color-mix(in srgb,${c} 32%,transparent);padding:2.5px 8px;border-radius:999px;line-height:1;margin-top:6px;">${sub.toUpperCase()}</div>` : `<div style="font-size:9.5px;font-weight:600;color:${mut};margin-top:4px;">${sub}</div>`; return `<div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${warn ? C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:14px;padding:11px 8px;text-align:center;"><div style="font-size:9.5px;font-weight:800;color:${mut};">${cap}</div><div style="font-size:15px;font-weight:900;color:${c};margin-top:4px;font-variant-numeric:tabular-nums;">${val}</div>${sh}</div>`; };
+            const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
+            const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' ' + dUnit : '—';
+            const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level')), aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
+            const v12Ok = ok('sensor.ev9_12v_battery_voltage_est') && isFinite(n('sensor.ev9_12v_battery_voltage_est'));
+            const auxSub = !auxOk ? 'Offline' : (aux < 65 ? 'Check' : (v12Ok ? n('sensor.ev9_12v_battery_voltage_est').toFixed(1) + 'V' : 'Nominal'));
+            const hasSoh = ok('sensor.ev9_ev_state_of_health_battery') && isFinite(n('sensor.ev9_ev_state_of_health_battery'));
+            const plg = S('binary_sensor.ev9_ev_battery_plug')?.state === 'on';
+            const t3 = hasSoh ? tile('PACK SOH', Math.round(n('sensor.ev9_ev_state_of_health_battery')) + '%', 'Battery Health', sk, false, false) : tile('CHARGE PORT', plg ? 'Plugged' : 'Unplugged', plg ? 'Connected' : 'Idle', plg ? sk : mut, false, true);
+            const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' ' + dUnit : S('sensor.ev9_next_service').state) : '—';
+            const sync = ok('sensor.ev9_last_updated_at') ? ago(S('sensor.ev9_last_updated_at').state) : 'Offline';
+            const warn = (dtcOk && dtc > 0) || (auxOk && aux < 65);
+            const bdg = `<span style="font-size:9.5px;font-weight:800;color:${warn ? am : em};background:${warn ? C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')};border:1px solid ${warn ? C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.4)')};padding:3.5px 10px;border-radius:999px;line-height:1;">${warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
+            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">VEHICLE VITALS</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;">${tile('ODOMETER', odo, 'Cumulative', pri, false, false)}${tile('12V AUX', auxOk ? aux + '%' : '—', auxSub, !auxOk ? mut : aux < 65 ? am : em, auxOk && aux < 55, true)}${t3}${tile('SERVICE', svc, 'Upcoming', pri, false, false)}${tile('DTC CODES', dtcOk ? String(dtc) : '—', !dtcOk ? 'N/A' : dtc > 0 ? 'Fault' : 'Clear', !dtcOk ? mut : dtc > 0 ? rd : em, dtcOk && dtc > 0, true)}${tile('SYNC', sync, 'Telemetry', pu, false, false)}</div></div>`;
+          ]]]
+      triggers_update:
+      - input_select.ev9_theme_mode
+      - sensor.ev9_odometer
+      - sensor.ev9_car_battery_level
+      - sensor.ev9_12v_battery_voltage_est
+      - sensor.ev9_ev_state_of_health_battery
+      - sensor.ev9_next_service
+      - sensor.ev9_dtc_count
+      - sensor.ev9_last_updated_at
+      - binary_sensor.ev9_ev_battery_plug
+
+# ══ TAB 2: 12V & ICCU HEALTH ══════════════════════════════════════════════════
+- type: conditional
+  conditions:
+  - condition: state
+    entity: input_select.ev9_diag_tab
+    state: 12V & ICCU
+  card:
+    type: vertical-stack
+    cards:
+    - type: custom:button-card
+      entity: sensor.ev9_12v_health_status
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: more-info
+        entity: sensor.ev9_car_battery_level
+      styles: *ev9_s1
+      custom_fields:
+        c: |
+          [[[
+            const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+            const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), am = C('#b45309', '#fbbf24'), rd = C('#dc2626', '#f43f5e');
+            const pri = C('#111827', '#fff'), mut = C('#4b5563', '#94a3b8');
+            const stObj = states['sensor.ev9_12v_health_status'];
+            const status = (stObj?.state && !['unknown','unavailable'].includes(stObj.state)) ? stObj.state : 'Healthy';
+            const soc = Number(states['sensor.ev9_car_battery_level']?.state);
+            const socOk = isFinite(soc) && soc > 0;
+            const v12 = Number(states['sensor.ev9_12v_battery_voltage_est']?.state);
+            const v12Txt = isFinite(v12) && v12 > 5 ? v12.toFixed(1) + 'V' : 'Nominal';
+            const lowThr = Number(states['input_number.ev9_low_12v']?.state || 60);
+            const todayC = Number(states['input_number.ev9_12v_topups_today']?.state || 0);
+            const wkC = Number(states['input_number.ev9_12v_topups_7d']?.state || 0) + todayC;
+            const lastRaw = String(states['input_datetime.ev9_12v_last_topup']?.state || '');
+            const lastTxt = (lastRaw && !['unknown','unavailable',''].includes(lastRaw.toLowerCase())) ? (() => { const d = new Date(lastRaw.replace(' ', 'T')); if (isNaN(d)) return '—'; const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); return m < 1 ? 'Just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m/60) + 'h ago' : Math.floor(m/1440) + 'd ago'; })() : 'None yet';
+            let arr = [0,0,0,0,0,0,0];
+            try { const p = JSON.parse(states['input_text.ev9_12v_daily_topups']?.state || '[]'); if (Array.isArray(p) && p.length) arr = p.slice(-6).concat([todayC]); } catch (e) { arr = [0,0,0,0,0,0,todayC]; }
+            while (arr.length < 7) arr.unshift(0);
+            const maxV = Math.max(4, ...arr);
+            const isWatch = status === 'Watch 12V', isElev = status === 'Elevated Top-Ups';
+            const sc = isWatch ? rd : isElev ? am : em;
+            const sbg = isWatch ? C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.16)') : isElev ? C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)');
+            const sbdr = isWatch ? C('rgba(220,38,38,0.35)', 'rgba(244,63,94,0.45)') : isElev ? C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.40)');
+            const bars = arr.map((v, idx) => {
+              const h = Math.max(6, Math.round((v / maxV) * 64));
+              const bc = v >= 4 ? rd : v >= 2 ? am : (idx === 6 ? sk : em);
+              return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;"><span style="font-size:9px;font-weight:800;color:${v > 0 ? bc : mut};font-variant-numeric:tabular-nums;">${v}</span><div style="width:100%;height:68px;display:flex;align-items:flex-end;justify-content:center;"><div style="width:68%;max-width:22px;height:${h}px;border-radius:6px;background:${v > 0 ? bc : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.08)')};"></div></div><span style="font-size:9px;font-weight:800;color:${idx === 6 ? pri : mut};">${idx === 6 ? 'TDY' : 'D-' + (6 - idx)}</span></div>`;
+            }).join('');
+            const kpi = (l, v, sub, c) => `<div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:13px;padding:11px 8px;text-align:center;"><div style="font-size:9px;font-weight:800;color:${mut};">${l}</div><div style="font-size:17px;font-weight:900;color:${c};margin-top:3px;font-variant-numeric:tabular-nums;">${v}</div><div style="font-size:9.5px;font-weight:700;color:${mut};margin-top:2px;">${sub}</div></div>`;
+            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">12V &amp; ICCU HEALTH</span><span style="font-size:9.5px;font-weight:800;color:${sc};background:${sbg};border:1px solid ${sbdr};padding:3.5px 10px;border-radius:999px;line-height:1;">${status.toUpperCase()}</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:12px;">${kpi('12V AUX', socOk ? Math.round(soc) + '%' : '—', v12Txt, socOk && soc < lowThr ? rd : em)}${kpi('TODAY', String(todayC), 'HV Top-Ups', todayC >= 4 ? rd : todayC >= 2 ? am : pri)}${kpi('7-DAY TOTAL', String(wkC), 'Parked Cycles', wkC >= 14 ? am : pri)}</div><div style="background:${C('#f9fafb', 'rgba(255,255,255,0.025)')};border:1px solid ${C('rgba(17,24,39,0.07)', 'rgba(255,255,255,0.06)')};border-radius:14px;padding:12px 12px 10px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:9.5px;font-weight:800;color:${mut};letter-spacing:0.06em;">7-DAY PARKED HV TOP-UP CYCLES</span><span style="font-size:10px;font-weight:700;color:${mut};">Last: ${lastTxt}</span></div><div style="display:flex;gap:6px;align-items:flex-end;">${bars}</div></div></div>`;
+          ]]]
+      triggers_update:
+      - input_select.ev9_theme_mode
+      - sensor.ev9_car_battery_level
+      - sensor.ev9_12v_battery_voltage_est
+      - sensor.ev9_12v_health_status
+      - input_number.ev9_low_12v
+      - input_number.ev9_12v_topups_today
+      - input_number.ev9_12v_topups_7d
+      - input_text.ev9_12v_daily_topups
+      - input_datetime.ev9_12v_last_topup
+    - type: custom:button-card
+      entity: input_number.ev9_low_12v
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: more-info
+        entity: sensor.ev9_car_battery_level
+      styles: *ev9_s1
+      custom_fields:
+        c: |
+          [[[
+            const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+            const em = C('#15803d', '#4ade80'), sk = C('#1d4ed8', '#38bdf8'), am = C('#b45309', '#fbbf24'), rd = C('#dc2626', '#fb7185');
+            const pri = C('#111827', '#f8fafc'), mut = C('#4b5563', '#94a3b8');
+            const lowThr = Math.round(Number(states['input_number.ev9_low_12v']?.state || 60));
+            const row = (dot, title, desc) => `<div style="display:flex;align-items:flex-start;gap:9px;"><span style="width:8px;height:8px;border-radius:999px;background:${dot};margin-top:4px;flex-shrink:0;"></span><div style="min-width:0;"><div style="font-size:11.5px;font-weight:800;color:${pri};line-height:1.2;">${title}</div><div style="font-size:10.5px;font-weight:600;color:${mut};margin-top:2px;line-height:1.35;">${desc}</div></div></div>`;
+            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">ICCU THRESHOLD GUIDE</span><span style="font-size:9.5px;font-weight:800;color:${mut};">ALERT &lt; ${lowThr}% · TAP FOR HISTORY</span></div><div style="display:flex;flex-direction:column;gap:10px;">${row(em, 'Healthy (0–1 parked top-ups/day)', 'Normal E-GMP standby draw. Aux 12V holds steady above your ' + lowThr + '% alert floor.')}${row(am, 'Elevated Top-Ups (2–3/day or 14+/wk)', 'Frequent HV-to-12V maintenance cycles — check active third-party polling or dashcam draw.')}${row(rd, 'Watch 12V (4+/day or below ' + lowThr + '%)', 'Repeated deep drops can indicate a weak 12V AGM battery or ICCU charging issue.')}</div></div>`;
+          ]]]
+      triggers_update:
+      - input_select.ev9_theme_mode
+      - input_number.ev9_low_12v
+
+# ══ TAB 3: PERIMETER, WINDOWS & TIRES ═════════════════════════════════════════
+- type: conditional
+  conditions:
+  - condition: state
+    entity: input_select.ev9_diag_tab
+    state: Perimeter & Tires
+  card:
+    type: vertical-stack
+    cards:
+    # ── Windows Control (Layout 1: All Presets + 4-Col Status + Inline Per-Window Drawer) ──
+    - type: conditional
+      conditions:
+      - condition: state
+        entity: binary_sensor.ev9_cap_windows
+        state: 'on'
+      card:
+        type: custom:button-card
+        entity: sensor.ev9_data
+        triggers_update:
+        - input_select.ev9_theme_mode
+        - input_select.ev9_selected_window
+        - input_text.ev9_pending_action
+        - sensor.ev9_data
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: none
+        styles:
+          card:
+          - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
+          - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)'); ]]]"
+          - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
+          - border-radius: 18px
+          - padding: 15px 16px 16px
+          - text-align: left
+          grid:
+          - grid-template-areas: '"hdr" "all" "row" "drw"'
+          - grid-template-columns: 1fr
+          - row-gap: 10px
+          - width: 100%
           custom_fields:
-            lbl: |
-              [[[
-                const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-                const s = states['input_select.ev9_selected_window']?.state || 'FL';
-                const map = { FL: 'Front Left', FR: 'Front Right', RL: 'Rear Left', RR: 'Rear Right' };
-                return `<span style="font-size:11.5px;font-weight:800;color:${C('#111827', '#e2e8f0')};white-space:nowrap;">${map[s] || 'Front Left'}</span>`;
-              ]]]
-            b0:
-              do_not_eval: true
-              card:
-                type: custom:button-card
+            hdr: &diag_full
+            - width: 100%
+            - justify-self: stretch
+            - overflow: visible
+            all: *diag_full
+            row: *diag_full
+            drw: *diag_full
+        custom_fields:
+          hdr: |
+            [[[
+              const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+              const pend = String(states['input_text.ev9_pending_action']?.state || '');
+              const isPend = pend.includes('Window');
+              const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {};
+              const vals = [Number(ws.windowFL ?? 0), Number(ws.windowFR ?? 0), Number(ws.windowRL ?? 0), Number(ws.windowRR ?? 0)];
+              const active = vals.filter(v => v === 1 || v === 2);
+              const anyOpen = vals.some(v => v === 1);
+              const allVent = active.length === 4 && vals.every(v => v === 2);
+              const allOpen = active.length === 4 && vals.every(v => v === 1);
+              const lbl = isPend ? pend.toUpperCase() : (!active.length ? 'ALL CLOSED' : allOpen ? '4 OPEN' : allVent ? '4 VENTED' : `${active.length} ${anyOpen ? 'OPEN' : 'VENTED'}`);
+              const col = isPend ? C('#1d4ed8', '#38bdf8') : (!active.length ? C('#15803d', '#4ade80') : anyOpen ? C('#dc2626', '#fb7185') : C('#b45309', '#fbbf24'));
+              const bg = isPend ? C('rgba(37,99,235,0.10)', 'rgba(56,189,248,0.16)') : (!active.length ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)') : anyOpen ? C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.16)') : C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)'));
+              const bdr = isPend ? C('rgba(37,99,235,0.34)', 'rgba(56,189,248,0.42)') : (!active.length ? C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.40)') : anyOpen ? C('rgba(220,38,38,0.35)', 'rgba(244,63,94,0.45)') : C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)'));
+              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${C('#1d4ed8', '#38bdf8')};">WINDOWS CONTROL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;color:${col};background:${bg};border:1px solid ${bdr};padding:3.5px 9px;border-radius:999px;line-height:1;white-space:nowrap;flex-shrink:0;">${lbl}</span></div>`;
+            ]]]
+          all:
+            do_not_eval: true
+            card:
+              type: grid
+              columns: 3
+              square: false
+              cards:
+              - type: custom:button-card
                 template: ev9_tactile
-                entity: input_select.ev9_selected_window
-                triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-                name: Close
+                entity: sensor.ev9_data
+                triggers_update: [input_select.ev9_theme_mode, sensor.ev9_data, input_text.ev9_pending_action]
+                name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Closing All') ? 'Closing…' : 'Close All'; ]]]"
                 show_icon: false
                 show_state: false
                 tap_action:
                   action: call-service
-                  haptic: light
+                  haptic: medium
                   service: script.ev9_set_windows_action
                   service_data:
-                    scope: "[[[ return (states['input_select.ev9_selected_window']?.state || 'FL').toLowerCase(); ]]]"
+                    scope: all
                     mode: "0"
                 styles:
                   card:
-                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
-                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? ('1px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
-                  - border-radius: 8px
-                  - height: 27px
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allC = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 0); return allC ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allC = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 0); return allC ? ('1.5px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
+                  - border-radius: 10px
+                  - height: 36px
                   - padding: '0'
                   - box-shadow: none
                   name:
-                  - font-size: 10.5px
+                  - font-size: 11px
                   - font-weight: 800
-                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? C('#15803d', '#4ade80') : C('#374151', '#94a3b8'); ]]]"
-            b2:
-              do_not_eval: true
-              card:
-                type: custom:button-card
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allC = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 0); return allC ? C('#15803d', '#4ade80') : C('#111827', '#e2e8f0'); ]]]"
+              - type: custom:button-card
                 template: ev9_tactile
-                entity: input_select.ev9_selected_window
-                triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-                name: Vent
+                entity: sensor.ev9_data
+                triggers_update: [input_select.ev9_theme_mode, sensor.ev9_data, input_text.ev9_pending_action]
+                name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Venting All') ? 'Venting…' : 'Vent All'; ]]]"
                 show_icon: false
                 show_state: false
                 tap_action:
                   action: call-service
-                  haptic: light
+                  haptic: medium
                   service: script.ev9_set_windows_action
                   service_data:
-                    scope: "[[[ return (states['input_select.ev9_selected_window']?.state || 'FL').toLowerCase(); ]]]"
+                    scope: all
                     mode: "2"
                 styles:
                   card:
-                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
-                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? ('1px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
-                  - border-radius: 8px
-                  - height: 27px
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allV = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 2); return allV ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allV = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 2); return allV ? ('1.5px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
+                  - border-radius: 10px
+                  - height: 36px
                   - padding: '0'
                   - box-shadow: none
                   name:
-                  - font-size: 10.5px
+                  - font-size: 11px
                   - font-weight: 800
-                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? C('#b45309', '#fbbf24') : C('#374151', '#94a3b8'); ]]]"
-            b1:
-              do_not_eval: true
-              card:
-                type: custom:button-card
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allV = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 2); return allV ? C('#b45309', '#fbbf24') : C('#111827', '#e2e8f0'); ]]]"
+              - type: custom:button-card
+                template: ev9_tactile
+                entity: sensor.ev9_data
+                triggers_update: [input_select.ev9_theme_mode, sensor.ev9_data, input_text.ev9_pending_action]
+                name: "[[[ return String(states['input_text.ev9_pending_action']?.state || '').startsWith('Opening All') ? 'Opening…' : 'Open All'; ]]]"
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: call-service
+                  haptic: heavy
+                  service: script.ev9_set_windows_action
+                  service_data:
+                    scope: all
+                    mode: "1"
+                  confirmation:
+                    text: Open all 4 EV9 windows?
+                styles:
+                  card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allO = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 1); return allO ? C('rgba(220,38,38,0.11)', 'rgba(244,63,94,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allO = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 1); return allO ? ('1.5px solid ' + C('#dc2626', '#f43f5e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
+                  - border-radius: 10px
+                  - height: 36px
+                  - padding: '0'
+                  - box-shadow: none
+                  name:
+                  - font-size: 11px
+                  - font-weight: 800
+                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const ws = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || {}; const allO = [ws.windowFL, ws.windowFR, ws.windowRL, ws.windowRR].every(v => Number(v ?? 0) === 1); return allO ? C('#dc2626', '#fb7185') : C('#111827', '#e2e8f0'); ]]]"
+          row:
+            do_not_eval: true
+            card:
+              type: grid
+              columns: 4
+              square: false
+              cards:
+              - type: custom:button-card
                 template: ev9_tactile
                 entity: input_select.ev9_selected_window
                 triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
-                name: Open
+                show_name: false
                 show_icon: false
                 show_state: false
                 tap_action:
                   action: call-service
                   haptic: light
-                  service: script.ev9_set_windows_action
+                  service: input_select.select_option
                   service_data:
-                    scope: "[[[ return (states['input_select.ev9_selected_window']?.state || 'FL').toLowerCase(); ]]]"
-                    mode: "1"
+                    entity_id: input_select.ev9_selected_window
+                    option: FL
                 styles:
                   card:
-                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? C('rgba(220,38,38,0.11)', 'rgba(244,63,94,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
-                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? ('1px solid ' + C('#dc2626', '#f43f5e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
-                  - border-radius: 8px
-                  - height: 27px
-                  - padding: '0'
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = (states['input_select.ev9_selected_window']?.state || 'FL') === 'FL'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = (states['input_select.ev9_selected_window']?.state || 'FL') === 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFL ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
+                  - border-radius: 10px
+                  - padding: 8px 4px
                   - box-shadow: none
-                  name:
-                  - font-size: 10.5px
-                  - font-weight: 800
-                  - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
-- type: custom:button-card
-  entity: sensor.ev9_ev_battery_level
-  show_name: false
-  show_icon: false
-  tap_action:
-    action: none
-  styles: &ev9_s1
-    card:
-    - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return 'linear-gradient(160deg, ' + C('#ffffff', '#111c2b') + ' 0%, ' + C('#ffffff', '#070b11') + ' 100%)'; ]]]"
-    - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17, 24, 39, 0.09)', 'rgba(255, 255, 255, 0.09)'); ]]]"
-    - box-shadow: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '0 2px 10px ' + C('rgba(17, 24, 39, 0.04)', 'transparent'); ]]]"
-    - border-radius: 18px
-    - padding: 14px 16px
-    - text-align: left
-    grid:
-    - grid-template-areas: '"c"'
-    - grid-template-columns: 1fr
-    - width: 100%
-    custom_fields:
-      c:
-      - width: 100%
-      - justify-self: stretch
-  custom_fields:
-    c: |
-      [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-        const num = e => Number(states[e]?.state);
-        const dUnit = hass.config.unit_system.length || 'mi';
-        const rawCur = states['input_select.ev9_currency']?.state;
-        const cur = (rawCur && !['unknown','unavailable'].includes(rawCur)) ? rawCur : '$';
-        const socR = num('sensor.ev9_ev_battery_level'), rngR = num('sensor.ev9_ev_range');
-        const okS = isFinite(socR) && socR > 0, okR = isFinite(rngR) && rngR >= 0;
-        const soc = okS ? Math.min(100, Math.max(1, Math.round(socR))) : NaN, rng = okR ? Math.max(0, Math.round(rngR)) : NaN;
-        const dc = states['binary_sensor.ev9_ev_battery_charge']?.state === 'on' && (states['input_boolean.ev9_session_was_dc']?.state === 'on' || (isFinite(num('sensor.ev9_ev_charging_power')) && num('sensor.ev9_ev_charging_power') > 25));
-        const lR = num(dc ? 'number.ev9_dc_charging_limit' : 'number.ev9_ac_charging_limit');
-        const lim = Math.min(100, Math.max(10, isFinite(lR) ? Math.round(lR) : 80));
-        const fullMi = (okS && okR) ? Math.max(rng, Math.round(rng * (100 / soc))) : NaN;
-        const capMi = isFinite(fullMi) ? Math.round(fullMi * (lim / 100)) : NaN;
-        const eL = num('sensor.ev9_energy_to_limit'), cL = num('sensor.ev9_cost_to_limit');
-        const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), pri = C('#111827', '#fff'), mut = C('#4b5563', '#94a3b8');
-        const ftr = (isFinite(eL) && eL > 0) ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.06)')};display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:${mut};font-variant-numeric:tabular-nums;"><span>Needed to ${lim}% Cap</span><span style="color:${C('#111827', '#e2e8f0')};">+${eL.toFixed(1)} kWh${isFinite(cL) ? ' · ' + cur + cL.toFixed(2) : ''}</span></div>` : '';
-        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">RANGE &amp; LIMIT PROJECTIONS</span><span style="font-size:9.5px;font-weight:800;color:${em};background:${C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')};border:1px solid ${C('rgba(22,163,74,0.34)', 'rgba(34,197,94,0.4)')};padding:3px 9px;border-radius:999px;line-height:1;">CAP ${lim}%</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-variant-numeric:tabular-nums;"><div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:13px;padding:10px;text-align:center;"><div style="font-size:9px;font-weight:800;color:${mut};">TARGET (${lim}%)</div><div style="font-size:19px;font-weight:900;color:${em};margin-top:3px;">${isFinite(capMi) ? capMi : '—'} <span style="font-size:11px;font-weight:600;color:${mut};">${dUnit}</span></div></div><div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:13px;padding:10px;text-align:center;"><div style="font-size:9px;font-weight:800;color:${mut};">FULL CAPACITY</div><div style="font-size:19px;font-weight:900;color:${pri};margin-top:3px;">${isFinite(fullMi) ? fullMi : '—'} <span style="font-size:11px;font-weight:600;color:${mut};">${dUnit}</span></div></div></div>${ftr}</div>`;
-      ]]]
-  triggers_update:
-  - input_select.ev9_theme_mode
-  - sensor.ev9_ev_battery_level
-  - sensor.ev9_ev_range
-  - binary_sensor.ev9_ev_battery_charge
-  - sensor.ev9_ev_charging_power
-  - input_boolean.ev9_session_was_dc
-  - number.ev9_ac_charging_limit
-  - number.ev9_dc_charging_limit
-  - sensor.ev9_energy_to_limit
-  - sensor.ev9_cost_to_limit
-  - input_select.ev9_currency
-- type: custom:button-card
-  entity: sensor.ev9_ev_battery_level
-  show_name: false
-  show_icon: false
-  tap_action:
-    action: none
-  styles: *ev9_s1
-  custom_fields:
-    c: |
-      [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-        const S = e => states[e], ok = e => S(e) && !['unavailable','unknown',''].includes(String(S(e).state).toLowerCase()), n = e => Number(S(e)?.state);
-        const dUnit = hass.config.unit_system.length || 'mi';
-        const ago = s => { const d = new Date(s); if (isNaN(d)) return '—'; const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); return m < 1 ? 'Just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m/60) + 'h ago' : Math.floor(m/1440) + 'd ago'; };
-        const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), am = C('#b45309', '#fbbf24'), rd = C('#dc2626', '#f43f5e'), pu = C('#6d28d9', '#c084fc');
-        const pri = C('#111827', '#fff'), mut = C('#374151', '#94a3b8');
-        const tile = (cap, val, sub, acc, warn, pill) => { const c = warn ? rd : acc; const sh = pill ? `<div style="display:inline-flex;font-size:9.5px;font-weight:800;color:${c};background:color-mix(in srgb,${c} 12%,transparent);border:1px solid color-mix(in srgb,${c} 32%,transparent);padding:2.5px 7px;border-radius:999px;line-height:1;margin-top:5px;">${sub.toUpperCase()}</div>` : `<div style="font-size:9.5px;font-weight:600;color:${mut};margin-top:3px;">${sub}</div>`; return `<div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${warn ? C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)') : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:13px;padding:9px 6px;text-align:center;"><div style="font-size:9.5px;font-weight:800;color:${mut};">${cap}</div><div style="font-size:14.5px;font-weight:900;color:${c};margin-top:3px;font-variant-numeric:tabular-nums;">${val}</div>${sh}</div>`; };
-        const dtcOk = ok('sensor.ev9_dtc_count') && isFinite(n('sensor.ev9_dtc_count')), dtc = dtcOk ? n('sensor.ev9_dtc_count') : NaN;
-        const odo = (ok('sensor.ev9_odometer') && isFinite(n('sensor.ev9_odometer'))) ? Math.round(n('sensor.ev9_odometer')).toLocaleString() + ' ' + dUnit : '—';
-        const auxOk = ok('sensor.ev9_car_battery_level') && isFinite(n('sensor.ev9_car_battery_level')), aux = auxOk ? Math.round(n('sensor.ev9_car_battery_level')) : NaN;
-        const v12Ok = ok('sensor.ev9_12v_battery_voltage_est') && isFinite(n('sensor.ev9_12v_battery_voltage_est'));
-        const auxSub = !auxOk ? 'Offline' : (aux < 65 ? 'Check' : (v12Ok ? n('sensor.ev9_12v_battery_voltage_est').toFixed(1) + 'V' : 'Nominal'));
-        const hasSoh = ok('sensor.ev9_ev_state_of_health_battery') && isFinite(n('sensor.ev9_ev_state_of_health_battery'));
-        const plg = S('binary_sensor.ev9_ev_battery_plug')?.state === 'on';
-        const t3 = hasSoh ? tile('PACK SOH', Math.round(n('sensor.ev9_ev_state_of_health_battery')) + '%', 'Battery Health', sk, false, false) : tile('CHARGE PORT', plg ? 'Plugged' : 'Unplugged', plg ? 'Connected' : 'Idle', plg ? sk : mut, false, true);
-        const svc = ok('sensor.ev9_next_service') ? (isFinite(n('sensor.ev9_next_service')) ? Math.round(n('sensor.ev9_next_service')).toLocaleString() + ' ' + dUnit : S('sensor.ev9_next_service').state) : '—';
-        const sync = ok('sensor.ev9_last_updated_at') ? ago(S('sensor.ev9_last_updated_at').state) : 'Offline';
-        const warn = (dtcOk && dtc > 0) || (auxOk && aux < 65);
-        const bdg = `<span style="font-size:9.5px;font-weight:800;color:${warn ? am : em};background:${warn ? C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')};border:1px solid ${warn ? C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.4)')};padding:3px 9px;border-radius:999px;line-height:1;">${warn ? 'CHECK' : 'ALL CLEAR'}</span>`;
-        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">VEHICLE VITALS</span>${bdg}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">${tile('ODOMETER', odo, 'Cumulative', pri, false, false)}${tile('12V AUX', auxOk ? aux + '%' : '—', auxSub, !auxOk ? mut : aux < 65 ? am : em, auxOk && aux < 55, true)}${t3}${tile('SERVICE', svc, 'Upcoming', pri, false, false)}${tile('DTC CODES', dtcOk ? String(dtc) : '—', !dtcOk ? 'N/A' : dtc > 0 ? 'Fault' : 'Clear', !dtcOk ? mut : dtc > 0 ? rd : em, dtcOk && dtc > 0, true)}${tile('SYNC', sync, 'Telemetry', pu, false, false)}</div></div>`;
-      ]]]
-  triggers_update:
-  - input_select.ev9_theme_mode
-  - sensor.ev9_odometer
-  - sensor.ev9_car_battery_level
-  - sensor.ev9_12v_battery_voltage_est
-  - sensor.ev9_ev_state_of_health_battery
-  - sensor.ev9_next_service
-  - sensor.ev9_dtc_count
-  - sensor.ev9_last_updated_at
-  - binary_sensor.ev9_ev_battery_plug
-- type: custom:button-card
-  entity: sensor.ev9_12v_health_status
-  show_name: false
-  show_icon: false
-  tap_action:
-    action: more-info
-    entity: sensor.ev9_car_battery_level
-  styles: *ev9_s1
-  custom_fields:
-    c: |
-      [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-        const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), am = C('#b45309', '#fbbf24'), rd = C('#dc2626', '#f43f5e');
-        const pri = C('#111827', '#fff'), mut = C('#4b5563', '#94a3b8');
-        const stObj = states['sensor.ev9_12v_health_status'];
-        const status = (stObj?.state && !['unknown','unavailable'].includes(stObj.state)) ? stObj.state : 'Healthy';
-        const soc = Number(states['sensor.ev9_car_battery_level']?.state);
-        const socOk = isFinite(soc) && soc > 0;
-        const lowThr = Number(states['input_number.ev9_low_12v']?.state || 60);
-        const todayC = Number(states['input_number.ev9_12v_topups_today']?.state || 0);
-        const wkC = Number(states['input_number.ev9_12v_topups_7d']?.state || 0) + todayC;
-        const lastRaw = String(states['input_datetime.ev9_12v_last_topup']?.state || '');
-        const lastTxt = (lastRaw && !['unknown','unavailable',''].includes(lastRaw.toLowerCase())) ? (() => { const d = new Date(lastRaw.replace(' ', 'T')); if (isNaN(d)) return '—'; const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); return m < 1 ? 'Just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m/60) + 'h ago' : Math.floor(m/1440) + 'd ago'; })() : 'None yet';
-        let arr = [0,0,0,0,0,0,0];
-        try { const p = JSON.parse(states['input_text.ev9_12v_daily_topups']?.state || '[]'); if (Array.isArray(p) && p.length) arr = p.slice(-6).concat([todayC]); } catch (e) { arr = [0,0,0,0,0,0,todayC]; }
-        while (arr.length < 7) arr.unshift(0);
-        const maxV = Math.max(3, ...arr);
-        const isWatch = status === 'Watch 12V', isElev = status === 'Elevated Top-Ups';
-        const sc = isWatch ? rd : isElev ? am : em;
-        const sbg = isWatch ? C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.16)') : isElev ? C('rgba(217,119,6,0.11)', 'rgba(251,191,36,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)');
-        const sbdr = isWatch ? C('rgba(220,38,38,0.35)', 'rgba(244,63,94,0.45)') : isElev ? C('rgba(217,119,6,0.35)', 'rgba(251,191,36,0.45)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.40)');
-        const bars = arr.map((v, idx) => {
-          const h = Math.max(4, Math.round((v / maxV) * 28));
-          const bc = v >= 4 ? rd : v >= 2 ? am : (idx === 6 ? sk : em);
-          return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;"><div style="width:100%;height:30px;display:flex;align-items:flex-end;justify-content:center;"><div style="width:72%;max-width:16px;height:${h}px;border-radius:4px;background:${v > 0 ? bc : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.08)')};"></div></div><span style="font-size:8.5px;font-weight:800;color:${idx === 6 ? pri : mut};">${idx === 6 ? 'TDY' : 'D-' + (6 - idx)}</span></div>`;
-        }).join('');
-        const kpi = (l, v, c) => `<div style="background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:7px 6px;text-align:center;"><div style="font-size:8.5px;font-weight:800;color:${mut};">${l}</div><div style="font-size:13.5px;font-weight:900;color:${c};margin-top:2px;font-variant-numeric:tabular-nums;">${v}</div></div>`;
-        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">12V &amp; ICCU HEALTH</span><span style="font-size:9.5px;font-weight:800;color:${sc};background:${sbg};border:1px solid ${sbdr};padding:3px 9px;border-radius:999px;line-height:1;">${status.toUpperCase()}</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px;">${kpi('12V SOC', socOk ? Math.round(soc) + '%' : '—', socOk && soc < lowThr ? rd : em)}${kpi('TOP-UPS TODAY', String(todayC), todayC >= 4 ? rd : todayC >= 2 ? am : pri)}${kpi('7-DAY CYCLES', String(wkC), wkC >= 14 ? am : pri)}</div><div style="background:${C('#f9fafb', 'rgba(255,255,255,0.025)')};border:1px solid ${C('rgba(17,24,39,0.07)', 'rgba(255,255,255,0.06)')};border-radius:12px;padding:8px 10px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:9px;font-weight:800;color:${mut};letter-spacing:0.06em;">7-DAY PARKED HV TOP-UP CYCLES</span><span style="font-size:9.5px;font-weight:700;color:${mut};">Last: ${lastTxt}</span></div><div style="display:flex;gap:5px;align-items:flex-end;">${bars}</div></div></div>`;
-      ]]]
-  triggers_update:
-  - input_select.ev9_theme_mode
-  - sensor.ev9_car_battery_level
-  - sensor.ev9_12v_health_status
-  - input_number.ev9_low_12v
-  - input_number.ev9_12v_topups_today
-  - input_number.ev9_12v_topups_7d
-  - input_text.ev9_12v_daily_topups
-  - input_datetime.ev9_12v_last_topup
-- type: custom:button-card
-  entity: lock.ev9_door_lock
-  show_name: false
-  show_icon: false
-  tap_action:
-    action: none
-  styles: *ev9_s1
-  custom_fields:
-    c: |
-      [[[
-        const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
-        const has = e => states[e] && !['unavailable','unknown',''].includes(String(states[e].state).toLowerCase());
-        const on = e => states[e]?.state === 'on';
-        const doors = [['Front Left','binary_sensor.ev9_front_left_door','mdi:car-door'],['Front Right','binary_sensor.ev9_front_right_door','mdi:car-door'],['Rear Left','binary_sensor.ev9_back_left_door','mdi:car-door'],['Rear Right','binary_sensor.ev9_back_right_door','mdi:car-door']].filter(([,e]) => has(e)).map(([l,e,ic]) => [l, on(e), ic]);
-        const body = [['Frunk','binary_sensor.ev9_hood','mdi:car'],['Trunk','binary_sensor.ev9_trunk','mdi:car'],['Sunroof','binary_sensor.ev9_sunroof','mdi:window-closed-variant']].filter(([,e]) => has(e)).map(([l,e,ic]) => [l, on(e), ic]);
-        const vd = states['sensor.ev9_data']?.attributes?.vehicle_data || {};
-        const ws = vd?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || vd?.vehicleStatus?.windowStatus || {};
-        const winItems = [['FL', Number(ws.windowFL ?? 0)], ['FR', Number(ws.windowFR ?? 0)], ['RL', Number(ws.windowRL ?? 0)], ['RR', Number(ws.windowRR ?? 0)]];
-        const winAlerts = winItems.filter(([, v]) => v === 1 || v === 2).length;
-        const winCtrlOn = states['binary_sensor.ev9_cap_windows']?.state === 'on';
-        const tpmsDetail = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.tirePressureDetail;
-        const tpmsCorner = (rowKey, sideKey, lbl, binEnt) => {
-          const t = tpmsDetail?.[rowKey]?.[sideKey]?.tire;
-          const rawP = t?.pressure != null && Number(t.pressure) > 0 ? Number(t.pressure) : null;
-          const uRaw = String(t?.unit ?? t?.pressureUnit ?? '').trim();
-          const unit = uRaw || (rawP == null ? 'PSI' : (rawP < 10 ? 'bar' : rawP > 120 ? 'kPa' : 'PSI'));
-          const pDisp = rawP == null ? null : (unit === 'bar' ? rawP.toFixed(1) : String(Math.round(rawP)));
-          const low = Boolean(t?.pressureLow) || (has(binEnt) && on(binEnt));
-          return [lbl, low, pDisp, unit];
-        };
-        const hasDetailTpms = Boolean(tpmsDetail && (tpmsDetail.row1 || tpmsDetail.row2));
-        const has4Tpms = has('binary_sensor.ev9_tire_pressure_front_left') && has('binary_sensor.ev9_tire_pressure_front_right');
-        const tires = hasDetailTpms
-          ? [tpmsCorner('row1','Left','FL','binary_sensor.ev9_tire_pressure_front_left'), tpmsCorner('row1','Right','FR','binary_sensor.ev9_tire_pressure_front_right'), tpmsCorner('row2','Left','RL','binary_sensor.ev9_tire_pressure_rear_left'), tpmsCorner('row2','Right','RR','binary_sensor.ev9_tire_pressure_rear_right')]
-          : has4Tpms
-            ? [['FL','binary_sensor.ev9_tire_pressure_front_left'],['FR','binary_sensor.ev9_tire_pressure_front_right'],['RL','binary_sensor.ev9_tire_pressure_rear_left'],['RR','binary_sensor.ev9_tire_pressure_rear_right']].filter(([,e]) => has(e)).map(([l,e]) => [l, on(e), null, 'PSI'])
-            : (has('binary_sensor.ev9_tire_pressure_all') ? [['ALL 4 TIRES','binary_sensor.ev9_tire_pressure_all']].map(([l,e]) => [l, on(e), null, 'PSI']) : []);
-        const cnt = doors.filter(i => i[1]).length + body.filter(i => i[1]).length + tires.filter(i => i[1]).length + winAlerts;
-        const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), am = C('#b45309', '#fbbf24'), rd = C('#dc2626', '#f43f5e');
-        const bdg = `<span style="font-size:9.5px;font-weight:800;color:${cnt ? rd : em};background:${cnt ? C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')};border:1px solid ${cnt ? C('rgba(220,38,38,0.35)', 'rgba(244,63,94,0.45)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.4)')};padding:3px 9px;border-radius:999px;line-height:1;">${cnt ? cnt + ' ALERT' : 'ALL SECURED'}</span>`;
-        const cell = ([l, a, ic]) => { const c = a ? rd : em; return `<div style="display:flex;justify-content:space-between;align-items:center;gap:5px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + c + ' 40%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:10px;padding:7px 9px;min-width:0;"><div style="display:flex;align-items:center;gap:5px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:14px;width:14px;height:14px;color:${a ? c : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11px;font-weight:700;color:${C('#111827', '#e2e8f0')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:9.5px;font-weight:900;color:${c};flex-shrink:0;">${a ? 'OPEN' : 'OK'}</span></div>`; };
-        const tCell = ([l, a, pDisp, unit]) => { const c = a ? am : em; const v = pDisp != null ? `${pDisp} ${unit}` : (a ? 'LOW' : 'OK'); return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + c + ' 42%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:10px;padding:7px 4px;min-width:0;font-variant-numeric:tabular-nums;"><div style="display:flex;align-items:center;gap:4px;"><ha-icon icon="mdi:tire" style="--mdc-icon-size:12px;width:12px;height:12px;color:${a ? c : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:800;color:${C('#111827', '#e2e8f0')};">${l}</span></div><span style="font-size:10px;font-weight:900;color:${c};white-space:nowrap;">${v}</span></div>`; };
-        const wCell = ([l, v]) => { const c = v === 1 ? rd : v === 2 ? am : em; const txt = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED'; const a = v === 1 || v === 2; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + c + ' 42%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:10px;padding:7px 4px;min-width:0;"><div style="display:flex;align-items:center;gap:4px;"><ha-icon icon="mdi:window-closed-variant" style="--mdc-icon-size:12px;width:12px;height:12px;color:${a ? c : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10px;font-weight:800;color:${C('#111827', '#e2e8f0')};">${l}</span></div><span style="font-size:9.5px;font-weight:900;color:${c};white-space:nowrap;">${txt}</span></div>`; };
-        const doorsRow = doors.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${doors.map(cell).join('')}</div>` : '';
-        const bodyRow = body.length ? `<div style="display:grid;grid-template-columns:repeat(${body.length},minmax(0,1fr));gap:6px;margin-top:6px;">${body.map(cell).join('')}</div>` : '';
-        const winRow = !winCtrlOn ? `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px;">${winItems.map(wCell).join('')}</div>` : '';
-        const tireRow = tires.length ? `<div style="display:grid;grid-template-columns:repeat(${tires.length},minmax(0,1fr));gap:6px;margin-top:6px;">${tires.map(tCell).join('')}</div>` : '';
-        return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">PERIMETER &amp; TPMS</span>${bdg}</div>${doorsRow}${bodyRow}${winRow}${tireRow}</div>`;
-      ]]]
-  triggers_update:
-  - input_select.ev9_theme_mode
-  - binary_sensor.ev9_cap_windows
-  - sensor.ev9_data
-  - binary_sensor.ev9_front_left_door
-  - binary_sensor.ev9_front_right_door
-  - binary_sensor.ev9_back_left_door
-  - binary_sensor.ev9_back_right_door
-  - binary_sensor.ev9_hood
-  - binary_sensor.ev9_trunk
-  - binary_sensor.ev9_sunroof
-  - binary_sensor.ev9_tire_pressure_all
-  - binary_sensor.ev9_tire_pressure_front_left
-  - binary_sensor.ev9_tire_pressure_front_right
-  - binary_sensor.ev9_tire_pressure_rear_left
-  - binary_sensor.ev9_tire_pressure_rear_right
+                  grid:
+                  - grid-template-areas: '"c"'
+                  - grid-template-columns: 1fr
+                  - justify-items: center
+                  - align-items: center
+                  custom_fields:
+                    c:
+                    - width: 100%
+                    - justify-self: center
+                custom_fields:
+                  c: |
+                    [[[
+                      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                      const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFL ?? 0);
+                      const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
+                      const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
+                      return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">FL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
+                    ]]]
+              - type: custom:button-card
+                template: ev9_tactile
+                entity: input_select.ev9_selected_window
+                triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: call-service
+                  haptic: light
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ev9_selected_window
+                    option: FR
+                styles:
+                  card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'FR'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'FR'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFR ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
+                  - border-radius: 10px
+                  - padding: 8px 4px
+                  - box-shadow: none
+                  grid:
+                  - grid-template-areas: '"c"'
+                  - grid-template-columns: 1fr
+                  - justify-items: center
+                  - align-items: center
+                  custom_fields:
+                    c:
+                    - width: 100%
+                    - justify-self: center
+                custom_fields:
+                  c: |
+                    [[[
+                      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                      const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowFR ?? 0);
+                      const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
+                      const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
+                      return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">FR</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
+                    ]]]
+              - type: custom:button-card
+                template: ev9_tactile
+                entity: input_select.ev9_selected_window
+                triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: call-service
+                  haptic: light
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ev9_selected_window
+                    option: RL
+                styles:
+                  card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RL'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRL ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
+                  - border-radius: 10px
+                  - padding: 8px 4px
+                  - box-shadow: none
+                  grid:
+                  - grid-template-areas: '"c"'
+                  - grid-template-columns: 1fr
+                  - justify-items: center
+                  - align-items: center
+                  custom_fields:
+                    c:
+                    - width: 100%
+                    - justify-self: center
+                custom_fields:
+                  c: |
+                    [[[
+                      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                      const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRL ?? 0);
+                      const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
+                      const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
+                      return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">RL</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
+                    ]]]
+              - type: custom:button-card
+                template: ev9_tactile
+                entity: input_select.ev9_selected_window
+                triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: call-service
+                  haptic: light
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ev9_selected_window
+                    option: RR
+                styles:
+                  card:
+                  - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RR'; return sel ? C('rgba(37,99,235,0.11)', 'rgba(56,189,248,0.16)') : C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
+                  - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const sel = states['input_select.ev9_selected_window']?.state === 'RR'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRR ?? 0); return sel ? ('1.5px solid ' + C('#2563eb', '#38bdf8')) : v === 1 ? ('1px solid ' + C('rgba(220,38,38,0.40)', 'rgba(244,63,94,0.45)')) : v === 2 ? ('1px solid ' + C('rgba(217,119,6,0.40)', 'rgba(251,191,36,0.45)')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')); ]]]"
+                  - border-radius: 10px
+                  - padding: 8px 4px
+                  - box-shadow: none
+                  grid:
+                  - grid-template-areas: '"c"'
+                  - grid-template-columns: 1fr
+                  - justify-items: center
+                  - align-items: center
+                  custom_fields:
+                    c:
+                    - width: 100%
+                    - justify-self: center
+                custom_fields:
+                  c: |
+                    [[[
+                      const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                      const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.windowRR ?? 0);
+                      const st = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED';
+                      const col = v === 1 ? C('#dc2626', '#fb7185') : v === 2 ? C('#b45309', '#fbbf24') : C('#15803d', '#4ade80');
+                      return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;text-align:center;"><span style="font-size:10.5px;font-weight:900;line-height:1.1;color:${C('#111827', '#e2e8f0')};">RR</span><span style="font-size:9px;font-weight:800;letter-spacing:0.04em;line-height:1.1;color:${col};">${st}</span></div>`;
+                    ]]]
+          drw:
+            do_not_eval: true
+            card:
+              type: custom:button-card
+              entity: input_select.ev9_selected_window
+              triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
+              show_name: false
+              show_icon: false
+              show_state: false
+              tap_action:
+                action: none
+              styles:
+                card:
+                - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return C('#f9fafb', 'rgba(255,255,255,0.03)'); ]]]"
+                - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; return '1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)'); ]]]"
+                - border-radius: 12px
+                - padding: 8px 9px 8px 12px
+                - box-shadow: none
+                grid:
+                - grid-template-areas: '"lbl b0 b2 b1"'
+                - grid-template-columns: 1fr 56px 56px 56px
+                - column-gap: 6px
+                - align-items: center
+                - width: 100%
+                custom_fields:
+                  lbl:
+                  - justify-self: start
+                  - min-width: 0
+              custom_fields:
+                lbl: |
+                  [[[
+                    const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+                    const s = states['input_select.ev9_selected_window']?.state || 'FL';
+                    const map = { FL: 'Front Left', FR: 'Front Right', RL: 'Rear Left', RR: 'Rear Right' };
+                    return `<span style="font-size:11.5px;font-weight:800;color:${C('#111827', '#e2e8f0')};white-space:nowrap;">${map[s] || 'Front Left'}</span>`;
+                  ]]]
+                b0:
+                  do_not_eval: true
+                  card:
+                    type: custom:button-card
+                    template: ev9_tactile
+                    entity: input_select.ev9_selected_window
+                    triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
+                    name: Close
+                    show_icon: false
+                    show_state: false
+                    tap_action:
+                      action: call-service
+                      haptic: light
+                      service: script.ev9_set_windows_action
+                      service_data:
+                        scope: "[[[ return (states['input_select.ev9_selected_window']?.state || 'FL').toLowerCase(); ]]]"
+                        mode: "0"
+                    styles:
+                      card:
+                      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.16)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
+                      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? ('1px solid ' + C('#16a34a', '#22c55e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
+                      - border-radius: 8px
+                      - height: 30px
+                      - padding: '0'
+                      - box-shadow: none
+                      name:
+                      - font-size: 10.5px
+                      - font-weight: 800
+                      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 0 ? C('#15803d', '#4ade80') : C('#374151', '#94a3b8'); ]]]"
+                b2:
+                  do_not_eval: true
+                  card:
+                    type: custom:button-card
+                    template: ev9_tactile
+                    entity: input_select.ev9_selected_window
+                    triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
+                    name: Vent
+                    show_icon: false
+                    show_state: false
+                    tap_action:
+                      action: call-service
+                      haptic: light
+                      service: script.ev9_set_windows_action
+                      service_data:
+                        scope: "[[[ return (states['input_select.ev9_selected_window']?.state || 'FL').toLowerCase(); ]]]"
+                        mode: "2"
+                    styles:
+                      card:
+                      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? C('rgba(217,119,6,0.12)', 'rgba(251,191,36,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
+                      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? ('1px solid ' + C('#d97706', '#fbbf24')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
+                      - border-radius: 8px
+                      - height: 30px
+                      - padding: '0'
+                      - box-shadow: none
+                      name:
+                      - font-size: 10.5px
+                      - font-weight: 800
+                      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 2 ? C('#b45309', '#fbbf24') : C('#374151', '#94a3b8'); ]]]"
+                b1:
+                  do_not_eval: true
+                  card:
+                    type: custom:button-card
+                    template: ev9_tactile
+                    entity: input_select.ev9_selected_window
+                    triggers_update: [input_select.ev9_theme_mode, input_select.ev9_selected_window, sensor.ev9_data]
+                    name: Open
+                    show_icon: false
+                    show_state: false
+                    tap_action:
+                      action: call-service
+                      haptic: light
+                      service: script.ev9_set_windows_action
+                      service_data:
+                        scope: "[[[ return (states['input_select.ev9_selected_window']?.state || 'FL').toLowerCase(); ]]]"
+                        mode: "1"
+                    styles:
+                      card:
+                      - background: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? C('rgba(220,38,38,0.11)', 'rgba(244,63,94,0.18)') : C('#f3f4f6', 'rgba(7,12,20,0.58)'); ]]]"
+                      - border: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? ('1px solid ' + C('#dc2626', '#f43f5e')) : ('1px solid ' + C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.09)')); ]]]"
+                      - border-radius: 8px
+                      - height: 30px
+                      - padding: '0'
+                      - box-shadow: none
+                      name:
+                      - font-size: 10.5px
+                      - font-weight: 800
+                      - color: "[[[ const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')'; const s = states['input_select.ev9_selected_window']?.state || 'FL'; const v = Number(states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus?.['window' + s] ?? 0); return v === 1 ? C('#dc2626', '#fb7185') : C('#374151', '#94a3b8'); ]]]"
+    - type: custom:button-card
+      entity: lock.ev9_door_lock
+      show_name: false
+      show_icon: false
+      tap_action:
+        action: none
+      styles: *ev9_s1
+      custom_fields:
+        c: |
+          [[[
+            const tm = states['input_select.ev9_theme_mode']?.state || 'Auto', C = (l, d) => tm === 'Light' ? l : tm === 'Dark' ? d : 'light-dark(' + l + ',' + d + ')';
+            const has = e => states[e] && !['unavailable','unknown',''].includes(String(states[e].state).toLowerCase());
+            const on = e => states[e]?.state === 'on';
+            const doors = [['Front Left','binary_sensor.ev9_front_left_door','mdi:car-door'],['Front Right','binary_sensor.ev9_front_right_door','mdi:car-door'],['Rear Left','binary_sensor.ev9_back_left_door','mdi:car-door'],['Rear Right','binary_sensor.ev9_back_right_door','mdi:car-door']].filter(([,e]) => has(e)).map(([l,e,ic]) => [l, on(e), ic]);
+            const body = [['Frunk','binary_sensor.ev9_hood','mdi:car'],['Trunk','binary_sensor.ev9_trunk','mdi:car'],['Sunroof','binary_sensor.ev9_sunroof','mdi:window-closed-variant']].filter(([,e]) => has(e)).map(([l,e,ic]) => [l, on(e), ic]);
+            const vd = states['sensor.ev9_data']?.attributes?.vehicle_data || {};
+            const ws = vd?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.windowStatus || vd?.vehicleStatus?.windowStatus || {};
+            const winItems = [['FL', Number(ws.windowFL ?? 0)], ['FR', Number(ws.windowFR ?? 0)], ['RL', Number(ws.windowRL ?? 0)], ['RR', Number(ws.windowRR ?? 0)]];
+            const winAlerts = winItems.filter(([, v]) => v === 1 || v === 2).length;
+            const winCtrlOn = states['binary_sensor.ev9_cap_windows']?.state === 'on';
+            const tpmsDetail = states['sensor.ev9_data']?.attributes?.vehicle_data?.lastVehicleInfo?.vehicleStatusRpt?.vehicleStatus?.tirePressureDetail;
+            const tpmsCorner = (rowKey, sideKey, lbl, binEnt) => {
+              const t = tpmsDetail?.[rowKey]?.[sideKey]?.tire;
+              const rawP = t?.pressure != null && Number(t.pressure) > 0 ? Number(t.pressure) : null;
+              const uRaw = String(t?.unit ?? t?.pressureUnit ?? '').trim();
+              const unit = uRaw || (rawP == null ? 'PSI' : (rawP < 10 ? 'bar' : rawP > 120 ? 'kPa' : 'PSI'));
+              const pDisp = rawP == null ? null : (unit === 'bar' ? rawP.toFixed(1) : String(Math.round(rawP)));
+              const low = Boolean(t?.pressureLow) || (has(binEnt) && on(binEnt));
+              return [lbl, low, pDisp, unit];
+            };
+            const hasDetailTpms = Boolean(tpmsDetail && (tpmsDetail.row1 || tpmsDetail.row2));
+            const has4Tpms = has('binary_sensor.ev9_tire_pressure_front_left') && has('binary_sensor.ev9_tire_pressure_front_right');
+            const tires = hasDetailTpms
+              ? [tpmsCorner('row1','Left','FL','binary_sensor.ev9_tire_pressure_front_left'), tpmsCorner('row1','Right','FR','binary_sensor.ev9_tire_pressure_front_right'), tpmsCorner('row2','Left','RL','binary_sensor.ev9_tire_pressure_rear_left'), tpmsCorner('row2','Right','RR','binary_sensor.ev9_tire_pressure_rear_right')]
+              : has4Tpms
+                ? [['FL','binary_sensor.ev9_tire_pressure_front_left'],['FR','binary_sensor.ev9_tire_pressure_front_right'],['RL','binary_sensor.ev9_tire_pressure_rear_left'],['RR','binary_sensor.ev9_tire_pressure_rear_right']].filter(([,e]) => has(e)).map(([l,e]) => [l, on(e), null, 'PSI'])
+                : (has('binary_sensor.ev9_tire_pressure_all') ? [['ALL 4 TIRES','binary_sensor.ev9_tire_pressure_all']].map(([l,e]) => [l, on(e), null, 'PSI']) : []);
+            const cnt = doors.filter(i => i[1]).length + body.filter(i => i[1]).length + tires.filter(i => i[1]).length + winAlerts;
+            const em = C('#15803d', '#22c55e'), sk = C('#1d4ed8', '#38bdf8'), am = C('#b45309', '#fbbf24'), rd = C('#dc2626', '#f43f5e');
+            const bdg = `<span style="font-size:9.5px;font-weight:800;color:${cnt ? rd : em};background:${cnt ? C('rgba(220,38,38,0.10)', 'rgba(244,63,94,0.16)') : C('rgba(22,163,74,0.11)', 'rgba(34,197,94,0.14)')};border:1px solid ${cnt ? C('rgba(220,38,38,0.35)', 'rgba(244,63,94,0.45)') : C('rgba(22,163,74,0.35)', 'rgba(34,197,94,0.4)')};padding:3.5px 10px;border-radius:999px;line-height:1;">${cnt ? cnt + ' ALERT' : 'ALL SECURED'}</span>`;
+            const cell = ([l, a, ic]) => { const c = a ? rd : em; return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + c + ' 40%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:10px 11px;min-width:0;"><div style="display:flex;align-items:center;gap:6px;min-width:0;"><ha-icon icon="${ic}" style="--mdc-icon-size:15px;width:15px;height:15px;color:${a ? c : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:11.5px;font-weight:700;color:${C('#111827', '#e2e8f0')};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l}</span></div><span style="font-size:10px;font-weight:900;color:${c};flex-shrink:0;">${a ? 'OPEN' : 'OK'}</span></div>`; };
+            const tCell = ([l, a, pDisp, unit]) => { const c = a ? am : em; const v = pDisp != null ? `${pDisp} ${unit}` : (a ? 'LOW' : 'OK'); return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + c + ' 42%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:10px 5px;min-width:0;font-variant-numeric:tabular-nums;"><div style="display:flex;align-items:center;gap:4px;"><ha-icon icon="mdi:tire" style="--mdc-icon-size:13px;width:13px;height:13px;color:${a ? c : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10.5px;font-weight:800;color:${C('#111827', '#e2e8f0')};">${l}</span></div><span style="font-size:10.5px;font-weight:900;color:${c};white-space:nowrap;">${v}</span></div>`; };
+            const wCell = ([l, v]) => { const c = v === 1 ? rd : v === 2 ? am : em; const txt = v === 1 ? 'OPEN' : v === 2 ? 'VENT' : 'CLOSED'; const a = v === 1 || v === 2; return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:${C('#f9fafb', 'rgba(255,255,255,0.03)')};border:1px solid ${a ? 'color-mix(in srgb,' + c + ' 42%,transparent)' : C('rgba(17,24,39,0.08)', 'rgba(255,255,255,0.07)')};border-radius:11px;padding:10px 5px;min-width:0;"><div style="display:flex;align-items:center;gap:4px;"><ha-icon icon="mdi:window-closed-variant" style="--mdc-icon-size:13px;width:13px;height:13px;color:${a ? c : C('#374151', '#94a3b8')};display:flex;flex-shrink:0;"></ha-icon><span style="font-size:10.5px;font-weight:800;color:${C('#111827', '#e2e8f0')};">${l}</span></div><span style="font-size:9.5px;font-weight:900;color:${c};white-space:nowrap;">${txt}</span></div>`; };
+            const doorsRow = doors.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${doors.map(cell).join('')}</div>` : '';
+            const bodyRow = body.length ? `<div style="display:grid;grid-template-columns:repeat(${body.length},minmax(0,1fr));gap:8px;margin-top:8px;">${body.map(cell).join('')}</div>` : '';
+            const winRow = !winCtrlOn ? `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;">${winItems.map(wCell).join('')}</div>` : '';
+            const tireRow = tires.length ? `<div style="display:grid;grid-template-columns:repeat(${tires.length},minmax(0,1fr));gap:8px;margin-top:8px;">${tires.map(tCell).join('')}</div>` : '';
+            return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;"><span style="font-size:10px;font-weight:900;letter-spacing:0.10em;color:${sk};">PERIMETER &amp; TPMS</span>${bdg}</div>${doorsRow}${bodyRow}${winRow}${tireRow}</div>`;
+          ]]]
+      triggers_update:
+      - input_select.ev9_theme_mode
+      - binary_sensor.ev9_cap_windows
+      - sensor.ev9_data
+      - binary_sensor.ev9_front_left_door
+      - binary_sensor.ev9_front_right_door
+      - binary_sensor.ev9_back_left_door
+      - binary_sensor.ev9_back_right_door
+      - binary_sensor.ev9_hood
+      - binary_sensor.ev9_trunk
+      - binary_sensor.ev9_sunroof
+      - binary_sensor.ev9_tire_pressure_all
+      - binary_sensor.ev9_tire_pressure_front_left
+      - binary_sensor.ev9_tire_pressure_front_right
+      - binary_sensor.ev9_tire_pressure_rear_left
+      - binary_sensor.ev9_tire_pressure_rear_right

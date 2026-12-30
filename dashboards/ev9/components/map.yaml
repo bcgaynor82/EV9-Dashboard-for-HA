@@ -12,7 +12,7 @@ cards:
   card:
     type: map
     theme_mode: auto
-    default_zoom: 15
+    default_zoom: 16
     aspect_ratio: 55%
     entities:
     - entity: device_tracker.ev9_location
@@ -42,7 +42,7 @@ cards:
   card:
     type: map
     theme_mode: dark
-    default_zoom: 15
+    default_zoom: 16
     aspect_ratio: 55%
     entities:
     - entity: device_tracker.ev9_location
@@ -72,7 +72,7 @@ cards:
   card:
     type: map
     theme_mode: light
-    default_zoom: 15
+    default_zoom: 16
     aspect_ratio: 55%
     entities:
     - entity: device_tracker.ev9_location

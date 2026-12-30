@@ -144,6 +144,19 @@ input_select:
       - Appearance
       - Vehicle
       - Charger & Rates
+  ev9_diag_tab:
+    name: EV9 diagnostics studio tab
+    icon: mdi:car-info
+    options:
+      - Overview
+      - 12V & ICCU
+      - Perimeter & Tires
+  ev9_climate_tab:
+    name: EV9 climate studio tab
+    icon: mdi:fan
+    options:
+      - Controls
+      - Telemetry
   ev9_theme_mode:
     name: EV9 dashboard theme
     icon: mdi:theme-light-dark
