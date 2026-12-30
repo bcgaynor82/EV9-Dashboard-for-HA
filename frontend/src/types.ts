@@ -673,6 +673,17 @@ export class CockpitHelper {
     return v3 === "Minimalist" || v3 === "Mint-Emerald" ? v3 : "Classic EV";
   }
 
+  /** Configured tablet/wide layout ("Auto" | "2-Col Split" | "Hero Focus" | "3-Col Wide"). */
+  public get tabletLayout(): "Auto" | "2-Col Split" | "Hero Focus" | "3-Col Wide" {
+    const valid = (v: unknown): v is "Auto" | "2-Col Split" | "Hero Focus" | "3-Col Wide" =>
+      v === "Auto" || v === "2-Col Split" || v === "Hero Focus" || v === "3-Col Wide";
+    const sel = this.cockpitStr("select", "tablet_layout", "");
+    if (valid(sel)) return sel;
+    const m = this.cockpitMeta.tablet_layout;
+    if (valid(m)) return m;
+    return "Auto";
+  }
+
   /** Live 4-corner window status (0 = Closed, 1 = Open, 2 = Vented). */
   public get windows(): { fl: number; fr: number; rl: number; rr: number } {
     const m = this.cockpitMeta.windows as Record<string, unknown> | undefined;

@@ -597,10 +597,10 @@ def test_all_six_platforms_register_36_entities() -> None:
         "binary_sensor": 2,
         "switch": 5,
         "number": 8,
-        "select": 7,
+        "select": 8,
         "time": 3,
     }
-    assert sum(counts.values()) == 38
+    assert sum(counts.values()) == 39
 
     # Verify zero-YAML strategy discovery metadata on KiaHybridComfortAvailableSensor
     bs_entities: list[Any] = []
@@ -927,3 +927,30 @@ def test_12v_iccu_health_parked_duration_and_live_evse_reattach() -> None:
     mgr_ev6 = KiaCockpitManager(hass_ev6, entry_ev6)
     assert mgr_ev6._notif_action("LOCK_NOW") == "EV6_LOCK_NOW"
     assert mgr._notif_action("LOCK_NOW") == "EV9_LOCK_NOW"
+
+
+def test_tablet_layout_select_and_config() -> None:
+    hass, mgr = _make_manager()
+    assert mgr.data["tablet_layout"] == "Auto"
+
+    # Update via update_config with valid options
+    res = mgr.update_config({"tablet_layout": "Hero Focus"})
+    assert res["tablet_layout"] == "Hero Focus"
+    assert mgr.data["tablet_layout"] == "Hero Focus"
+
+    # Invalid value is ignored
+    mgr.update_config({"tablet_layout": "Bogus Layout"})
+    assert mgr.data["tablet_layout"] == "Hero Focus"
+
+    # Native select entity exposes all 4 layout modes and updates coordinator
+    entry = mgr.entry
+    hass.data[DOMAIN] = {entry.entry_id: mgr}
+    added: list[Any] = []
+    asyncio.run(select.async_setup_entry(hass, entry, added.extend))
+    tl_ent = next(e for e in added if getattr(e, "_state_key", "") == "tablet_layout")
+    assert tl_ent._attr_options == ["Auto", "2-Col Split", "Hero Focus", "3-Col Wide"]
+    assert tl_ent.current_option == "Hero Focus"
+    asyncio.run(tl_ent.async_select_option("3-Col Wide"))
+    assert mgr.data["tablet_layout"] == "3-Col Wide"
+    assert tl_ent.current_option == "3-Col Wide"
+

@@ -2097,6 +2097,38 @@ export function renderConfigStudio(host: EventTarget, h: CockpitHelper): Templat
                     `;
                   })}
                 </div>
+
+                <div
+                  style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--kia-border-soft);"
+                >
+                  <span class="kia-eyebrow">TABLET / WIDE LAYOUT</span>
+                  <span style="font-size:9.5px;font-weight:700;color:var(--kia-text-muted);">Phone stays 1-col</span>
+                </div>
+                <div class="kia-grid-4" style="gap:6px;">
+                  ${(
+                    [
+                      { val: "Auto", lbl: "Auto" },
+                      { val: "2-Col Split", lbl: "2-Col Split" },
+                      { val: "Hero Focus", lbl: "Hero Focus" },
+                      { val: "3-Col Wide", lbl: "3-Col Wide" },
+                    ] as const
+                  ).map((opt) => {
+                    const on = h.tabletLayout === opt.val;
+                    return html`
+                      <button
+                        class="kia-btn kia-pill-btn ${on ? "active-sky" : ""}"
+                        style="height:36px;font-size:10px;padding:0 3px;"
+                        @click=${() => {
+                          fireHaptic(host, "light");
+                          void h.setEntityValue("select", "tablet_layout", opt.val);
+                          void h.callCockpit("update_config", { tablet_layout: opt.val });
+                        }}
+                      >
+                        ${opt.lbl}
+                      </button>
+                    `;
+                  })}
+                </div>
               </section>
 
               <!-- Closure Alerts & Currency -->

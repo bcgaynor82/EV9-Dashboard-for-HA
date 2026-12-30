@@ -3,6 +3,7 @@ name: Validate Marketplace Integration & Frontend
 on:
   push:
     branches:
+      - main
       - v4-marketplace
   pull_request:
   schedule:

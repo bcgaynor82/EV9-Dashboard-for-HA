@@ -86,9 +86,9 @@ const inCardNavStyles = css`
 `;
 
 /**
- * Turnkey Kia EV Cockpit Card (v4.0.0-beta.13 — Native Lovelace 7-Subview Strategy + Standalone Single Card).
+ * Turnkey Kia EV Cockpit Card (v4.0.0 — Native Lovelace 7-Subview Strategy + Standalone Single Card).
  * Zero external HACS dependencies: native Lit Web Components, embedded core HA map & history-graph,
- * bundled hero assets, 1/2/3-col container queries, light-dark() adaptive theming, paginated studios & 2-col tablet sheets.
+ * bundled hero assets, selectable tablet/wide layouts, light-dark() adaptive theming & paginated studios.
  */
 @customElement("kia-ev-cockpit-card")
 export class KiaEvCockpitCard extends LitElement {

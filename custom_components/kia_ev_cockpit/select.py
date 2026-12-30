@@ -15,6 +15,7 @@ from .const import (
     DOMAIN,
     OFF_PEAK_MODES,
     PORT_SIDES,
+    TABLET_LAYOUTS,
     THEME_MODES,
 )
 from .coordinator import KiaCockpitManager
@@ -36,6 +37,13 @@ async def async_setup_entry(
                 name="Theme Mode",
                 icon="mdi:theme-light-dark",
                 options=THEME_MODES,
+            ),
+            KiaCockpitSelect(
+                manager,
+                state_key="tablet_layout",
+                name="Tablet Layout",
+                icon="mdi:view-dashboard-outline",
+                options=TABLET_LAYOUTS,
             ),
             KiaAcCurrentSelect(manager),
             KiaCockpitSelect(

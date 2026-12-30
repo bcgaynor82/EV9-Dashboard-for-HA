@@ -715,12 +715,12 @@ export const cockpitStyles = css`
       min-width: 0;
     }
 
-    /* Landscape Tablet (840px - 1279px): Balanced 2-Col 50/50 Cockpit (1:1 v3.1 layout.yaml, zero scroll)
-       Left: Hero + Quick Controls + Vitals (~520px) | Right: Live Map (215px) + 2x2 Bentos (~520px) */
+    /* Landscape Tablet & Wide Desktop (>= 840px):
+       Base (Auto 840-1279px & 2-Col Split): Balanced 50/50 Flagship Cockpit with Bigger Hero & Taller Centered Map */
     @container (min-width: 840px) {
       .cockpit-grid:not([data-layout="compact"]) {
-        grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
-        grid-template-rows: 215px auto auto auto;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        grid-template-rows: 252px auto auto auto;
         grid-template-areas:
           "hero   map"
           "hero   bentos"
@@ -729,34 +729,92 @@ export const cockpitStyles = css`
         align-items: stretch;
         gap: 12px;
       }
+      .cockpit-grid:not([data-layout="compact"]) .hero-card {
+        padding: 16px 18px 16px;
+        gap: 10px;
+        justify-content: space-between;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .hero-vname {
+        font-size: 18px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .hero-stage {
+        min-height: 222px;
+        padding: 6px 0;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .hero-car-wrap {
+        max-width: 470px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .hero-range-val {
+        font-size: 46px;
+      }
+      .cockpit-grid:not([data-layout="compact"]) .hero-soc-val {
+        font-size: 23px;
+      }
       .cockpit-grid:not([data-layout="compact"]) .vitals-card {
         display: flex;
       }
       .cockpit-grid:not([data-layout="compact"]) .tablet-map-card {
         display: block;
-        height: 215px;
+        height: 252px;
       }
       .cockpit-grid:not([data-layout="compact"]) .area-bentos {
         height: 100%;
-        grid-template-rows: repeat(2, minmax(140px, 1fr));
+        grid-template-rows: repeat(2, minmax(158px, 1fr));
       }
       .cockpit-grid:not([data-layout="compact"]) .bento-card,
       .cockpit-grid:not([data-layout="compact"]) .bento-card.bottom-row {
         height: 100%;
-        min-height: 140px;
-        padding: 12px 13px;
-        gap: 8px;
+        min-height: 158px;
+        padding: 13px 14px;
+        gap: 9px;
       }
       .cockpit-grid:not([data-layout="compact"]) .bento-top-btn {
         gap: 7px;
       }
-    }
 
-    /* Wide Desktop / Large iPad Pro / Wall Panel (>= 1280px): Balanced 3-Col Command Center (1:1 v3.1)
-       Col 1: Hero + Dock | Col 2: 2x2 Bentos + Vitals | Col 3: Full-Height Panoramic Live Map */
-    @container (min-width: 1280px) {
-      .cockpit-grid:not([data-layout="compact"]) {
-        grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.08fr) minmax(0, 0.96fr);
+      /* Mode 2: Hero Focus (~58% / 42% asymmetric showcase — commanding EV9 centerpiece + sleek right rail) */
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        grid-template-rows: 244px auto auto auto;
+        grid-template-areas:
+          "hero   map"
+          "hero   bentos"
+          "dock   bentos"
+          "vitals bentos";
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .hero-card {
+        padding: 18px 20px 18px;
+        gap: 12px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .hero-stage {
+        min-height: 252px;
+        padding: 8px 0;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .hero-car-wrap {
+        max-width: 540px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .hero-range-val {
+        font-size: 50px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .hero-soc-val {
+        font-size: 25px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .tablet-map-card {
+        height: 244px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .area-bentos {
+        grid-template-rows: repeat(2, minmax(166px, 1fr));
+        gap: 10px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .bento-card,
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="hero"] .bento-card.bottom-row {
+        min-height: 166px;
+        padding: 12px 12px;
+      }
+
+      /* Mode 3: User-Selected 3-Col Wide (unlocked from 840px+ — Hero-weighted 1.24 / 1.12 / 0.88 + Panoramic Map) */
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] {
+        grid-template-columns: minmax(0, 1.24fr) minmax(0, 1.12fr) minmax(0, 0.88fr);
         grid-template-rows: auto auto;
         grid-template-areas:
           "hero bentos map"
@@ -764,37 +822,100 @@ export const cockpitStyles = css`
         align-items: stretch;
         gap: 12px;
       }
-      .cockpit-grid:not([data-layout="compact"]) .area-hero {
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .area-hero {
         height: 100%;
         justify-content: space-between;
       }
-      .cockpit-grid:not([data-layout="compact"]) .area-dock {
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .hero-stage {
+        min-height: 196px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .hero-car-wrap {
+        max-width: 420px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .hero-range-val {
+        font-size: 42px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .area-dock {
         height: 100%;
       }
-      .cockpit-grid:not([data-layout="compact"]) .area-dock .qc-btn {
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .area-dock .qc-btn {
         height: 100%;
-        min-height: 64px;
+        min-height: 68px;
       }
-      .cockpit-grid:not([data-layout="compact"]) .area-bentos {
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .area-bentos {
         height: 100%;
-        grid-template-rows: repeat(2, minmax(156px, 1fr));
+        grid-template-rows: repeat(2, minmax(168px, 1fr));
       }
-      .cockpit-grid:not([data-layout="compact"]) .bento-card,
-      .cockpit-grid:not([data-layout="compact"]) .bento-card.bottom-row {
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .bento-card,
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .bento-card.bottom-row {
+        min-height: 168px;
+        padding: 12px 12px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .v5-grid {
+        gap: 4px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .v5-tile {
+        padding: 6px 3px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .v5-val {
+        font-size: 11px;
+        letter-spacing: -0.02em;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="wide3"] .tablet-map-card {
+        display: block;
         height: 100%;
-        min-height: 156px;
+        min-height: 450px;
+      }
+    }
+
+    /* Auto mode on Wide Desktop / Large iPad Pro / Wall Panel (>= 1280px): 3-Col Command Center */
+    @container (min-width: 1280px) {
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] {
+        grid-template-columns: minmax(0, 1.24fr) minmax(0, 1.12fr) minmax(0, 0.90fr);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+          "hero bentos map"
+          "dock vitals map";
+        align-items: stretch;
+        gap: 12px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .area-hero {
+        height: 100%;
+        justify-content: space-between;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .hero-stage {
+        min-height: 224px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .hero-car-wrap {
+        max-width: 460px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .area-dock {
+        height: 100%;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .area-dock .qc-btn {
+        height: 100%;
+        min-height: 68px;
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .area-bentos {
+        height: 100%;
+        grid-template-rows: repeat(2, minmax(170px, 1fr));
+      }
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .bento-card,
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .bento-card.bottom-row {
+        height: 100%;
+        min-height: 170px;
         padding: 13px 14px;
         gap: 9px;
       }
-      .cockpit-grid:not([data-layout="compact"]) .tablet-map-card {
+      .cockpit-grid:not([data-layout="compact"])[data-tablet-layout="auto"] .tablet-map-card {
         display: block;
         height: 100%;
-        min-height: 430px;
+        min-height: 460px;
       }
     }
 
     .cockpit-grid[data-layout="wide"] {
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.08fr) minmax(0, 0.96fr);
+      grid-template-columns: minmax(0, 1.24fr) minmax(0, 1.12fr) minmax(0, 0.90fr);
       grid-template-rows: auto auto;
       grid-template-areas:
         "hero bentos map"
@@ -808,7 +929,7 @@ export const cockpitStyles = css`
     .cockpit-grid[data-layout="wide"] .tablet-map-card {
       display: block;
       height: 100%;
-      min-height: 430px;
+      min-height: 450px;
     }
   }
 `;
@@ -1438,10 +1559,25 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
   const showFlash = h.capabilities.hazard_lights;
   const showHorn = h.capabilities.horn_lights;
   const qcCols = 2 + (showFlash ? 1 : 0) + (showHorn ? 1 : 0);
+  const tabletMode = h.tabletLayout;
+  const tabletKey =
+    tabletMode === "2-Col Split"
+      ? "split"
+      : tabletMode === "Hero Focus"
+        ? "hero"
+        : tabletMode === "3-Col Wide"
+          ? "wide3"
+          : "auto";
+  const mapAspect =
+    h.config.layout === "wide" || tabletKey === "wide3"
+      ? "150%"
+      : tabletKey === "hero"
+        ? "55%"
+        : "48%";
 
   return html`
     <div class="kia-shell">
-      <div class="cockpit-grid" data-layout=${h.config.layout || "auto"}>
+      <div class="cockpit-grid" data-layout=${h.config.layout || "auto"} data-tablet-layout=${tabletKey}>
         <!-- Hero Showcase Card -->
         <section class="hero-card area-hero" part="hero">
             <!-- Hero Top Bar: EV9 + Zone | Sync/Pending | Gear -->
@@ -2027,12 +2163,14 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper): TemplateResu
           <!-- Tablet (top-right horizon) & Wide Desktop (Col 3 full-height panoramic) Live Location Map -->
           <div class="tablet-map-card area-map">
             <kia-ha-card-embed
+              fill-height
               style="height:100%;--kia-embed-radius:22px;--kia-embed-height:100%;"
               .hass=${h.hass}
               .cardConfig=${{
                 type: "map",
                 theme_mode: h.themeMode === "Dark" ? "dark" : h.themeMode === "Light" ? "light" : "auto",
                 default_zoom: 16,
+                aspect_ratio: mapAspect,
                 entities: [{ entity: `device_tracker.${p}_location` }],
               }}
               fallbackText="Vehicle map unavailable."

@@ -58,6 +58,7 @@ from .const import (
     SOC_BAR_STYLES,
     STORAGE_VERSION,
     SUPPORTED_EVSE_PRESETS,
+    TABLET_LAYOUTS,
     VALID_SEAT_MODES,
     VALID_WHEEL_MODES,
     VEHICLE_MODEL_PRESETS,
@@ -157,6 +158,7 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "vehicle_name": str(cfg.get(CONF_VEHICLE_NAME, DEFAULT_VEHICLE_NAME)),
         "hero_image": str(cfg.get(CONF_HERO_IMAGE, DEFAULT_HERO_IMAGE)),
         "theme_mode": str(cfg.get(CONF_THEME_MODE, DEFAULT_THEME_MODE)),
+        "tablet_layout": "Auto",
         "soc_bar_style": "Classic EV",
         "charge_anim_style": "Wallbox",
         "closure_style": "Silhouette Pins",
@@ -2022,6 +2024,11 @@ class KiaCockpitManager:
             if style in SOC_BAR_STYLES:
                 self.data["soc_bar_style"] = style
                 changed = True
+        if "tablet_layout" in updates and updates["tablet_layout"] is not None:
+            tl = str(updates["tablet_layout"]).strip()
+            if tl in TABLET_LAYOUTS:
+                self.data["tablet_layout"] = tl
+                changed = True
         if evse_changed and self._unsubs:
             self._reattach_listeners()
         if changed:
@@ -2038,6 +2045,7 @@ class KiaCockpitManager:
             "evse_prefix": self.data.get("evse_prefix"),
             "evse_name": self.data.get("evse_name"),
             "soc_bar_style": self.data.get("soc_bar_style", "Classic EV"),
+            "tablet_layout": self.data.get("tablet_layout", "Auto"),
         }
 
     def auto_detect_evse(self) -> dict[str, Any] | None:

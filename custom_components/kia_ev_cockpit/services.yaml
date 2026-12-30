@@ -371,6 +371,15 @@ update_config:
             - Classic EV
             - Minimalist
             - Mint-Emerald
+    tablet_layout:
+      name: Tablet / Wide Cockpit Layout
+      selector:
+        select:
+          options:
+            - Auto
+            - 2-Col Split
+            - Hero Focus
+            - 3-Col Wide
 
 set_windows_action:
   name: Control Vehicle Windows (All or Single Corner)

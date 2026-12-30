@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "kia_ev_cockpit"
-VERSION = "4.0.0-beta.13"
+VERSION = "4.0.0"
 
 FRONTEND_STATIC_URL = "/kia_ev_cockpit"
 FRONTEND_BUNDLE_FILENAME = "kia-ev-cockpit.js"
@@ -194,6 +194,7 @@ CHARGE_ANIM_STYLES: tuple[str, ...] = ("Wallbox", "Tether", "Beacon")
 PORT_SIDES: tuple[str, ...] = ("Left", "Right")
 CLOSURE_STYLES: tuple[str, ...] = ("Silhouette Pins", "Universal Pill")
 SOC_BAR_STYLES: tuple[str, ...] = ("Classic EV", "Minimalist", "Mint-Emerald")
+TABLET_LAYOUTS: tuple[str, ...] = ("Auto", "2-Col Split", "Hero Focus", "3-Col Wide")
 CURRENCIES: tuple[str, ...] = ("$", "€", "£", "C$", "A$")
 
 VALID_SEAT_MODES: tuple[str, ...] = (

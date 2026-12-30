@@ -79,6 +79,7 @@ export class KiaHaCardEmbed extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @property({ attribute: false }) public cardConfig?: Record<string, unknown>;
   @property({ type: String }) public fallbackText = "Loading Home Assistant card…";
+  @property({ type: Boolean, attribute: "fill-height", reflect: true }) public fillHeight = false;
 
   @state() private _failed = false;
   private _card: LovelaceCardElement | null = null;
@@ -87,7 +88,7 @@ export class KiaHaCardEmbed extends LitElement {
 
   protected updated(changed: PropertyValues): void {
     const nextKey = this.cardConfig ? JSON.stringify(this.cardConfig) : "";
-    if (changed.has("cardConfig") && nextKey !== this._configKey) {
+    if ((changed.has("cardConfig") && nextKey !== this._configKey) || changed.has("fillHeight")) {
       this._configKey = nextKey;
       void this._mountCard();
       return;
@@ -110,10 +111,16 @@ export class KiaHaCardEmbed extends LitElement {
     try {
       const el = await Promise.resolve(helpers.createCardElement(this.cardConfig));
       if (seq !== this._buildSeq) return;
+      if (this.fillHeight) {
+        (el as LovelaceCardElement & { layout?: string }).layout = "grid";
+      }
       if (this.hass) el.hass = this.hass;
       host.replaceChildren(el);
       this._card = el;
       this._failed = false;
+      if (this.fillHeight) {
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+      }
     } catch {
       this._failed = true;
     }
