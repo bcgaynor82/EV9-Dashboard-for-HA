@@ -1,0 +1,451 @@
+safe_action:
+  name: Safe Vehicle Action
+  description: Executes a vehicle action while displaying an inline command-in-flight indicator until acknowledged.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:
+    target_action:
+      name: Target Action
+      description: Domain and service name to invoke (for example, lock.lock or switch.turn_on).
+      required: true
+      selector:
+        text:
+    target_entity:
+      name: Target Entity
+      description: Target entity ID to pass to the service call.
+      required: true
+      selector:
+        entity:
+    action_data:
+      name: Action Data
+      description: Optional extra service data fields.
+      selector:
+        object:
+
+refresh_vehicle:
+  name: Force Refresh Vehicle Telemetry
+  description: Requests a live vehicle telemetry refresh from Kia Connect.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:
+
+step_target_temp:
+  name: Step Target Cabin Temperature
+  description: Steps the staged cabin target temperature immediately (even when HVAC is off) and syncs to running HVAC.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:
+    delta:
+      name: Temperature Step
+      description: Degrees to adjust (for example, -1 or 1).
+      required: true
+      default: 1
+      selector:
+        number:
+          min: -10
+          max: 10
+          step: 1
+
+hybrid_climate_start:
+  name: Start Hybrid Cabin Climate
+  description: Starts cabin climate using armed ha_kia_hyundai seat, wheel, and defrost presets when installed, or falls back to kia_uvo.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:
+
+hybrid_climate_stop:
+  name: Stop Hybrid Cabin Climate
+  description: Stops cabin climate cleanly across ha_kia_hyundai and kia_uvo.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:
+
+toggle_defrost:
+  name: Toggle Universal Defrost
+  description: Toggles windshield and rear defrost across trims with or without a dedicated defrost switch.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      description: Vehicle entity prefix (for example, ev9 or ev6).
+      default: ev9
+      selector:
+        text:
+
+cycle_seat_climate:
+  name: Cycle Seat Heat or Ventilation
+  description: Cycles a ha_kia_hyundai seat climate select through High, Medium, Low, and Off.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    seat_entity:
+      name: Seat Select Entity
+      description: Target seat climate select entity ID.
+      required: true
+      selector:
+        entity:
+          domain: select
+    mode:
+      name: Comfort Mode
+      required: true
+      default: heat
+      selector:
+        select:
+          options:
+            - heat
+            - cool
+            - "off"
+
+cycle_steering_heat:
+  name: Cycle Steering Wheel Heat
+  description: Cycles steering wheel heat through High, Low, and Off.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+
+save_comfort_preset:
+  name: Save Custom Cabin Comfort Preset
+  description: Snapshots current cabin temperature, 4 seats, steering wheel heat, and defrosts into the persistent Winter or Summer slot.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    preset:
+      name: Preset Slot
+      required: true
+      default: winter
+      selector:
+        select:
+          options:
+            - winter
+            - summer
+
+apply_comfort_preset:
+  name: Apply Custom Cabin Comfort Preset
+  description: Restores your saved Winter or Summer comfort preset (or clears all seat, wheel, and defrost presets).
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    preset:
+      name: Preset Slot
+      required: true
+      default: winter
+      selector:
+        select:
+          options:
+            - winter
+            - summer
+            - clear
+
+charge_port_action:
+  name: Open or Close Charge Port Door
+  description: Commands the motorized charge port door via Kia Connect.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    action_type:
+      name: Port Action
+      required: true
+      default: open
+      selector:
+        select:
+          options:
+            - open
+            - close
+
+set_charge_current:
+  name: Set AC Charging Current Level
+  description: Throttles vehicle AC charging current (100%, 90%, or 60%) via Kia Connect.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    level:
+      name: Current Level
+      required: true
+      default: 100%
+      selector:
+        select:
+          options:
+            - 100%
+            - 90%
+            - 60%
+
+shift_off_peak_time:
+  name: Shift Off-Peak Window Boundary
+  description: Shifts the off-peak TOU start or end time forward or backward by the specified minutes.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    boundary:
+      name: Window Boundary
+      required: true
+      default: start
+      selector:
+        select:
+          options:
+            - start
+            - end
+    minutes:
+      name: Minutes Delta
+      required: true
+      default: 30
+      selector:
+        number:
+          min: -720
+          max: 720
+          step: 15
+          unit_of_measurement: min
+
+apply_off_peak_schedule:
+  name: Apply Off-Peak TOU Charging Schedule
+  description: Pushes the configured off-peak mode and time window to the vehicle via Kia Connect.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    mode:
+      name: Off-Peak Mode Override
+      selector:
+        select:
+          options:
+            - "Off"
+            - Off-Peak Only
+            - Prefer Off-Peak
+
+apply_model_preset:
+  name: Apply Kia EV Model Preset
+  description: Applies default battery capacity and charge port calibration for EV9, EV6, Niro EV, or EV3.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    model:
+      name: Kia EV Model
+      required: true
+      default: ev9
+      selector:
+        select:
+          options:
+            - ev9
+            - ev6
+            - niro_ev
+            - ev3
+
+notify:
+  name: Send Cockpit Notification
+  description: Sends a push notification through the cockpit's configured notify service when alerts are enabled.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    title:
+      name: Title
+      required: true
+      selector:
+        text:
+    message:
+      name: Message
+      required: true
+      selector:
+        text:
+    tag:
+      name: Notification Tag
+      selector:
+        text:
+
+update_config:
+  name: Update Cockpit Configuration
+  description: Updates vehicle name, custom hero image path, battery capacity, or electricity rates live from Configuration Studio.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    vehicle_name:
+      name: Vehicle Name
+      selector:
+        text:
+    hero_image:
+      name: Hero Image Path
+      selector:
+        text:
+    battery_kwh:
+      name: Usable Pack (kWh)
+      selector:
+        number:
+          min: 20
+          max: 200
+          step: 0.1
+          unit_of_measurement: kWh
+    electricity_rate:
+      name: Home AC Rate (/kWh)
+      selector:
+        number:
+          min: 0
+          max: 2
+          step: 0.005
+    dc_rate:
+      name: DC Fast Rate (/kWh)
+      selector:
+        number:
+          min: 0
+          max: 3
+          step: 0.01
+    evse_enabled:
+      name: Smart Home Charger Enabled
+      selector:
+        boolean:
+    evse_preset:
+      name: Charger Brand Preset
+      selector:
+        select:
+          options:
+            - chargepoint
+            - wallbox
+            - tesla
+            - ocpp
+            - openevse
+            - emporia
+            - easee
+            - zaptec
+            - custom
+    evse_prefix:
+      name: Charger Entity Prefix
+      selector:
+        text:
+    evse_name:
+      name: Charger Display Name
+      selector:
+        text:
+    soc_bar_style:
+      name: SoC Bar Color Style
+      selector:
+        select:
+          options:
+            - Classic EV
+            - Minimalist
+            - Mint-Emerald
+    tablet_layout:
+      name: Tablet / Wide Cockpit Layout
+      selector:
+        select:
+          options:
+            - Auto
+            - 2-Col Split
+            - Hero Focus
+            - 3-Col Wide
+
+set_windows_action:
+  name: Control Vehicle Windows (All or Single Corner)
+  description: Closes (0), opens (1), or vents (2) all 4 windows or a single corner via Kia Connect while preserving unmodified windows.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    scope:
+      name: Target Window Scope
+      default: all
+      selector:
+        select:
+          options:
+            - all
+            - fl
+            - fr
+            - rl
+            - rr
+    mode:
+      name: Window Action Mode
+      required: true
+      default: "0"
+      selector:
+        select:
+          options:
+            - "0"
+            - "1"
+            - "2"
+
+auto_detect_evse:
+  name: Auto-Detect Smart Home Charger
+  description: Scans Home Assistant sensors for supported smart EVSE chargers (ChargePoint, Wallbox, Tesla, OCPP, OpenEVSE, Emporia, Easee, Zaptec) and links the detected charger live.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+
+toggle_one_shot_100:
+  name: Toggle 100% Tonight Only Charge Override
+  description: Snapshots the normal AC charging limit, bumps it to 100% for one charge cycle, and automatically restores the normal limit upon completion or unplugging.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+
+step_departure_temp:
+  name: Step Departure Target Temperature
+  description: Steps the scheduled departure cabin temperature up or down respecting °C (17-27) or °F (62-82) bounds.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    delta:
+      name: Delta
+      default: 1
+      selector:
+        number:
+          min: -5
+          max: 5
+          step: 1

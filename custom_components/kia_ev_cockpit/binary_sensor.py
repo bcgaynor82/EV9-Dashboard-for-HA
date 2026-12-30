@@ -1,0 +1,83 @@
+"""Binary sensor platform for Kia EV Cockpit."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .const import BUNDLED_HERO_IMAGE, DOMAIN
+from .coordinator import KiaCockpitManager
+from .entity import KiaCockpitEntity
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up Kia EV Cockpit binary sensors."""
+    manager: KiaCockpitManager = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities(
+        [
+            KiaHybridComfortAvailableSensor(manager),
+            KiaApiActionInProgressSensor(manager),
+        ]
+    )
+
+
+class KiaHybridComfortAvailableSensor(KiaCockpitEntity, BinarySensorEntity):
+    """Reports ON when optional ha_kia_hyundai seat/wheel comfort entities are present."""
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "hybrid_comfort_available", "Hybrid Comfort Available", "mdi:car-seat-heater")
+
+    @property
+    def is_on(self) -> bool:
+        return self._manager.is_hybrid_comfort_available()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        d = self._manager.data
+        c = self._manager._cfg
+        return {
+            "kia_prefix": self._manager.prefix,
+            "vehicle_name": self._manager.vehicle_name,
+            "hero_image": str(d.get("hero_image") or BUNDLED_HERO_IMAGE),
+            "battery_kwh": float(d.get("battery_kwh", 99.8)),
+            "electricity_rate": float(d.get("electricity_rate", 0.15)),
+            "dc_rate": float(d.get("dc_rate", 0.48)),
+            "evse_enabled": bool(d.get("evse_enabled", c.get("evse_enabled", False))),
+            "evse_name": str(d.get("evse_name", c.get("evse_name", "Home Charger"))),
+            "evse_preset": str(d.get("evse_preset", c.get("evse_preset", "chargepoint"))),
+            "evse_prefix": str(d.get("evse_prefix", c.get("evse_prefix", ""))),
+            "hybrid_installed": self._manager.is_hybrid_comfort_installed(),
+            "preset_winter": dict(d.get("preset_winter", {})),
+            "preset_summer": dict(d.get("preset_summer", {})),
+            "tpms": self._manager.read_tpms_detail(),
+            "charge_port_open": self._manager.read_charge_port_open(),
+            "vehicle_charging_current": self._manager.read_vehicle_charging_current(),
+            "soc_bar_style": str(d.get("soc_bar_style", "Classic EV")),
+            "tablet_layout": str(d.get("tablet_layout", "Auto")),
+            "windows": self._manager.read_window_status(),
+            "capabilities": self._manager.read_regional_capabilities(),
+            "one_shot_100": bool(d.get("one_shot_100", False)),
+            "one_shot_saved_limit": int(round(float(d.get("one_shot_saved_limit", 80.0)))),
+            "parked_duration": self._manager.compute_parked_duration(),
+            "parked_since": str(d.get("parked_since") or ""),
+            "health_12v": self._manager.read_12v_health(),
+        }
+
+
+class KiaApiActionInProgressSensor(KiaCockpitEntity, BinarySensorEntity):
+    """Reports ON while a remote Kia Connect command is in flight."""
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(manager, "api_action_in_progress", "API Action In Progress", "mdi:cloud-sync-outline")
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._manager.pending_action)
