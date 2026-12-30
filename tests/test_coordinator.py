@@ -172,19 +172,10 @@ def _install_ha_stubs() -> None:
     tm_mod.TimeEntity = Entity  # type: ignore[attr-defined]
     sys.modules["homeassistant.components.time"] = tm_mod
 
-    # frontend / panel_custom / http / config_validation (for __init__.py if imported)
+    # frontend / http / config_validation (for __init__.py if imported)
     fe_mod = types.ModuleType("homeassistant.components.frontend")
     fe_mod.add_extra_js_url = lambda hass, url: None  # type: ignore[attr-defined]
-    fe_mod.async_remove_panel = lambda hass, url_path: None  # type: ignore[attr-defined]
     sys.modules["homeassistant.components.frontend"] = fe_mod
-
-    pc_mod = types.ModuleType("homeassistant.components.panel_custom")
-
-    async def _stub_register_panel(*a: Any, **kw: Any) -> None:
-        return None
-
-    pc_mod.async_register_panel = _stub_register_panel  # type: ignore[attr-defined]
-    sys.modules["homeassistant.components.panel_custom"] = pc_mod
 
     http_mod = types.ModuleType("homeassistant.components.http")
     http_mod.StaticPathConfig = lambda *a, **kw: (a, kw)  # type: ignore[attr-defined]

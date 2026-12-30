@@ -4,11 +4,11 @@
   "after_dependencies": ["kia_uvo", "ha_kia_hyundai"],
   "codeowners": ["@bcgaynor82"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom"],
+  "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/bcgaynor82/EV9-Dashboard-for-HA/blob/v4-marketplace/V4_MARKETPLACE_ROADMAP.md",
   "integration_type": "helper",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/bcgaynor82/EV9-Dashboard-for-HA/issues",
   "requirements": [],
-  "version": "4.0.0-beta.10"
+  "version": "4.0.0-beta.11"
 }

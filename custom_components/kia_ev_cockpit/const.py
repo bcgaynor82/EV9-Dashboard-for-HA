@@ -5,13 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "kia_ev_cockpit"
-VERSION = "4.0.0-beta.10"
+VERSION = "4.0.0-beta.11"
 
 FRONTEND_STATIC_URL = "/kia_ev_cockpit"
 FRONTEND_BUNDLE_FILENAME = "kia-ev-cockpit.js"
 FRONTEND_MODULE_URL = f"{FRONTEND_STATIC_URL}/{FRONTEND_BUNDLE_FILENAME}"
-PANEL_URL_PATH = "kia-ev-cockpit"
-PANEL_WEBCOMPONENT = "kia-ev-cockpit-panel"
 BUNDLED_HERO_IMAGE = f"{FRONTEND_STATIC_URL}/assets/ev9.png"
 
 PLATFORMS: tuple[str, ...] = (
@@ -39,7 +37,6 @@ CONF_EVSE_NAME = "evse_name"
 CONF_THEME_MODE = "theme_mode"
 CONF_HERO_IMAGE = "hero_image"
 CONF_NOTIFY_SERVICE = "notify_service"
-CONF_SIDEBAR_PANEL = "sidebar_panel"
 CONF_PRESET_WINTER = "preset_winter"
 CONF_PRESET_SUMMER = "preset_summer"
 
@@ -52,7 +49,6 @@ DEFAULT_DC_RATE = 0.48
 DEFAULT_CURRENCY = "$"
 DEFAULT_THEME_MODE = "Auto"
 DEFAULT_HERO_IMAGE = BUNDLED_HERO_IMAGE
-DEFAULT_SIDEBAR_PANEL = True
 DEFAULT_CHARGE_EFFICIENCY = 0.90
 DEFAULT_HOME_CHARGE_KW = 9.6
 DEFAULT_LOW_12V = 60.0

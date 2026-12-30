@@ -120,8 +120,8 @@ export function fireHaptic(
 /**
  * Navigate to one of the 7 studios (or back to cockpit).
  * When `host` is passed, dispatches a cancelable `kia-navigate` event first so standalone
- * single-card installs and the native HA Sidebar Panel handle studio navigation smoothly in-card
- * with zero missing-subview 404s; falls back to HA's SPA subview router when not intercepted.
+ * single-card installs handle studio navigation smoothly in-card with zero missing-subview 404s;
+ * falls back to HA's native SPA subview router when running inside the 7-subview dashboard strategy.
  */
 export function navigateSubview(view: CockpitView, host?: EventTarget): void {
   if (host) {
