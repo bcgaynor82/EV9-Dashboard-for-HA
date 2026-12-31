@@ -1565,7 +1565,7 @@ export function renderAnalyticsStudio(host: EventTarget, h: CockpitHelper): Temp
 
         <section class="kia-card">
           <div class="kia-card-hdr">
-            <span class="kia-eyebrow">COST &amp; EFFICIENCY INSIGHTS</span>
+            <span class="kia-eyebrow">COST INSIGHTS</span>
             <span class="kia-badge emerald">SAVE ${cur}${homeSave.toFixed(0)} AT HOME</span>
           </div>
           <div class="kia-grid-3" style="gap:9px;">

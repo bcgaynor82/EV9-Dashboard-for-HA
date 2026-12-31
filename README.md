@@ -88,5 +88,11 @@ python3 -m py_compile custom_components/kia_ev_cockpit/*.py
 PYTHONPATH=. pytest -v tests/
 ```
 
+---
+
+## 🤖 Transparency Note: Vibe Coded with AI
+
+This project was **vibe coded with AI**—designed, iterated, and built collaboratively using AI coding agents, guided by real-world daily testing on a Kia EV9, automated unit tests (`pytest`), Hassfest/HACS CI validation, and headless browser UI checks. Please review any automation settings (such as Smart Charging, Departure Planner, and remote vehicle commands) before enabling them on your vehicle, and feel free to open an issue or PR if you spot a quirk on your trim or region!
+
 ## License
 MIT — see [LICENSE](LICENSE).

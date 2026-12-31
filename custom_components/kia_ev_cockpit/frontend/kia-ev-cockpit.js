@@ -6614,7 +6614,7 @@ function Sa(a, e) {
 
         <section class="kia-card">
           <div class="kia-card-hdr">
-            <span class="kia-eyebrow">COST &amp; EFFICIENCY INSIGHTS</span>
+            <span class="kia-eyebrow">COST INSIGHTS</span>
             <span class="kia-badge emerald">SAVE ${i}${w.toFixed(0)} AT HOME</span>
           </div>
           <div class="kia-grid-3" style="gap:9px;">
