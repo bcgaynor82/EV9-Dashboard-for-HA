@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "kia_ev_cockpit"
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 
 FRONTEND_STATIC_URL = "/kia_ev_cockpit"
 FRONTEND_BUNDLE_FILENAME = "kia-ev-cockpit.js"
@@ -34,6 +34,17 @@ CONF_EVSE_ENABLED = "evse_enabled"
 CONF_EVSE_PRESET = "evse_preset"
 CONF_EVSE_PREFIX = "evse_prefix"
 CONF_EVSE_NAME = "evse_name"
+CONF_EVSE_POWER_ENTITY = "evse_power_entity"
+CONF_EVSE_ENERGY_ENTITY = "evse_energy_entity"
+CONF_EVSE_STATUS_ENTITY = "evse_status_entity"
+CONF_EVSE_COST_ENTITY = "evse_cost_entity"
+CONF_EVSE_CONTROL_ENTITY = "evse_control_entity"
+CONF_EVSE_AMP_ENTITY = "evse_amp_entity"
+CONF_TARIFF_ENTITY = "tariff_entity"
+CONF_SOLAR_SURPLUS_ENTITY = "solar_surplus_entity"
+CONF_WEATHER_ENTITY = "weather_entity"
+CONF_WORKDAY_ENTITY = "workday_entity"
+CONF_CALENDAR_ENTITY = "calendar_entity"
 CONF_THEME_MODE = "theme_mode"
 CONF_HERO_IMAGE = "hero_image"
 CONF_NOTIFY_SERVICE = "notify_service"
@@ -52,6 +63,7 @@ DEFAULT_HERO_IMAGE = BUNDLED_HERO_IMAGE
 DEFAULT_CHARGE_EFFICIENCY = 0.90
 DEFAULT_HOME_CHARGE_KW = 9.6
 DEFAULT_LOW_12V = 60.0
+DEFAULT_WAKE_COOLDOWN_SEC = 180
 
 DEFAULT_PRESET_WINTER: dict[str, Any] = {
     "t": 74,
@@ -195,7 +207,17 @@ PORT_SIDES: tuple[str, ...] = ("Left", "Right")
 CLOSURE_STYLES: tuple[str, ...] = ("Silhouette Pins", "Universal Pill")
 SOC_BAR_STYLES: tuple[str, ...] = ("Classic EV", "Minimalist", "Mint-Emerald")
 TABLET_LAYOUTS: tuple[str, ...] = ("Auto", "2-Col Split", "Hero Focus", "3-Col Wide")
+SMART_CHARGE_MODES: tuple[str, ...] = ("Off", "Off-Peak Window", "Dynamic Tariff", "Solar Surplus")
+DEPARTURE_COMFORT_MODES: tuple[str, ...] = ("Auto by Weather", "Winter Preset", "Summer Preset", "Cabin Only")
 CURRENCIES: tuple[str, ...] = ("$", "€", "£", "C$", "A$")
+ISO_CURRENCY_CODES: dict[str, str] = {
+    "$": "USD",
+    "€": "EUR",
+    "£": "GBP",
+    "C$": "CAD",
+    "A$": "AUD",
+}
+CUMULATIVE_EVSE_PRESETS: frozenset[str] = frozenset({"zaptec"})
 
 VALID_SEAT_MODES: tuple[str, ...] = (
     "High Heat",

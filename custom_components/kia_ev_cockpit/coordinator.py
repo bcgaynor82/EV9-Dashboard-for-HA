@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, time, timedelta
+from datetime import datetime, time, timedelta, timezone
 import logging
 import re
 from typing import Any, Callable
@@ -22,18 +22,30 @@ from homeassistant.util import dt as dt_util
 from .const import (
     ACTIVE_EVSE_STATUSES,
     CONF_BATTERY_KWH,
+    CONF_CALENDAR_ENTITY,
     CONF_CURRENCY,
     CONF_DC_RATE,
     CONF_ELECTRICITY_RATE,
+    CONF_EVSE_AMP_ENTITY,
+    CONF_EVSE_CONTROL_ENTITY,
+    CONF_EVSE_COST_ENTITY,
     CONF_EVSE_ENABLED,
+    CONF_EVSE_ENERGY_ENTITY,
     CONF_EVSE_NAME,
+    CONF_EVSE_POWER_ENTITY,
     CONF_EVSE_PREFIX,
     CONF_EVSE_PRESET,
+    CONF_EVSE_STATUS_ENTITY,
     CONF_HERO_IMAGE,
     CONF_KIA_PREFIX,
     CONF_NOTIFY_SERVICE,
+    CONF_SOLAR_SURPLUS_ENTITY,
+    CONF_TARIFF_ENTITY,
     CONF_THEME_MODE,
     CONF_VEHICLE_NAME,
+    CONF_WEATHER_ENTITY,
+    CONF_WORKDAY_ENTITY,
+    CUMULATIVE_EVSE_PRESETS,
     DEFAULT_BATTERY_KWH,
     DEFAULT_CHARGE_EFFICIENCY,
     DEFAULT_CURRENCY,
@@ -49,12 +61,15 @@ from .const import (
     DEFAULT_PRESET_WINTER_C,
     DEFAULT_THEME_MODE,
     DEFAULT_VEHICLE_NAME,
+    DEFAULT_WAKE_COOLDOWN_SEC,
+    DEPARTURE_COMFORT_MODES,
     DOMAIN,
     EVSE_BRAND_SUFFIXES,
     NOTIF_ACTION_LOCK,
     NOTIF_ACTION_REFRESH,
     NOTIF_ACTION_START_CHARGE,
     NOTIF_ACTION_STOP_CLIMATE,
+    SMART_CHARGE_MODES,
     SOC_BAR_STYLES,
     STORAGE_VERSION,
     SUPPORTED_EVSE_PRESETS,
@@ -103,12 +118,21 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "session_was_dc": False,
         "session_start_soc": 0.0,
         "session_start_range": 0.0,
+        "session_start_ts": "",
+        "session_peak_kw": 0.0,
+        "evse_start_meter_kwh": None,
         "evse_peak_kwh": 0.0,
         "evse_peak_cost": 0.0,
         "last_session_kwh": 0.0,
         "last_session_cost": 0.0,
         "last_session_range": 0.0,
         "last_session_source": "Vehicle",
+        # Rolling charging session history (last 60 sessions) & HA Energy lifetime totals
+        "session_history": [],
+        "lifetime_kwh": 0.0,
+        "lifetime_home_kwh": 0.0,
+        "lifetime_dcfc_kwh": 0.0,
+        "lifetime_cost": 0.0,
         # Weekly / Monthly / YTD energy & cost ledger
         "week_kwh": 0.0,
         "week_cost": 0.0,
@@ -125,7 +149,7 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "electricity_rate": float(cfg.get(CONF_ELECTRICITY_RATE, DEFAULT_ELECTRICITY_RATE)),
         "dc_rate": float(cfg.get(CONF_DC_RATE, DEFAULT_DC_RATE)),
         "battery_kwh": float(cfg.get(CONF_BATTERY_KWH, DEFAULT_BATTERY_KWH)),
-        # Departure planner & cabin climate setpoint
+        # Departure planner (multi-slot + weather/calendar) & cabin climate setpoint
         "target_temp": 72.0,
         "departure_enabled": False,
         "departure_weekdays": True,
@@ -133,8 +157,25 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "departure_lead": 15.0,
         "departure_temp": 70.0,
         "departure_buffer": 15.0,
+        "departure_comfort_mode": "Auto by Weather",
+        "skip_next_departure": False,
+        "departure_slots": [
+            {"id": "commute", "name": "Commute", "enabled": True, "time": "07:30:00", "days": [0, 1, 2, 3, 4]},
+            {"id": "alternate", "name": "Alternate", "enabled": False, "time": "08:30:00", "days": [0, 1, 2, 3, 4]},
+            {"id": "weekend", "name": "Weekend", "enabled": False, "time": "09:30:00", "days": [5, 6]},
+        ],
+        "weather_entity": str(cfg.get(CONF_WEATHER_ENTITY, "")).strip(),
+        "workday_entity": str(cfg.get(CONF_WORKDAY_ENTITY, "")).strip(),
+        "calendar_entity": str(cfg.get(CONF_CALENDAR_ENTITY, "")).strip(),
         "home_charge_kw": DEFAULT_HOME_CHARGE_KW,
-        # Off-peak TOU, AC current & One-Shot 100% Tonight override
+        # Local Smart Charging Orchestrator, Off-peak TOU, AC current & One-Shot 100% Tonight
+        "smart_charge_mode": "Off",
+        "smart_charge_hold": False,
+        "smart_charge_status": "Idle",
+        "tariff_entity": str(cfg.get(CONF_TARIFF_ENTITY, "")).strip(),
+        "tariff_max_price": float(cfg.get(CONF_ELECTRICITY_RATE, DEFAULT_ELECTRICITY_RATE)),
+        "solar_surplus_entity": str(cfg.get(CONF_SOLAR_SURPLUS_ENTITY, "")).strip(),
+        "solar_min_kw": 1.5,
         "off_peak_mode": "Off",
         "off_peak_start": "00:00:00",
         "off_peak_end": "06:00:00",
@@ -144,10 +185,14 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         # Custom Winter & Summer climate presets
         "preset_winter": dict(DEFAULT_PRESET_WINTER),
         "preset_summer": dict(DEFAULT_PRESET_SUMMER),
-        # Safety, notifications & E-GMP 12V / ICCU health monitor
+        # Safety, notifications, Wake Guard & E-GMP 12V / ICCU health monitor
         "notifications_enabled": True,
         "notify_service": str(cfg.get(CONF_NOTIFY_SERVICE, "")),
         "low_12v_threshold": DEFAULT_LOW_12V,
+        "wake_guard_enabled": True,
+        "wake_cooldown_sec": DEFAULT_WAKE_COOLDOWN_SEC,
+        "api_calls_today": 0,
+        "last_wake_ts": 0.0,
         "parked_since": "",
         "prev_12v_soc": 0.0,
         "topups_12v_today": 0,
@@ -167,11 +212,20 @@ def default_persisted_state(cfg: dict[str, Any]) -> dict[str, Any]:
         "port_y": 46.0,
         "port_side": "Left",
         "calibrate_port": False,
-        # Smart Home Charger (EVSE) settings (live-editable + auto-detectable)
+        # Smart Home Charger (EVSE) settings (live-editable + auto-detectable + custom entities)
         "evse_enabled": bool(cfg.get(CONF_EVSE_ENABLED, False)),
         "evse_preset": str(cfg.get(CONF_EVSE_PRESET, "chargepoint")).strip().lower(),
         "evse_prefix": str(cfg.get(CONF_EVSE_PREFIX, "")).strip().lower(),
         "evse_name": str(cfg.get(CONF_EVSE_NAME, "Home Charger")).strip() or "Home Charger",
+        "evse_power_entity": str(cfg.get(CONF_EVSE_POWER_ENTITY, "")).strip(),
+        "evse_energy_entity": str(cfg.get(CONF_EVSE_ENERGY_ENTITY, "")).strip(),
+        "evse_status_entity": str(cfg.get(CONF_EVSE_STATUS_ENTITY, "")).strip(),
+        "evse_cost_entity": str(cfg.get(CONF_EVSE_COST_ENTITY, "")).strip(),
+        "evse_control_entity": str(cfg.get(CONF_EVSE_CONTROL_ENTITY, "")).strip(),
+        "evse_amp_entity": str(cfg.get(CONF_EVSE_AMP_ENTITY, "")).strip(),
+        # Snapshot & revision of last-applied Options Flow values so Config Studio edits are never clobbered on restart
+        "options_applied_snapshot": {},
+        "options_applied_rev": 0,
     }
 
 
@@ -234,6 +288,9 @@ class KiaCockpitManager:
 
         # Transient runtime state (not persisted)
         self.pending_action: str = ""
+        self.last_command_status: str = ""
+        self.last_command_error: str = ""
+        self.last_command_ts: float = 0.0
         self.preset_save_mode: bool = False
         self._listeners: list[Callable[[], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
@@ -243,10 +300,17 @@ class KiaCockpitManager:
         self._last_session_start_ts: float = 0.0
         self._last_session_end_ts: float = 0.0
         self._last_departure_charge_ts: float = 0.0
+        self._last_smart_charge_ts: float = 0.0
 
     @property
     def vehicle_name(self) -> str:
         return str(self.data.get("vehicle_name") or DEFAULT_VEHICLE_NAME)
+
+    @property
+    def device_slug(self) -> str:
+        """Authoritative HA entity slug for this vehicle's cockpit entities (prevents cross-EV binding)."""
+        init_name = str(self._cfg.get(CONF_VEHICLE_NAME, DEFAULT_VEHICLE_NAME))
+        return re.sub(r"[^a-z0-9]+", "_", f"kia {init_name} cockpit".lower()).strip("_")
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -284,6 +348,16 @@ class KiaCockpitManager:
         if self.data.get(key) == value:
             return
         self.data[key] = value
+        # Keep primary Commute slot synced when legacy ready_by or departure_weekdays entities change
+        if key in ("ready_by", "departure_weekdays"):
+            raw_slots = self.data.get("departure_slots")
+            if isinstance(raw_slots, list) and raw_slots and isinstance(raw_slots[0], dict):
+                updated_slots = [dict(s) if isinstance(s, dict) else s for s in raw_slots]
+                if key == "ready_by":
+                    updated_slots[0]["time"] = str(value)
+                elif key == "departure_weekdays":
+                    updated_slots[0]["days"] = [0, 1, 2, 3, 4] if bool(value) else [0, 1, 2, 3, 4, 5, 6]
+                self.data["departure_slots"] = updated_slots
         if persist:
             self._schedule_save()
         self.async_notify_listeners()
@@ -311,6 +385,11 @@ class KiaCockpitManager:
             self.async_notify_listeners()
 
     # ------------------------------------------------------------------ Helpers
+    def _local_now(self) -> datetime:
+        """Return current local timezone-aware datetime (falls back to UTC in minimal test shims)."""
+        now_fn = getattr(dt_util, "now", None)
+        return now_fn() if callable(now_fn) else dt_util.utcnow()
+
     def _state(self, entity_id: str) -> str | None:
         st = self.hass.states.get(entity_id) if self.hass else None
         if st is None or st.state in ("unknown", "unavailable", ""):
@@ -381,18 +460,44 @@ class KiaCockpitManager:
 
     # ------------------------------------------------------------ EVSE Resolver
     def resolve_evse_entity(self, metric: str) -> str | None:
-        """Resolve an EVSE entity_id for metric in (status, power, energy, cost, range)."""
+        """Resolve an EVSE entity_id for metric in (status, power, energy, cost, range, control, amp)."""
         enabled = bool(self.data.get("evse_enabled", self._cfg.get(CONF_EVSE_ENABLED, False)))
         if not enabled:
             return None
+        # Explicit custom entity overrides always take precedence (works for "custom" and any preset)
+        custom_key_map = {
+            "power": "evse_power_entity",
+            "energy": "evse_energy_entity",
+            "status": "evse_status_entity",
+            "cost": "evse_cost_entity",
+            "control": "evse_control_entity",
+            "amp": "evse_amp_entity",
+        }
+        ckey = custom_key_map.get(metric)
+        if ckey:
+            explicit = str(self.data.get(ckey) or self._cfg.get(ckey) or "").strip()
+            if explicit:
+                return explicit
         evse_prefix = str(self.data.get("evse_prefix", self._cfg.get(CONF_EVSE_PREFIX, ""))).strip().lower()
         preset = str(self.data.get("evse_preset", self._cfg.get(CONF_EVSE_PRESET, "chargepoint"))).strip().lower()
-        if not evse_prefix:
+        if not evse_prefix or preset == "custom":
             return None
         tpl = EVSE_BRAND_SUFFIXES.get(preset, {}).get(metric, "")
         if not tpl:
             return None
         return tpl.format(p=evse_prefix)
+
+    def is_evse_cumulative_meter(self) -> bool:
+        """Return True when the configured EVSE energy sensor is a lifetime cumulative meter."""
+        preset = str(self.data.get("evse_preset", self._cfg.get(CONF_EVSE_PRESET, "chargepoint"))).strip().lower()
+        if preset in CUMULATIVE_EVSE_PRESETS:
+            return True
+        eid = self.resolve_evse_entity("energy")
+        if eid and self.hass:
+            st = self.hass.states.get(eid)
+            if st is not None and str(st.attributes.get("state_class", "")).lower() == "total_increasing":
+                return True
+        return False
 
     # ---------------------------------------------- Raw Kia Telemetry Readers
     def read_vehicle_raw_status(self) -> dict[str, Any]:
@@ -416,6 +521,70 @@ class KiaCockpitManager:
             if isinstance(cur, dict):
                 return cur
         return {}
+
+    def read_v2l_status(self) -> dict[str, Any]:
+        """Read E-GMP Vehicle-to-Load (V2L) availability, active state, discharge floor, and runtime estimate."""
+        p = self.prefix
+        limit_entity: str | None = None
+        limit_pct: int | None = None
+        min_pct = 20
+        max_pct = 80
+        for cand in (
+            f"number.{p}_v2l_limit",
+            f"number.{p}_ev_v2l_limit",
+            f"number.{p}_v2l_minimum_battery_level",
+            f"number.{p}_v2l_discharge_limit",
+        ):
+            st = self.hass.states.get(cand) if self.hass else None
+            if st is not None and st.state not in ("unknown", "unavailable", ""):
+                limit_entity = cand
+                try:
+                    limit_pct = int(round(float(st.state)))
+                except (TypeError, ValueError):
+                    limit_pct = None
+                try:
+                    min_pct = int(round(float(st.attributes.get("min", 20))))
+                    max_pct = int(round(float(st.attributes.get("max", 80))))
+                except (TypeError, ValueError):
+                    pass
+                break
+
+        vs = self.read_vehicle_raw_status()
+        ev = vs.get("evStatus") if isinstance(vs.get("evStatus"), dict) else {}
+        v2l_raw = ev.get("v2l") if isinstance(ev.get("v2l"), dict) else (vs.get("v2l") if isinstance(vs.get("v2l"), dict) else {})
+        if limit_pct is None and isinstance(v2l_raw, dict):
+            raw_lim = v2l_raw.get("dischargeLimit") or v2l_raw.get("minBatteryLevel") or v2l_raw.get("limit")
+            if raw_lim is not None:
+                try:
+                    limit_pct = int(round(float(raw_lim)))
+                except (TypeError, ValueError):
+                    pass
+
+        active = False
+        for bs in (f"binary_sensor.{p}_v2l", f"binary_sensor.{p}_ev_v2l", f"binary_sensor.{p}_v2l_status"):
+            if self._is_on(bs):
+                active = True
+                break
+        if not active and isinstance(v2l_raw, dict):
+            active = bool(v2l_raw.get("active") or v2l_raw.get("status") in (1, True, "on", "active"))
+
+        available = bool(limit_entity or active or bool(v2l_raw))
+        soc = self._float(f"sensor.{p}_ev_battery_level", 0.0)
+        cap = float(self.data.get("battery_kwh", DEFAULT_BATTERY_KWH))
+        floor = limit_pct if limit_pct is not None else 20
+        usable_kwh = round(max((soc - floor) / 100.0 * cap, 0.0), 1)
+        # Estimate runtime at typical 1.8 kW US / 3.6 kW EU household V2L load
+        est_hours_1800w = round(usable_kwh / 1.8, 1) if usable_kwh > 0 else 0.0
+        return {
+            "available": available,
+            "active": active,
+            "limit_pct": floor,
+            "min_pct": min_pct,
+            "max_pct": max_pct,
+            "usable_kwh": usable_kwh,
+            "est_hours": est_hours_1800w,
+            "limit_entity": limit_entity or "",
+        }
 
     def read_tpms_detail(self) -> dict[str, dict[str, Any]]:
         """Read per-tire TPMS pressures (auto-detected PSI/bar/kPa) and low-pressure flags."""
@@ -733,13 +902,27 @@ class KiaCockpitManager:
         eid = self.resolve_evse_entity("range")
         return round(self._float(eid, 0.0), 1) if eid else 0.0
 
+    def is_evse_active(self) -> bool:
+        """Return True when the home EVSE reports active charging or power > 0.5 kW."""
+        return self.is_at_home() and (
+            self.read_evse_status() in ACTIVE_EVSE_STATUSES or self.read_evse_power_kw() > 0.5
+        )
+
+    def read_session_evse_kwh(self) -> float:
+        """Read current session kWh from EVSE, delta-tracking cumulative lifetime meters like Zaptec."""
+        raw = self.read_evse_energy_kwh()
+        if self.is_evse_cumulative_meter():
+            base = self.data.get("evse_start_meter_kwh")
+            if base is not None:
+                return round(max(raw - float(base), 0.0), 2)
+            return 0.0
+        return raw
+
     # ------------------------------------------------------ Derived Telemetry
     def compute_live_session(self) -> dict[str, Any]:
         """Compute live session kWh, cost, range added, and source (or last session when idle)."""
         charging = self.is_charging()
-        evse_active = self.is_at_home() and (
-            self.read_evse_status() in ACTIVE_EVSE_STATUSES or self.read_evse_power_kw() > 0.5
-        )
+        evse_active = self.is_evse_active()
         if not (charging or evse_active):
             return {
                 "kwh": round(float(self.data["last_session_kwh"]), 1),
@@ -751,7 +934,7 @@ class KiaCockpitManager:
             }
 
         at_home = self.is_at_home()
-        evse_kwh = max(self.read_evse_energy_kwh(), float(self.data["evse_peak_kwh"]))
+        evse_kwh = max(self.read_session_evse_kwh(), float(self.data["evse_peak_kwh"]))
         evse_cost = max(self.read_evse_cost(), float(self.data["evse_peak_cost"]))
         soc = self._float(f"sensor.{self.prefix}_ev_battery_level", 0.0)
         soc_delta = max(soc - float(self.data["session_start_soc"]), 0.0)
@@ -816,16 +999,57 @@ class KiaCockpitManager:
         loaded = await self._store.async_load()
         if isinstance(loaded, dict):
             self.data.update(loaded)
-        # Apply explicit Options Flow overrides when updated via UI
+        else:
+            is_c, _, _ = self._climate_bounds()
+            if is_c:
+                self.data["target_temp"] = 21.0
+                self.data["departure_temp"] = 21.0
+                if isinstance(self.data.get("preset_winter"), dict):
+                    self.data["preset_winter"] = {**self.data["preset_winter"], "t": 23}
+                if isinstance(self.data.get("preset_summer"), dict):
+                    self.data["preset_summer"] = {**self.data["preset_summer"], "t": 20}
+        # Apply Options Flow updates when _options_rev increments (allowing reverting back to a prior value
+        # after Config Studio changed it), or fall back to snapshot diff when _options_rev is absent.
+        prev_snap = dict(self.data.get("options_applied_snapshot") or {})
+        next_snap = dict(prev_snap)
+        opt_rev = self.entry.options.get("_options_rev")
+        applied_rev = int(self.data.get("options_applied_rev") or 0)
+        rev_bumped = isinstance(opt_rev, (int, float)) and int(opt_rev) > applied_rev
+        options_changed = False
         for opt_key, state_key in (
             (CONF_THEME_MODE, "theme_mode"),
             (CONF_HERO_IMAGE, "hero_image"),
             (CONF_ELECTRICITY_RATE, "electricity_rate"),
             (CONF_DC_RATE, "dc_rate"),
             (CONF_NOTIFY_SERVICE, "notify_service"),
+            (CONF_EVSE_ENABLED, "evse_enabled"),
+            (CONF_EVSE_PRESET, "evse_preset"),
+            (CONF_EVSE_PREFIX, "evse_prefix"),
+            (CONF_EVSE_NAME, "evse_name"),
+            (CONF_EVSE_POWER_ENTITY, "evse_power_entity"),
+            (CONF_EVSE_ENERGY_ENTITY, "evse_energy_entity"),
+            (CONF_EVSE_STATUS_ENTITY, "evse_status_entity"),
+            (CONF_EVSE_COST_ENTITY, "evse_cost_entity"),
+            (CONF_EVSE_CONTROL_ENTITY, "evse_control_entity"),
+            (CONF_EVSE_AMP_ENTITY, "evse_amp_entity"),
+            (CONF_TARIFF_ENTITY, "tariff_entity"),
+            (CONF_SOLAR_SURPLUS_ENTITY, "solar_surplus_entity"),
+            (CONF_WEATHER_ENTITY, "weather_entity"),
+            (CONF_WORKDAY_ENTITY, "workday_entity"),
+            (CONF_CALENDAR_ENTITY, "calendar_entity"),
         ):
             if opt_key in self.entry.options:
-                self.data[state_key] = self.entry.options[opt_key]
+                new_v = self.entry.options[opt_key]
+                if rev_bumped or (opt_rev is None and prev_snap.get(opt_key) != new_v):
+                    self.data[state_key] = new_v
+                    next_snap[opt_key] = new_v
+                    options_changed = True
+        if rev_bumped:
+            self.data["options_applied_rev"] = int(opt_rev)
+            options_changed = True
+        if options_changed:
+            self.data["options_applied_snapshot"] = next_snap
+            self._schedule_save()
 
         self._attach_listeners()
         self.async_notify_listeners()
@@ -879,18 +1103,35 @@ class KiaCockpitManager:
             f"binary_sensor.{p}_front_right_window",
             f"binary_sensor.{p}_back_left_window",
             f"binary_sensor.{p}_back_right_window",
+            f"binary_sensor.{p}_v2l",
+            f"binary_sensor.{p}_ev_v2l",
+            f"binary_sensor.{p}_v2l_status",
             f"switch.{p}_climate",
             f"climate.{p}_climate_control",
             f"switch.{p}_ev_charging",
             f"lock.{p}_door_lock",
             f"number.{p}_ac_charging_limit",
             f"number.{p}_dc_charging_limit",
+            f"number.{p}_v2l_limit",
+            f"number.{p}_ev_v2l_limit",
+            f"number.{p}_v2l_minimum_battery_level",
+            f"number.{p}_v2l_discharge_limit",
             f"select.{p}_seat_driver_with_climate",
             f"device_tracker.{p}_location",
         ]
-        for metric in ("status", "power", "energy", "cost", "range"):
+        for metric in ("status", "power", "energy", "cost", "range", "control", "amp"):
             eid = self.resolve_evse_entity(metric)
-            if eid:
+            if eid and eid not in watched:
+                watched.append(eid)
+        for cfg_key in (
+            "tariff_entity",
+            "solar_surplus_entity",
+            "weather_entity",
+            "workday_entity",
+            "calendar_entity",
+        ):
+            eid = str(self.data.get(cfg_key) or "").strip()
+            if eid and eid not in watched:
                 watched.append(eid)
 
         self._unsubs.append(
@@ -948,6 +1189,8 @@ class KiaCockpitManager:
         elif entity_id == f"binary_sensor.{p}_ev_battery_plug":
             if old_val == "on" and new_val == "off" and self.data.get("one_shot_100"):
                 self.hass.async_create_task(self._async_restore_one_shot_100())
+            if new_val == "on" and self.is_at_home() and str(self.data.get("smart_charge_mode", "Off")) != "Off":
+                self.hass.async_create_task(self.async_evaluate_smart_charging())
         elif evse_status_eid and entity_id == evse_status_eid:
             if (new_val or "").lower() in ACTIVE_EVSE_STATUSES and self.is_at_home():
                 self._cancel_session_end_timer()
@@ -958,6 +1201,21 @@ class KiaCockpitManager:
             if self.read_evse_power_kw() > 0.5 and self.is_at_home():
                 self._cancel_session_end_timer()
                 self.record_session_start()
+
+        # 2a. Reactive smart-charging evaluation on dynamic tariff or solar surplus changes
+        tariff_eid = str(self.data.get("tariff_entity") or "").strip()
+        solar_eid = str(self.data.get("solar_surplus_entity") or "").strip()
+        if (
+            entity_id in (tariff_eid, solar_eid)
+            and entity_id != ""
+            and self.is_at_home()
+            and self.is_plugged_in()
+            and str(self.data.get("smart_charge_mode", "Off")) != "Off"
+        ):
+            now_ts = dt_util.utcnow().timestamp()
+            if (now_ts - self._last_smart_charge_ts) >= 15.0:
+                self._last_smart_charge_ts = now_ts
+                self.hass.async_create_task(self.async_evaluate_smart_charging())
 
         if entity_id == f"sensor.{p}_ev_charging_power":
             if self.is_charging() and self._float(entity_id, 0.0) > 25.0:
@@ -1001,13 +1259,14 @@ class KiaCockpitManager:
 
     # ---------------------------------------------- Session & Ledger Logic
     def record_session_start(self, now_ts: float | None = None) -> bool:
-        """Snapshot starting SoC, range, and odometer when a charge session starts."""
+        """Snapshot starting SoC, range, cumulative meter baseline, and odometer when charging starts."""
         ts = now_ts if now_ts is not None else dt_util.utcnow().timestamp()
         if self._last_session_start_ts and (ts - self._last_session_start_ts) <= SESSION_START_DEBOUNCE_S:
             return False
         self._last_session_start_ts = ts
         p = self.prefix
         veh_kw = self._float(f"sensor.{p}_ev_charging_power", 0.0)
+        evse_kw = self.read_evse_power_kw() if self.is_at_home() else 0.0
         soc = self._float(f"sensor.{p}_ev_battery_level", 0.0)
         rng = self._float(f"sensor.{p}_ev_range", 0.0)
         odo = self._float(f"sensor.{p}_odometer", 0.0)
@@ -1016,8 +1275,16 @@ class KiaCockpitManager:
         self.data["session_was_dc"] = veh_kw > 25.0
         self.data["session_start_soc"] = soc
         self.data["session_start_range"] = rng
-        self.data["evse_peak_kwh"] = self.read_evse_energy_kwh() if at_home else 0.0
-        self.data["evse_peak_cost"] = self.read_evse_cost() if at_home else 0.0
+        self.data["session_start_ts"] = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+        self.data["session_peak_kw"] = round(max(veh_kw, evse_kw, 0.0), 1)
+        # Snapshot baseline for cumulative meters (Zaptec/total_increasing) and always start peaks at 0
+        # so un-reset prior-session readings from ChargePoint/Wallbox/Tesla are never inherited.
+        if at_home and self.is_evse_cumulative_meter():
+            self.data["evse_start_meter_kwh"] = self.read_evse_energy_kwh()
+        else:
+            self.data["evse_start_meter_kwh"] = None
+        self.data["evse_peak_kwh"] = 0.0
+        self.data["evse_peak_cost"] = 0.0
         self.data["eff_ref_odo"] = odo
         self.data["eff_ref_soc"] = soc
         self._schedule_save()
@@ -1025,15 +1292,22 @@ class KiaCockpitManager:
         return True
 
     def track_evse_peaks(self) -> None:
-        """Maintain high-water marks for home EVSE energy & cost (handles charger reset-on-unplug)."""
-        cur_kwh = self.read_evse_energy_kwh()
+        """Maintain high-water marks for home EVSE energy, cost & peak power (handles reset-on-unplug)."""
+        cur_kwh = self.read_session_evse_kwh()
         cur_cost = self.read_evse_cost()
+        cur_kw = max(
+            self._float(f"sensor.{self.prefix}_ev_charging_power", 0.0),
+            self.read_evse_power_kw() if self.is_at_home() else 0.0,
+        )
         changed = False
         if cur_kwh > float(self.data["evse_peak_kwh"]):
             self.data["evse_peak_kwh"] = round(cur_kwh, 2)
             changed = True
         if cur_cost > float(self.data["evse_peak_cost"]):
             self.data["evse_peak_cost"] = round(cur_cost, 2)
+            changed = True
+        if cur_kw > float(self.data.get("session_peak_kw") or 0.0):
+            self.data["session_peak_kw"] = round(cur_kw, 1)
             changed = True
         if changed:
             self._schedule_save()
@@ -1052,11 +1326,22 @@ class KiaCockpitManager:
     @callback
     def _on_session_end_timer(self, _now: Any = None) -> None:
         self._session_end_timer = None
-        if not self.is_charging():
+        if not self.is_charging() and not self.is_evse_active():
             self.record_session_end()
 
+    def _session_location_label(self, at_home: bool) -> str:
+        if at_home:
+            return "Home"
+        geo = self._state(f"sensor.{self.prefix}_geocoded_location")
+        if geo and geo.lower() not in ("unknown", "unavailable"):
+            return geo.split(",")[0].strip()[:40]
+        trk = self._state(f"device_tracker.{self.prefix}_location")
+        if trk and trk.lower() not in ("not_home", "unknown", "unavailable"):
+            return trk.title()[:32]
+        return "Away"
+
     def record_session_end(self, now_ts: float | None = None) -> dict[str, Any] | None:
-        """Finalize completed charging session, accumulate W/M/YTD ledger, and calibrate rates/efficiency."""
+        """Finalize completed charging session, accumulate ledgers + HA Energy lifetime totals & history."""
         ts = now_ts if now_ts is not None else dt_util.utcnow().timestamp()
         if self._last_session_end_ts and (ts - self._last_session_end_ts) <= SESSION_END_DEBOUNCE_S:
             return None
@@ -1064,10 +1349,11 @@ class KiaCockpitManager:
         p = self.prefix
 
         at_home = self.is_at_home()
-        evse_kwh = max(self.read_evse_energy_kwh(), float(self.data["evse_peak_kwh"]))
+        evse_kwh = max(self.read_session_evse_kwh(), float(self.data["evse_peak_kwh"]))
         evse_cost = max(self.read_evse_cost(), float(self.data["evse_peak_cost"]))
         soc = self._float(f"sensor.{p}_ev_battery_level", 0.0)
-        soc_delta = max(soc - float(self.data["session_start_soc"]), 0.0)
+        start_soc = float(self.data["session_start_soc"])
+        soc_delta = max(soc - start_soc, 0.0)
         cap = float(self.data["battery_kwh"])
         batt_kwh = round((soc_delta / 100.0) * cap, 2)
 
@@ -1110,6 +1396,38 @@ class KiaCockpitManager:
             self.data["year_kwh"] = round(float(self.data["year_kwh"]) + final_kwh, 1)
             self.data["year_cost"] = round(float(self.data["year_cost"]) + final_cost, 2)
 
+            # Monotonic lifetime accumulators for native Home Assistant Energy Dashboard
+            self.data["lifetime_kwh"] = round(float(self.data.get("lifetime_kwh") or 0.0) + final_kwh, 2)
+            self.data["lifetime_cost"] = round(float(self.data.get("lifetime_cost") or 0.0) + final_cost, 2)
+            if dc_used:
+                self.data["lifetime_dcfc_kwh"] = round(
+                    float(self.data.get("lifetime_dcfc_kwh") or 0.0) + final_kwh, 2
+                )
+            else:
+                self.data["lifetime_home_kwh"] = round(
+                    float(self.data.get("lifetime_home_kwh") or 0.0) + final_kwh, 2
+                )
+
+            # Append rich record to rolling 60-session history ledger
+            wall_eff = round(batt_kwh / evse_kwh, 2) if (use_evse and evse_kwh >= 1.0 and batt_kwh > 0) else None
+            entry_rec: dict[str, Any] = {
+                "started_at": str(self.data.get("session_start_ts") or ""),
+                "ended_at": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(),
+                "start_soc": int(round(start_soc)),
+                "end_soc": int(round(soc)),
+                "kwh": final_kwh,
+                "cost": final_cost,
+                "range": int(round(final_gain)),
+                "source": source,
+                "peak_kw": round(max(float(self.data.get("session_peak_kw") or 0.0), veh_kw), 1),
+                "location": self._session_location_label(at_home),
+            }
+            if wall_eff is not None and 0.6 <= wall_eff <= 1.0:
+                entry_rec["efficiency"] = wall_eff
+            history = list(self.data.get("session_history") or [])
+            history.insert(0, entry_rec)
+            self.data["session_history"] = history[:60]
+
             # Auto-calibrate effective home utility rate from metered EVSE cost
             if use_evse and evse_kwh >= 2.0 and evse_cost > 0:
                 implied_rate = evse_cost / evse_kwh
@@ -1131,14 +1449,32 @@ class KiaCockpitManager:
             }
 
         # Reset EVSE live peaks & refresh efficiency baseline
+        self.data["evse_start_meter_kwh"] = None
         self.data["evse_peak_kwh"] = 0.0
         self.data["evse_peak_cost"] = 0.0
+        self.data["session_peak_kw"] = 0.0
         self.data["session_was_dc"] = False
         self.data["eff_ref_odo"] = self._float(f"sensor.{p}_odometer", 0.0)
         self.data["eff_ref_soc"] = soc
         self._schedule_save()
         self.async_notify_listeners()
         return result
+
+    def export_sessions(self, fmt: str = "json") -> dict[str, Any]:
+        """Return persistent charging session history as structured JSON or CSV text."""
+        sessions = list(self.data.get("session_history") or [])
+        if str(fmt).strip().lower() == "csv":
+            header = "started_at,ended_at,location,source,start_soc,end_soc,kwh,cost,range,peak_kw,efficiency"
+            rows = [header]
+            for s in sessions:
+                loc = str(s.get("location", "")).replace(",", " ")
+                rows.append(
+                    f"{s.get('started_at','')},{s.get('ended_at','')},{loc},{s.get('source','')},"
+                    f"{s.get('start_soc','')},{s.get('end_soc','')},{s.get('kwh','')},{s.get('cost','')},"
+                    f"{s.get('range','')},{s.get('peak_kw','')},{s.get('efficiency','')}"
+                )
+            return {"format": "csv", "count": len(sessions), "csv": "\n".join(rows)}
+        return {"format": "json", "count": len(sessions), "sessions": sessions}
 
     def update_driving_efficiency(self) -> float | None:
         """Update smoothed driving efficiency (mi/kWh or km/kWh) when odometer advances."""
@@ -1174,12 +1510,13 @@ class KiaCockpitManager:
         return None
 
     def rollover_ledger(self, now: datetime) -> None:
-        """Reset daily 12V counters and Weekly (Monday), Monthly (1st), and Yearly (Jan 1) ledger buckets."""
+        """Reset daily 12V & API counters and Weekly (Monday), Monthly (1st), and Yearly (Jan 1) buckets."""
         today_12v = int(self.data.get("topups_12v_today") or 0)
         hist = [int(x) for x in list(self.data.get("topups_12v_daily") or [0, 0, 0, 0, 0, 0, 0])]
         hist.append(today_12v)
         self.data["topups_12v_daily"] = hist[-7:]
         self.data["topups_12v_today"] = 0
+        self.data["api_calls_today"] = 0
         changed = True
         if now.weekday() == 0:
             self.data["week_kwh"] = 0.0
@@ -1359,6 +1696,13 @@ class KiaCockpitManager:
     async def _check_plugged_idle_alert(self) -> None:
         if not self.is_plugged_in() or self.is_charging():
             return
+        # Suppress nag notifications when Local Smart Charging or Departure Planner intentionally holds charging
+        if self.is_at_home() and (
+            bool(self.data.get("smart_charge_hold", False))
+            or str(self.data.get("smart_charge_mode", "Off")) != "Off"
+            or bool(self.data.get("departure_enabled", False))
+        ):
+            return
         soc = self._float(f"sensor.{self.prefix}_ev_battery_level", 0.0)
         lim = self._float(f"number.{self.prefix}_ac_charging_limit", 80.0)
         if soc < lim - 3.0:
@@ -1392,52 +1736,420 @@ class KiaCockpitManager:
                 tag=f"{self.prefix}_climate_guard",
             )
 
-    # ------------------------------------------------- Departure Scheduler
+    # ------------------------------------ Local Smart Charging Orchestrator
+    def _is_in_off_peak_window(self, now: datetime) -> bool:
+        """Return True if now falls inside off_peak_start..off_peak_end (supports midnight wrap)."""
+        start_t = parse_time_str(str(self.data.get("off_peak_start", "00:00:00")))
+        end_t = parse_time_str(str(self.data.get("off_peak_end", "06:00:00")))
+        cur_m = now.hour * 60 + now.minute
+        s_m = start_t.hour * 60 + start_t.minute
+        e_m = end_t.hour * 60 + end_t.minute
+        if s_m == e_m:
+            return True
+        if s_m < e_m:
+            return s_m <= cur_m < e_m
+        return cur_m >= s_m or cur_m < e_m
+
+    async def _async_set_charge_delivery(self, allow: bool, *, solar_kw: float | None = None) -> None:
+        """Start/pause charging preferring zero-wake Home EVSE switch, falling back to Kia switch."""
+        p = self.prefix
+        evse_ctrl = self.resolve_evse_entity("control")
+        if evse_ctrl and self.hass.states.get(evse_ctrl) is not None:
+            cur_on = self._is_on(evse_ctrl)
+            if allow != cur_on:
+                await self.hass.services.async_call(
+                    "switch",
+                    "turn_on" if allow else "turn_off",
+                    {"entity_id": evse_ctrl},
+                    blocking=False,
+                )
+        else:
+            veh_sw = f"switch.{p}_ev_charging"
+            cur_chg = self.is_charging()
+            if allow and not cur_chg:
+                await self.async_safe_action("switch.turn_on", veh_sw)
+            elif (not allow) and cur_chg:
+                await self.async_safe_action("switch.turn_off", veh_sw)
+
+        # Optional solar-surplus current stepping (EVSE amp entity first, else Kia AC current 60/90/100%)
+        if allow and solar_kw is not None and solar_kw > 0:
+            amp_ent = self.resolve_evse_entity("amp")
+            amp_state = self.hass.states.get(amp_ent) if amp_ent else None
+            if amp_ent and amp_state is not None:
+                try:
+                    min_a = int(round(float(amp_state.attributes.get("min", 6))))
+                except (TypeError, ValueError):
+                    min_a = 6
+                try:
+                    max_a = int(round(float(amp_state.attributes.get("max", 48))))
+                except (TypeError, ValueError):
+                    max_a = 48
+                if max_a < min_a:
+                    min_a, max_a = 6, 48
+                target_a = max(min_a, min(max_a, int(round((solar_kw * 1000.0) / 240.0))))
+                await self.hass.services.async_call(
+                    "number", "set_value", {"entity_id": amp_ent, "value": target_a}, blocking=False
+                )
+            elif self.read_regional_capabilities().get("charging_current", False):
+                home_kw = max(float(self.data.get("home_charge_kw", DEFAULT_HOME_CHARGE_KW)), 1.4)
+                ratio = solar_kw / home_kw
+                lvl = "100%" if ratio >= 0.92 else ("90%" if ratio >= 0.72 else "60%")
+                if lvl != str(self.data.get("ac_current_level", "100%")):
+                    await self.async_set_charge_current(lvl)
+
+    def _departure_charge_required_now(self, now: datetime) -> tuple[bool, datetime | None, time | None]:
+        """Return (True, ready_dt, ready_t) when an active departure schedule requires charging now."""
+        if not bool(self.data.get("departure_enabled", False)):
+            return (False, None, None)
+        if bool(self.data.get("skip_next_departure", False)):
+            return (False, None, None)
+        if not self.is_plugged_in():
+            return (False, None, None)
+        nxt = self.next_departure_slot(now)
+        if nxt is None:
+            return (False, None, None)
+        ready_dt, ready_t, _ = nxt
+        p = self.prefix
+        limit = self._float(f"number.{p}_ac_charging_limit", 80.0)
+        soc = self._float(f"sensor.{p}_ev_battery_level", 0.0)
+        if soc >= limit - 1.0:
+            return (False, ready_dt, ready_t)
+        cap = float(self.data["battery_kwh"])
+        kw = max(float(self.data.get("home_charge_kw", DEFAULT_HOME_CHARGE_KW)), 1.0)
+        eff = max(float(self.data.get("charge_efficiency", DEFAULT_CHARGE_EFFICIENCY)), 0.5)
+        need_min = ((max(limit - soc, 0.0) / 100.0) * cap / eff) / kw * 60.0
+        est_min = max(
+            self._float(f"sensor.{p}_ev_battery_charge_remaining_time", 0.0),
+            self._float(f"sensor.{p}_charging_time_left", 0.0),
+            self._float(f"sensor.{p}_ev_time_to_full_charge", 0.0),
+        )
+        total_min = max(need_min, est_min) + float(self.data.get("departure_buffer", 15.0))
+        start_dt = ready_dt - timedelta(minutes=total_min)
+        return (start_dt <= now < ready_dt, ready_dt, ready_t)
+
+    async def async_evaluate_smart_charging(self, now: datetime | None = None) -> dict[str, Any]:
+        """Evaluate local Off-Peak Window, Dynamic Tariff, or Solar Surplus smart charging."""
+        mode = str(self.data.get("smart_charge_mode", "Off"))
+        if mode == "Off" or not self.is_at_home() or not self.is_plugged_in():
+            if self.data.get("smart_charge_hold") or self.data.get("smart_charge_status") != "Idle":
+                self.data["smart_charge_hold"] = False
+                self.data["smart_charge_status"] = "Idle"
+                self.async_notify_listeners()
+            return {"mode": mode, "allow": True, "hold": False, "status": "Idle"}
+
+        soc = self._float(f"sensor.{self.prefix}_ev_battery_level", 0.0)
+        lim = self._float(f"number.{self.prefix}_ac_charging_limit", 80.0)
+        if soc >= lim - 1.0:
+            self.data["smart_charge_hold"] = False
+            self.data["smart_charge_status"] = "At Target Cap"
+            self.async_notify_listeners()
+            return {"mode": mode, "allow": False, "hold": False, "status": "At Target Cap"}
+
+        dt_now = now or self._local_now()
+
+        # Departure Planner deadline always overrides Smart Charging hold so you never wake up short
+        dep_needed, _, dep_ready_t = self._departure_charge_required_now(dt_now)
+        if dep_needed and dep_ready_t is not None:
+            status = f"Departure Priority ({dep_ready_t.strftime('%H:%M')})"
+            self.data["smart_charge_hold"] = False
+            self.data["smart_charge_status"] = status
+            await self._async_set_charge_delivery(True)
+            self.async_notify_listeners()
+            return {"mode": mode, "allow": True, "hold": False, "status": status}
+
+        allow = True
+        status = "Charging Allowed"
+        solar_kw_val: float | None = None
+
+        if mode == "Off-Peak Window":
+            allow = self._is_in_off_peak_window(dt_now)
+            status = "Off-Peak Active" if allow else "Waiting for Off-Peak"
+        elif mode == "Dynamic Tariff":
+            t_ent = str(self.data.get("tariff_entity") or "").strip()
+            max_p = float(self.data.get("tariff_max_price", self.data.get("electricity_rate", DEFAULT_ELECTRICITY_RATE)))
+            cur_p = self._float(t_ent, -1.0) if t_ent else -1.0
+            if cur_p >= 0.0:
+                allow = cur_p <= max_p
+                cur_sym = str(self.data.get("currency", "$"))
+                status = (
+                    f"Low Tariff ({cur_sym}{cur_p:.3f})"
+                    if allow
+                    else f"Waiting for Tariff ≤ {cur_sym}{max_p:.2f}"
+                )
+            else:
+                allow = True
+                status = "Tariff Sensor Unavailable"
+        elif mode == "Solar Surplus":
+            s_ent = str(self.data.get("solar_surplus_entity") or "").strip()
+            min_kw = float(self.data.get("solar_min_kw", 1.5))
+            raw_s = self._float(s_ent, 0.0) if s_ent else 0.0
+            # Normalize W -> kW when unit is W or magnitude > 50
+            st_obj = self.hass.states.get(s_ent) if (s_ent and self.hass) else None
+            unit = str(st_obj.attributes.get("unit_of_measurement", "")).lower() if st_obj else ""
+            solar_kw_val = (raw_s / 1000.0) if (unit == "w" or raw_s > 50.0) else raw_s
+            allow = solar_kw_val >= min_kw
+            status = (
+                f"Solar Charging ({solar_kw_val:.1f} kW)"
+                if allow
+                else f"Waiting for Solar ≥ {min_kw:.1f} kW"
+            )
+
+        hold = not allow
+        self.data["smart_charge_hold"] = hold
+        self.data["smart_charge_status"] = status
+        await self._async_set_charge_delivery(allow, solar_kw=solar_kw_val)
+        self.async_notify_listeners()
+        return {"mode": mode, "allow": allow, "hold": hold, "status": status}
+
+    # --------------------------------------- Multi-Slot Departure Scheduler
+    def _sanitize_departure_slots(self, raw_slots: list[Any]) -> list[dict[str, Any]]:
+        """Validate up to 3 named departure slots with per-day masks (0=Mon..6=Sun)."""
+        cleaned: list[dict[str, Any]] = []
+        for idx, item in enumerate(raw_slots[:3]):
+            if not isinstance(item, dict):
+                continue
+            sid = str(item.get("id") or f"slot_{idx + 1}")[:24]
+            name = str(item.get("name") or f"Slot {idx + 1}").strip()[:24] or f"Slot {idx + 1}"
+            t_obj = parse_time_str(str(item.get("time", "07:30:00")))
+            t_str = f"{t_obj.hour:02d}:{t_obj.minute:02d}:00"
+            raw_days = item.get("days")
+            if isinstance(raw_days, list):
+                days = sorted({int(d) for d in raw_days if isinstance(d, (int, float)) and 0 <= int(d) <= 6})
+            else:
+                days = [0, 1, 2, 3, 4]
+            cleaned.append(
+                {
+                    "id": sid,
+                    "name": name,
+                    "enabled": bool(item.get("enabled", False)),
+                    "time": t_str,
+                    "days": days or [0, 1, 2, 3, 4],
+                }
+            )
+        return cleaned
+
+    def read_outdoor_temp(self) -> float | None:
+        """Read outdoor temperature from configured weather entity, Kia ambient sensor, or weather.home."""
+        cands: list[str] = []
+        cfg_w = str(self.data.get("weather_entity") or "").strip()
+        if cfg_w:
+            cands.append(cfg_w)
+        p = self.prefix
+        cands.extend(
+            [
+                f"sensor.{p}_outside_temperature",
+                f"sensor.{p}_ambient_temperature",
+                "weather.home",
+                "weather.forecast_home",
+            ]
+        )
+        for eid in cands:
+            st = self.hass.states.get(eid) if self.hass else None
+            if st is None or st.state in ("unknown", "unavailable", ""):
+                continue
+            if eid.startswith("weather."):
+                raw_t = st.attributes.get("temperature")
+            else:
+                raw_t = st.state
+            if raw_t is not None:
+                try:
+                    return float(raw_t)
+                except (TypeError, ValueError):
+                    continue
+        return None
+
+    def _is_holiday_skip(self, target_dt: datetime, slot_days: list[int], now: datetime | None = None) -> bool:
+        """Return True when workday_entity reports a holiday for a weekday-only departure slot."""
+        wd_ent = str(self.data.get("workday_entity") or "").strip()
+        if not wd_ent or not self.hass:
+            return False
+        # Only skip holidays on weekday schedules (Mon-Fri subset)
+        if any(d >= 5 for d in slot_days):
+            return False
+        st = self.hass.states.get(wd_ent)
+        if st is None or st.state in ("unknown", "unavailable", ""):
+            return False
+        # Only check workday status when target is today (in local time)
+        now_dt = now or self._local_now()
+        if target_dt.date() == now_dt.date() and st.state == "off":
+            return True
+        return False
+
+    def _read_calendar_departure(self, now: datetime) -> tuple[datetime, time, str] | None:
+        """Read the next timed event within 48h from an optional configured calendar_entity."""
+        cal_ent = str(self.data.get("calendar_entity") or "").strip()
+        if not cal_ent or not self.hass:
+            return None
+        st = self.hass.states.get(cal_ent)
+        if st is None or not isinstance(st.attributes, dict):
+            return None
+        if bool(st.attributes.get("all_day", False)):
+            return None
+        raw_start = str(st.attributes.get("start_time") or "").strip()
+        if not raw_start or (" " not in raw_start and "T" not in raw_start):
+            return None
+        try:
+            cal_dt = datetime.fromisoformat(raw_start.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if cal_dt.tzinfo is None and now.tzinfo is not None:
+            cal_dt = cal_dt.replace(tzinfo=now.tzinfo)
+        elif cal_dt.tzinfo is not None and now.tzinfo is None:
+            cal_dt = cal_dt.replace(tzinfo=None)
+        if now < cal_dt <= now + timedelta(hours=48):
+            title = str(st.attributes.get("message") or "Calendar").strip()[:24] or "Calendar"
+            return (cal_dt, time(cal_dt.hour, cal_dt.minute, 0), title)
+        return None
+
+    def next_departure_slot(self, now: datetime) -> tuple[datetime, time, str] | None:
+        """Resolve the nearest upcoming enabled departure slot across multi-slot, calendar & legacy settings."""
+        raw_slots = self.data.get("departure_slots")
+        slots = self._sanitize_departure_slots(raw_slots) if isinstance(raw_slots, list) else []
+        enabled_slots = [s for s in slots if s["enabled"]]
+
+        # Backward compatibility: if no multi-slot schedules are enabled, synthesize slot 0 from legacy settings
+        legacy_ready = str(self.data.get("ready_by", "07:30:00"))
+        if not enabled_slots:
+            legacy_days = [0, 1, 2, 3, 4] if self.data.get("departure_weekdays", True) else [0, 1, 2, 3, 4, 5, 6]
+            enabled_slots = [{"id": "commute", "name": "Departure", "enabled": True, "time": legacy_ready, "days": legacy_days}]
+
+        best: tuple[datetime, time, str] | None = None
+        for slot in enabled_slots:
+            ready_t = parse_time_str(slot["time"])
+            days = slot["days"]
+            for day_off in range(0, 8):
+                cand = (now + timedelta(days=day_off)).replace(
+                    hour=ready_t.hour, minute=ready_t.minute, second=0, microsecond=0
+                )
+                if cand <= now:
+                    continue
+                if cand.weekday() not in days:
+                    continue
+                if self._is_holiday_skip(cand, days, now):
+                    continue
+                if best is None or cand < best[0]:
+                    best = (cand, ready_t, slot["name"])
+                break
+
+        cal_cand = self._read_calendar_departure(now)
+        if cal_cand is not None and (best is None or cal_cand[0] < best[0]):
+            best = cal_cand
+        return best
+
+    def read_next_departure_summary(self, now: datetime | None = None) -> dict[str, Any]:
+        """Return compact UI-friendly summary of the next upcoming scheduled departure."""
+        enabled = bool(self.data.get("departure_enabled", False))
+        skipped = bool(self.data.get("skip_next_departure", False))
+        if not enabled:
+            return {"enabled": False, "skipped": skipped, "slot": "", "ready_by": "", "weekday": "", "iso": ""}
+        cur = now or self._local_now()
+        nxt = self.next_departure_slot(cur)
+        if nxt is None:
+            return {"enabled": True, "skipped": skipped, "slot": "", "ready_by": "", "weekday": "", "iso": ""}
+        ready_dt, ready_t, slot_name = nxt
+        return {
+            "enabled": True,
+            "skipped": skipped,
+            "slot": slot_name,
+            "ready_by": ready_t.strftime("%H:%M"),
+            "weekday": ready_dt.strftime("%a"),
+            "iso": ready_dt.isoformat(),
+        }
+
     @callback
     def _handle_minute_tick(self, now: datetime) -> None:
-        if not self.data.get("departure_enabled", False):
-            return
+        # Keep KiaParkedDurationSensor live even when parked away or Departure Planner is off
+        if str(self.data.get("parked_since") or "") and (now.minute % 5 == 0):
+            self.async_notify_listeners()
+
         if not self.is_at_home():
             return
 
-        ready_t = parse_time_str(str(self.data.get("ready_by", "07:30:00")))
-        ready_dt = now.replace(hour=ready_t.hour, minute=ready_t.minute, second=0, microsecond=0)
-        if ready_dt <= now:
-            ready_dt = ready_dt + timedelta(days=1)
+        if now.minute % 5 == 0 and str(self.data.get("smart_charge_mode", "Off")) != "Off":
+            self.hass.async_create_task(self.async_evaluate_smart_charging(now))
 
-        if self.data.get("departure_weekdays", True) and ready_dt.weekday() >= 5:
+        if not self.data.get("departure_enabled", False):
             return
+
+        # Handle 1-tap "Skip Next Departure": probe 1 minute prior so ready_dt == now is still matched
+        if bool(self.data.get("skip_next_departure", False)):
+            probe = now.replace(second=0, microsecond=0) - timedelta(minutes=1)
+            due = self.next_departure_slot(probe)
+            if due is not None:
+                due_dt = due[0]
+                if (
+                    now.year == due_dt.year
+                    and now.month == due_dt.month
+                    and now.day == due_dt.day
+                    and now.hour == due_dt.hour
+                    and now.minute == due_dt.minute
+                ):
+                    self.set_value("skip_next_departure", False)
+            return
+
+        nxt = self.next_departure_slot(now)
+        if nxt is None:
+            return
+        ready_dt, ready_t, slot_name = nxt
 
         lead_min = float(self.data.get("departure_lead", 15.0))
         clim_dt = ready_dt - timedelta(minutes=lead_min)
 
-        if now.year == clim_dt.year and now.month == clim_dt.month and now.day == clim_dt.day and now.hour == clim_dt.hour and now.minute == clim_dt.minute:
-            self.hass.async_create_task(self._run_departure_climate(ready_t))
+        if (
+            now.year == clim_dt.year
+            and now.month == clim_dt.month
+            and now.day == clim_dt.day
+            and now.hour == clim_dt.hour
+            and now.minute == clim_dt.minute
+        ):
+            self.hass.async_create_task(self._run_departure_climate(ready_t, slot_name=slot_name))
 
         if now.minute % 5 == 0:
             self.hass.async_create_task(self._check_departure_charge(now, ready_dt, ready_t))
 
-    async def _run_departure_climate(self, ready_t: time) -> None:
+    async def _run_departure_climate(self, ready_t: time, *, slot_name: str = "Departure") -> None:
         is_c, lo, hi = self._climate_bounds()
-        default_dep = 21.0 if is_c else 70.0
-        raw_dep = float(self.data.get("departure_temp", default_dep))
-        dep_temp = float(max(lo, min(hi, int(round(raw_dep if lo <= raw_dep <= hi else default_dep)))))
-        self.set_value("target_temp", round(dep_temp, 0))
-        clim_ent = f"climate.{self.prefix}_climate_control"
-        if self.hass.states.get(clim_ent) is not None:
-            try:
-                await self.hass.services.async_call(
-                    "climate",
-                    "set_temperature",
-                    {"entity_id": clim_ent, "temperature": dep_temp},
-                    blocking=False,
-                )
-            except Exception:
-                pass
+        comfort_mode = str(self.data.get("departure_comfort_mode", "Auto by Weather"))
+        applied_preset = ""
+
+        if comfort_mode == "Winter Preset":
+            await self.async_apply_comfort_preset("winter")
+            applied_preset = "Winter"
+        elif comfort_mode == "Summer Preset":
+            await self.async_apply_comfort_preset("summer")
+            applied_preset = "Summer"
+        elif comfort_mode == "Auto by Weather":
+            outdoor = self.read_outdoor_temp()
+            cold_thresh = 7.0 if is_c else 45.0
+            hot_thresh = 27.0 if is_c else 80.0
+            if outdoor is not None and outdoor <= cold_thresh:
+                await self.async_apply_comfort_preset("winter")
+                applied_preset = f"Auto Winter ({round(outdoor)}°)"
+            elif outdoor is not None and outdoor >= hot_thresh:
+                await self.async_apply_comfort_preset("summer")
+                applied_preset = f"Auto Summer ({round(outdoor)}°)"
+
+        if not applied_preset:
+            default_dep = 21.0 if is_c else 70.0
+            raw_dep = float(self.data.get("departure_temp", default_dep))
+            dep_temp = float(max(lo, min(hi, int(round(raw_dep if lo <= raw_dep <= hi else default_dep)))))
+            self.set_value("target_temp", round(dep_temp, 0))
+            clim_ent = f"climate.{self.prefix}_climate_control"
+            if self.hass.states.get(clim_ent) is not None:
+                try:
+                    await self.hass.services.async_call(
+                        "climate",
+                        "set_temperature",
+                        {"entity_id": clim_ent, "temperature": dep_temp},
+                        blocking=False,
+                    )
+                except Exception:
+                    pass
         await self.async_hybrid_climate_start()
+        mode_note = f" ({applied_preset})" if applied_preset else ""
         await self.async_notify(
             f"{self.vehicle_name} Preconditioning",
-            f"Cabin preconditioning started for {ready_t.strftime('%H:%M')} departure.",
+            f"{slot_name} preconditioning started{mode_note} for {ready_t.strftime('%H:%M')} departure.",
             tag=f"{self.prefix}_departure_climate",
             actions=[{"action": self._notif_action("STOP_CLIMATE"), "title": "Stop Climate"}],
         )
@@ -1445,10 +2157,19 @@ class KiaCockpitManager:
     async def _check_departure_charge(self, now: datetime, ready_dt: datetime, ready_t: time) -> None:
         if not self.is_plugged_in() or self.is_charging():
             return
+        if bool(self.data.get("skip_next_departure", False)):
+            return
         if ready_dt <= now:
             ready_dt = ready_dt + timedelta(days=1)
         if self.data.get("departure_weekdays", True) and ready_dt.weekday() >= 5:
-            return
+            # Respect legacy weekday guard only when no weekend slot is enabled
+            slots = self.data.get("departure_slots") or []
+            weekend_enabled = any(
+                isinstance(s, dict) and s.get("enabled") and any(int(d) >= 5 for d in (s.get("days") or []))
+                for s in slots
+            )
+            if not weekend_enabled:
+                return
         ts = now.timestamp()
         if self._last_departure_charge_ts and (ts - self._last_departure_charge_ts) < 1800.0:
             return
@@ -1459,7 +2180,9 @@ class KiaCockpitManager:
             return
         cap = float(self.data["battery_kwh"])
         kw = max(float(self.data.get("home_charge_kw", DEFAULT_HOME_CHARGE_KW)), 1.0)
-        need_min = (max(limit - soc, 0.0) / 100.0) * cap / kw * 60.0
+        # Divide by AC wall-to-battery charge efficiency so 99.8 kWh EV9 packs finish on time!
+        eff = max(float(self.data.get("charge_efficiency", DEFAULT_CHARGE_EFFICIENCY)), 0.5)
+        need_min = ((max(limit - soc, 0.0) / 100.0) * cap / eff) / kw * 60.0
         est_min = max(
             self._float(f"sensor.{p}_ev_battery_charge_remaining_time", 0.0),
             self._float(f"sensor.{p}_charging_time_left", 0.0),
@@ -1469,7 +2192,7 @@ class KiaCockpitManager:
         start_dt = ready_dt - timedelta(minutes=total_min)
         if start_dt <= now < ready_dt:
             self._last_departure_charge_ts = ts
-            await self.async_safe_action("switch.turn_on", f"switch.{p}_ev_charging")
+            await self._async_set_charge_delivery(True)
             await self.async_notify(
                 f"{self.vehicle_name} Departure Charge",
                 f"Initiated charge to achieve target before {ready_t.strftime('%H:%M')}.",
@@ -1494,24 +2217,65 @@ class KiaCockpitManager:
             self.hass.async_create_task(self.async_refresh_vehicle())
 
     # ---------------------------------------------------- Cockpit Actions
+    def _record_api_call(self) -> None:
+        """Increment daily Kia Connect API wake/command counter."""
+        self.data["api_calls_today"] = int(self.data.get("api_calls_today") or 0) + 1
+        self._schedule_save()
+
+    def _set_command_feedback(self, *, status: str = "", error: str = "") -> None:
+        self.last_command_status = status
+        self.last_command_error = error
+        self.last_command_ts = dt_util.utcnow().timestamp()
+        self.async_notify_listeners()
+
     async def async_safe_action(
         self,
         target_action: str,
         target_entity: str,
         action_data: dict[str, Any] | None = None,
-    ) -> None:
-        """Execute a vehicle action with command-in-flight label tracking."""
+    ) -> bool:
+        """Execute a vehicle action with bounded retry for idempotent calls and live status feedback."""
         domain, _, service = target_action.partition(".")
         if not service:
-            return
+            return False
         label = self._label_for_action(target_action, target_entity)
         if label:
             self.set_pending_action(label)
         payload = {"entity_id": target_entity, **(action_data or {})}
-        try:
-            await self.hass.services.async_call(domain, service, payload, blocking=False)
-        except Exception as err:
-            _LOGGER.warning("safe_action %s on %s failed: %s", target_action, target_entity, err)
+        # Never retry button presses (horn/flash/force_update) to avoid double-triggering
+        idempotent = domain != "button"
+        max_attempts = 2 if idempotent else 1
+        last_err: Exception | None = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                await asyncio.wait_for(
+                    self.hass.services.async_call(domain, service, payload, blocking=True),
+                    timeout=12.0,
+                )
+                self._record_api_call()
+                done_lbl = label.rstrip("…").strip() if label else f"{domain}.{service}"
+                if domain in ("number", "select") and self.pending_action:
+                    self.set_pending_action("")
+                self._set_command_feedback(status=f"{done_lbl} sent", error="")
+                return True
+            except Exception as err:
+                last_err = err
+                _LOGGER.warning(
+                    "safe_action %s on %s attempt %d/%d failed: %s",
+                    target_action,
+                    target_entity,
+                    attempt,
+                    max_attempts,
+                    err,
+                )
+                if attempt < max_attempts:
+                    await asyncio.sleep(1.5)
+        self.set_pending_action("")
+        self._set_command_feedback(
+            status="",
+            error=f"{label.rstrip('…') or target_action} failed: {last_err}",
+        )
+        return False
 
     def _label_for_action(self, target_action: str, target_entity: str) -> str:
         p = self.prefix
@@ -1532,20 +2296,97 @@ class KiaCockpitManager:
             return "Refreshing…"
         return ""
 
-    async def async_refresh_vehicle(self) -> None:
-        """Force-refresh vehicle telemetry from Kia Connect."""
+    def wake_guard_block_reason(self, now_ts: float | None = None) -> str:
+        """Return a human-readable block reason if 12V-Safe Wake Guard should suppress a force refresh."""
+        if not bool(self.data.get("wake_guard_enabled", True)):
+            return ""
+        aux = self._float(f"sensor.{self.prefix}_car_battery_level", -1.0)
+        low_thresh = float(self.data.get("low_12v_threshold", DEFAULT_LOW_12V))
+        if aux > 0 and aux < low_thresh:
+            return f"12V Wake Guard active ({int(round(aux))}% < {int(round(low_thresh))}% floor)"
+        ts = now_ts if now_ts is not None else dt_util.utcnow().timestamp()
+        cooldown = max(0, int(self.data.get("wake_cooldown_sec", DEFAULT_WAKE_COOLDOWN_SEC)))
+        last_w = float(self.data.get("last_wake_ts") or 0.0)
+        if cooldown > 0 and last_w > 0 and (ts - last_w) < cooldown:
+            rem = int(round(cooldown - (ts - last_w)))
+            return f"Wake cooldown ({rem}s remaining)"
+        return ""
+
+    async def async_refresh_vehicle(self, *, force: bool = False) -> bool:
+        """Force-refresh vehicle telemetry from Kia Connect with 12V-Safe Wake Guard & daily counter."""
+        now_ts = dt_util.utcnow().timestamp()
+        if not force:
+            reason = self.wake_guard_block_reason(now_ts)
+            if reason:
+                _LOGGER.info("Suppressing refresh for %s: %s", self.prefix, reason)
+                self._set_command_feedback(status="", error=reason)
+                return False
+
         btn = f"button.{self.prefix}_force_update"
         self.set_pending_action("Refreshing…")
-        if self.hass.states.get(btn) is not None:
-            await self.hass.services.async_call("button", "press", {"entity_id": btn}, blocking=False)
-        elif self.hass.services.has_service("kia_uvo", "force_update"):
+        self.data["last_wake_ts"] = now_ts
+        self._record_api_call()
+        try:
+            if self.hass.states.get(btn) is not None:
+                await self.hass.services.async_call("button", "press", {"entity_id": btn}, blocking=False)
+                self._set_command_feedback(status="Vehicle refresh requested", error="")
+                return True
+            if self.hass.services.has_service("kia_uvo", "force_update"):
+                dev_id = self.get_kia_device_id()
+                data = {"device_id": dev_id} if dev_id else {}
+                await self.hass.services.async_call("kia_uvo", "force_update", data, blocking=False)
+                self._set_command_feedback(status="Vehicle refresh requested", error="")
+                return True
+        except Exception as err:
+            self.set_pending_action("")
+            self._set_command_feedback(status="", error=f"Refresh failed: {err}")
+            return False
+        return False
+
+    async def async_set_v2l_limit(self, limit_pct: int) -> bool:
+        """Set E-GMP V2L minimum HV battery discharge floor (20%–80%)."""
+        v2l = self.read_v2l_status()
+        clamped = max(int(v2l["min_pct"]), min(int(v2l["max_pct"]), int(round(limit_pct))))
+        ent = str(v2l.get("limit_entity") or "")
+        if ent:
+            return await self.async_safe_action("number.set_value", ent, {"value": clamped})
+        if self.hass.services.has_service("kia_uvo", "set_v2l_limit"):
             dev_id = self.get_kia_device_id()
-            data = {"device_id": dev_id} if dev_id else {}
-            await self.hass.services.async_call("kia_uvo", "force_update", data, blocking=False)
+            payload: dict[str, Any] = {"limit": clamped}
+            if dev_id:
+                payload["device_id"] = dev_id
+            self.set_pending_action(f"V2L Floor {clamped}%…")
+            try:
+                await self.hass.services.async_call("kia_uvo", "set_v2l_limit", payload, blocking=True)
+                self._record_api_call()
+                self.set_pending_action("")
+                self._set_command_feedback(status=f"V2L floor set to {clamped}%", error="")
+                return True
+            except Exception as err:
+                self.set_pending_action("")
+                self._set_command_feedback(status="", error=f"V2L limit failed: {err}")
+        return False
 
     def _climate_bounds(self) -> tuple[bool, int, int]:
-        clim = self.hass.states.get(f"climate.{self.prefix}_climate_control")
-        is_c = bool(clim and clim.attributes.get("temperature_unit") == "°C")
+        """Detect Celsius vs Fahrenheit from HA Core unit config, climate attributes, or min_temp."""
+        is_c = False
+        ha_cfg = getattr(self.hass, "config", None)
+        ha_units = getattr(ha_cfg, "units", None)
+        ha_temp_unit = getattr(ha_units, "temperature_unit", None)
+        if ha_temp_unit is not None:
+            is_c = str(ha_temp_unit) == "°C"
+        else:
+            clim = self.hass.states.get(f"climate.{self.prefix}_climate_control")
+            if clim is not None:
+                if clim.attributes.get("temperature_unit") == "°C":
+                    is_c = True
+                else:
+                    try:
+                        mt = float(clim.attributes.get("min_temp", 60))
+                        if mt < 40.0:
+                            is_c = True
+                    except (TypeError, ValueError):
+                        pass
         return (is_c, 17 if is_c else 62, 27 if is_c else 82)
 
     def _effective_target_temp(self) -> int:
@@ -1696,7 +2537,9 @@ class KiaCockpitManager:
             await self.hass.services.async_call("ha_kia_hyundai", "start_climate", payload, blocking=False)
             if self.hass.services.has_service("kia_uvo", "update"):
                 await asyncio.sleep(4)
-                await self.hass.services.async_call("kia_uvo", "update", {}, blocking=False)
+                kia_dev = self.get_kia_device_id()
+                upd = {"device_id": kia_dev} if kia_dev else {}
+                await self.hass.services.async_call("kia_uvo", "update", upd, blocking=False)
             return
 
         dev_id = self.get_kia_device_id()
@@ -1722,7 +2565,9 @@ class KiaCockpitManager:
             await self.hass.services.async_call("button", "press", {"entity_id": stop_btn}, blocking=False)
             if self.hass.services.has_service("kia_uvo", "update"):
                 await asyncio.sleep(4)
-                await self.hass.services.async_call("kia_uvo", "update", {}, blocking=False)
+                kia_dev = self.get_kia_device_id()
+                upd = {"device_id": kia_dev} if kia_dev else {}
+                await self.hass.services.async_call("kia_uvo", "update", upd, blocking=False)
             return
         target_sw = f"switch.{p}_climate"
         if self.hass.states.get(target_sw) is not None:
@@ -1750,10 +2595,14 @@ class KiaCockpitManager:
             return
         if self.hass.services.has_service("kia_uvo", "start_climate"):
             temp = self._effective_target_temp()
+            dev_id = self.get_kia_device_id()
+            payload: dict[str, Any] = {"climate": True, "temperature": temp, "defrost": True, "heating": "4"}
+            if dev_id:
+                payload["device_id"] = dev_id
             await self.hass.services.async_call(
                 "kia_uvo",
                 "start_climate",
-                {"climate": True, "temperature": temp, "defrost": True, "heating": "4"},
+                payload,
                 blocking=False,
             )
 
@@ -1925,9 +2774,11 @@ class KiaCockpitManager:
         if self.hass.services.has_service("kia_uvo", "set_windows"):
             try:
                 await self.hass.services.async_call("kia_uvo", "set_windows", payload, blocking=False)
+                self._record_api_call()
                 if self.hass.services.has_service("kia_uvo", "update"):
                     await asyncio.sleep(4)
-                    await self.hass.services.async_call("kia_uvo", "update", {}, blocking=False)
+                    upd = {"device_id": dev_id} if dev_id else {}
+                    await self.hass.services.async_call("kia_uvo", "update", upd, blocking=False)
             except Exception as err:
                 _LOGGER.warning("set_windows_action failed (region may not support remote windows): %s", err)
             finally:
@@ -1941,10 +2792,23 @@ class KiaCockpitManager:
         return updated
 
     async def async_apply_off_peak_schedule(self, mode_option: str | None = None) -> None:
-        """Push off-peak TOU charging mode and start/end window to vehicle via Kia UVO."""
+        """Push off-peak TOU charging mode and start/end window to vehicle via Kia UVO (or local scheduler)."""
         if mode_option:
             self.set_value("off_peak_mode", mode_option)
         ui_mode = str(self.data.get("off_peak_mode", "Off"))
+        caps = self.read_regional_capabilities()
+        cloud_ok = self.hass.services.has_service("kia_uvo", "set_off_peak_charging") and bool(
+            caps.get("off_peak", False)
+        )
+        if not cloud_ok:
+            # Region lacks cloud TOU API (e.g. USA) — delegate transparently to local Smart Charging engine
+            self.set_value("smart_charge_mode", "Off-Peak Window" if ui_mode != "Off" else "Off")
+            await self.async_evaluate_smart_charging()
+            self._set_command_feedback(
+                status="Local Off-Peak schedule active" if ui_mode != "Off" else "Local Off-Peak disabled",
+                error="",
+            )
+            return
         api_mode = "time" if ui_mode == "Off-Peak Only" else ("target" if ui_mode == "Prefer Off-Peak" else "off")
         payload: dict[str, Any] = {"mode": api_mode}
         if api_mode != "off":
@@ -1956,6 +2820,7 @@ class KiaCockpitManager:
         self.set_pending_action("Disabling Off-Peak…" if api_mode == "off" else "Setting Off-Peak…")
         if self.hass.services.has_service("kia_uvo", "set_off_peak_charging"):
             await self.hass.services.async_call("kia_uvo", "set_off_peak_charging", payload, blocking=False)
+            self._record_api_call()
 
     def apply_model_preset(self, model: str) -> dict[str, Any]:
         """Apply Kia EV model preset (EV9, EV6, Niro EV, EV3) battery size and port calibration."""
@@ -1986,11 +2851,14 @@ class KiaCockpitManager:
             ("battery_kwh", 20.0, 200.0),
             ("electricity_rate", 0.0, 2.0),
             ("dc_rate", 0.0, 3.0),
+            ("tariff_max_price", 0.0, 3.0),
+            ("solar_min_kw", 0.5, 11.0),
+            ("wake_cooldown_sec", 0.0, 3600.0),
         ):
             if key in updates and updates[key] is not None:
                 try:
                     num = float(updates[key])
-                    self.data[key] = max(lo, min(hi, num))
+                    self.data[key] = int(round(max(lo, min(hi, num)))) if key == "wake_cooldown_sec" else max(lo, min(hi, num))
                     changed = True
                 except (TypeError, ValueError):
                     pass
@@ -2019,6 +2887,29 @@ class KiaCockpitManager:
             if nm:
                 self.data["evse_name"] = nm[:48]
                 changed = True
+        for ent_key in (
+            "evse_power_entity",
+            "evse_energy_entity",
+            "evse_status_entity",
+            "evse_cost_entity",
+            "evse_control_entity",
+            "evse_amp_entity",
+            "tariff_entity",
+            "solar_surplus_entity",
+            "weather_entity",
+            "workday_entity",
+            "calendar_entity",
+        ):
+            if ent_key in updates and updates[ent_key] is not None:
+                val = str(updates[ent_key]).strip()[:120]
+                if val != str(self.data.get(ent_key, "")):
+                    evse_changed = True
+                self.data[ent_key] = val
+                changed = True
+        for bool_key in ("wake_guard_enabled", "skip_next_departure"):
+            if bool_key in updates and updates[bool_key] is not None:
+                self.data[bool_key] = bool(updates[bool_key])
+                changed = True
         if "soc_bar_style" in updates and updates["soc_bar_style"] is not None:
             style = str(updates["soc_bar_style"]).strip()
             if style in SOC_BAR_STYLES:
@@ -2028,6 +2919,27 @@ class KiaCockpitManager:
             tl = str(updates["tablet_layout"]).strip()
             if tl in TABLET_LAYOUTS:
                 self.data["tablet_layout"] = tl
+                changed = True
+        if "smart_charge_mode" in updates and updates["smart_charge_mode"] is not None:
+            scm = str(updates["smart_charge_mode"]).strip()
+            if scm in SMART_CHARGE_MODES:
+                self.data["smart_charge_mode"] = scm
+                if scm == "Off":
+                    self.data["smart_charge_hold"] = False
+                    self.data["smart_charge_status"] = "Idle"
+                changed = True
+        if "departure_comfort_mode" in updates and updates["departure_comfort_mode"] is not None:
+            dcm = str(updates["departure_comfort_mode"]).strip()
+            if dcm in DEPARTURE_COMFORT_MODES:
+                self.data["departure_comfort_mode"] = dcm
+                changed = True
+        if "departure_slots" in updates and isinstance(updates["departure_slots"], list):
+            cleaned_slots = self._sanitize_departure_slots(updates["departure_slots"])
+            if cleaned_slots:
+                self.data["departure_slots"] = cleaned_slots
+                # Sync primary ready_by to first enabled slot for backward compatibility
+                first_on = next((s for s in cleaned_slots if s["enabled"]), cleaned_slots[0])
+                self.data["ready_by"] = first_on["time"]
                 changed = True
         if evse_changed and self._unsubs:
             self._reattach_listeners()
@@ -2046,6 +2958,9 @@ class KiaCockpitManager:
             "evse_name": self.data.get("evse_name"),
             "soc_bar_style": self.data.get("soc_bar_style", "Classic EV"),
             "tablet_layout": self.data.get("tablet_layout", "Auto"),
+            "smart_charge_mode": self.data.get("smart_charge_mode", "Off"),
+            "departure_comfort_mode": self.data.get("departure_comfort_mode", "Auto by Weather"),
+            "wake_guard_enabled": bool(self.data.get("wake_guard_enabled", True)),
         }
 
     def auto_detect_evse(self) -> dict[str, Any] | None:

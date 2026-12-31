@@ -111,7 +111,7 @@ def _register_services(hass: HomeAssistant) -> None:
     async def _handle_refresh_vehicle(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
-            await mgr.async_refresh_vehicle()
+            await mgr.async_refresh_vehicle(force=bool(call.data.get("force", False)))
 
     async def _handle_hybrid_climate_start(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
@@ -213,6 +213,22 @@ def _register_services(hass: HomeAssistant) -> None:
                 str(call.data.get("mode", "0")),
             )
 
+    async def _handle_set_v2l_limit(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_set_v2l_limit(int(call.data.get("limit_pct", 20)))
+
+    async def _handle_evaluate_smart_charging(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_evaluate_smart_charging()
+
+    async def _handle_export_sessions(call: ServiceCall) -> dict[str, Any]:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is None:
+            return {"format": "json", "count": 0, "sessions": []}
+        return mgr.export_sessions(str(call.data.get("format", "json")))
+
     async def _handle_notify(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
@@ -238,11 +254,23 @@ def _register_services(hass: HomeAssistant) -> None:
         ("charge_port_action", _handle_charge_port_action),
         ("set_charge_current", _handle_set_charge_current),
         ("set_windows_action", _handle_set_windows_action),
+        ("set_v2l_limit", _handle_set_v2l_limit),
         ("shift_off_peak_time", _handle_shift_off_peak_time),
         ("apply_off_peak_schedule", _handle_apply_off_peak_schedule),
+        ("evaluate_smart_charging", _handle_evaluate_smart_charging),
         ("apply_model_preset", _handle_apply_model_preset),
         ("update_config", _handle_update_config),
         ("auto_detect_evse", _handle_auto_detect_evse),
         ("notify", _handle_notify),
     ):
         hass.services.async_register(DOMAIN, name, handler)
+
+    # Register export_sessions with SupportsResponse.OPTIONAL when available in HA Core
+    try:
+        from homeassistant.core import SupportsResponse
+
+        hass.services.async_register(
+            DOMAIN, "export_sessions", _handle_export_sessions, supports_response=SupportsResponse.OPTIONAL
+        )
+    except Exception:
+        hass.services.async_register(DOMAIN, "export_sessions", _handle_export_sessions)

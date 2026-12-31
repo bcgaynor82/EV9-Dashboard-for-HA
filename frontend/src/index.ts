@@ -1,4 +1,4 @@
-import { css, LitElement, html, PropertyValues } from "lit";
+import { css, LitElement, html, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { atelierTokens } from "./theme";
 import { cockpitStyles, renderCockpit } from "./cockpit";
@@ -22,9 +22,12 @@ import {
   CockpitCardConfig,
   CockpitHelper,
   CockpitView,
+  ConfirmRequest,
+  DiscoveredVehicle,
   discoverKiaVehicles,
   fireHaptic,
   HomeAssistant,
+  ToastNotice,
 } from "./types";
 
 const VIEW_TITLES: Record<CockpitView, string> = {
@@ -40,6 +43,9 @@ const VIEW_TITLES: Record<CockpitView, string> = {
 
 const inCardNavStyles = css`
   .kia-subview-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -48,7 +54,9 @@ const inCardNavStyles = css`
     margin: 0 auto 10px;
     padding: 6px 8px;
     border-radius: 999px;
-    background: var(--kia-surface-card);
+    background: light-dark(rgba(255, 255, 255, 0.88), rgba(11, 21, 36, 0.84));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--kia-border);
     box-shadow: var(--kia-shadow-card);
   }
@@ -63,7 +71,7 @@ const inCardNavStyles = css`
     border: 1px solid var(--kia-border-soft);
     color: var(--kia-text-primary);
     font-size: 11.5px;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     font-family: inherit;
   }
@@ -86,9 +94,9 @@ const inCardNavStyles = css`
 `;
 
 /**
- * Turnkey Kia EV Cockpit Card (v4.0.0 — Native Lovelace 7-Subview Strategy + Standalone Single Card).
+ * Turnkey Kia EV Cockpit Card (v4.1.0 — Native Lovelace 7-Subview Strategy + Standalone Single Card).
  * Zero external HACS dependencies: native Lit Web Components, embedded core HA map & history-graph,
- * bundled hero assets, selectable tablet/wide layouts, light-dark() adaptive theming & paginated studios.
+ * native <dialog> confirmation sheet, optimistic steppers, local smart charging & multi-slot departure.
  */
 @customElement("kia-ev-cockpit-card")
 export class KiaEvCockpitCard extends LitElement {
@@ -103,15 +111,26 @@ export class KiaEvCockpitCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @property({ attribute: false }) public config?: CockpitCardConfig;
   @state() private _localView: CockpitView | null = null;
+  @state() private _confirmReq: ConfirmRequest | null = null;
+  @state() private _toast: ToastNotice | null = null;
+  @state() private _vehicleOverride: DiscoveredVehicle | null = null;
+  @state() private _isWideAuto = typeof window !== "undefined" && window.innerWidth >= 1280;
+
   private _ignorePopUntil = 0;
+  private _toastTimer?: number;
+  private _lastFeedbackTs = 0;
+  private _resizeObserver?: ResizeObserver;
+  private _pressedOutsideDialog = false;
 
   private _onKiaNavigate = (e: Event): void => {
     const ce = e as CustomEvent<{ view?: CockpitView }>;
     const target = ce.detail?.view;
     if (!target) return;
     // Intercept navigation in-card unless explicitly configured for multi-subview Lovelace routing
+    // (if the user switched vehicles in-card via the Multi-EV switcher, stay in-card so studios keep the selected vehicle)
     const baseView = this.config?.view || "cockpit";
-    const useInCard = this.config?.navigation_mode !== "subview" && baseView === "cockpit";
+    const useInCard =
+      (this.config?.navigation_mode !== "subview" || this._vehicleOverride !== null) && baseView === "cockpit";
     if (!useInCard) return;
 
     ce.preventDefault();
@@ -136,9 +155,93 @@ export class KiaEvCockpitCard extends LitElement {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
+  private _onKiaConfirm = (e: Event): void => {
+    const req = (e as CustomEvent<ConfirmRequest>).detail;
+    if (!req) return;
+    this._confirmReq = req;
+    void this.updateComplete.then(() => {
+      const dlg = this.shadowRoot?.querySelector<HTMLDialogElement>("dialog.kia-confirm-dialog");
+      if (dlg && !dlg.open) {
+        dlg.returnValue = "";
+        dlg.showModal();
+      }
+    });
+  };
+
+  private _onKiaToast = (e: Event): void => {
+    const notice = (e as CustomEvent<ToastNotice>).detail;
+    if (!notice?.text) return;
+    this._presentToast(notice);
+  };
+
+  private _onKiaSwitchVehicle = (e: Event): void => {
+    const v = (e as CustomEvent<DiscoveredVehicle>).detail;
+    if (!v?.prefix) return;
+    this._vehicleOverride = v;
+    this._lastFeedbackTs = 0;
+    this._presentToast({ text: `Switched to ${v.name}`, tone: "info" });
+  };
+
+  private _presentToast(notice: ToastNotice): void {
+    if (this._toastTimer !== undefined) {
+      window.clearTimeout(this._toastTimer);
+      this._toastTimer = undefined;
+    }
+    this._toast = notice;
+    this._toastTimer = window.setTimeout(() => {
+      const toastEl = this.shadowRoot?.querySelector(".kia-toast");
+      // Pause dismissal while keyboard focus is inside the toast
+      if (toastEl && this.shadowRoot?.activeElement && toastEl.contains(this.shadowRoot.activeElement)) {
+        return;
+      }
+      this._toast = null;
+      this._toastTimer = undefined;
+    }, 4500);
+  }
+
+  private _dismissToast = (): void => {
+    if (this._toastTimer !== undefined) {
+      window.clearTimeout(this._toastTimer);
+      this._toastTimer = undefined;
+    }
+    this._toast = null;
+  };
+
+  private _onDialogClose = (e: Event): void => {
+    const dlg = e.currentTarget as HTMLDialogElement;
+    const choice = dlg.returnValue;
+    dlg.returnValue = "";
+    const req = this._confirmReq;
+    this._confirmReq = null;
+    if (choice === "confirm" && req) {
+      fireHaptic(this, "medium");
+      req.onConfirm();
+    }
+  };
+
+  private _isOutsideDialog(e: PointerEvent, dlg: HTMLDialogElement): boolean {
+    const r = dlg.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  }
+
+  private _onDialogPointerDown = (e: PointerEvent): void => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const dlg = e.currentTarget as HTMLDialogElement;
+    this._pressedOutsideDialog = this._isOutsideDialog(e, dlg);
+  };
+
+  private _onDialogPointerUp = (e: PointerEvent): void => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const dlg = e.currentTarget as HTMLDialogElement;
+    if (this._pressedOutsideDialog && this._isOutsideDialog(e, dlg)) {
+      dlg.close("cancel");
+    }
+    this._pressedOutsideDialog = false;
+  };
+
   private _onPopState = (e: PopStateEvent): void => {
     const baseView = this.config?.view || "cockpit";
-    if (this.config?.navigation_mode === "subview" || baseView !== "cockpit") return;
+    if ((this.config?.navigation_mode === "subview" && this._vehicleOverride === null) || baseView !== "cockpit") return;
     if (Date.now() < this._ignorePopUntil) {
       this._ignorePopUntil = 0;
       return;
@@ -150,12 +253,32 @@ export class KiaEvCockpitCard extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener("kia-navigate", this._onKiaNavigate);
+    this.addEventListener("kia-confirm", this._onKiaConfirm);
+    this.addEventListener("kia-toast", this._onKiaToast);
+    this.addEventListener("kia-switch-vehicle", this._onKiaSwitchVehicle);
     window.addEventListener("popstate", this._onPopState);
+    if (typeof ResizeObserver !== "undefined") {
+      this._resizeObserver = new ResizeObserver((entries) => {
+        const w = entries[0]?.contentRect?.width ?? this.clientWidth;
+        const wide = w >= 1280;
+        if (wide !== this._isWideAuto) this._isWideAuto = wide;
+      });
+      this._resizeObserver.observe(this);
+    }
   }
 
   public disconnectedCallback(): void {
     this.removeEventListener("kia-navigate", this._onKiaNavigate);
+    this.removeEventListener("kia-confirm", this._onKiaConfirm);
+    this.removeEventListener("kia-toast", this._onKiaToast);
+    this.removeEventListener("kia-switch-vehicle", this._onKiaSwitchVehicle);
     window.removeEventListener("popstate", this._onPopState);
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = undefined;
+    if (this._toastTimer !== undefined) {
+      window.clearTimeout(this._toastTimer);
+      this._toastTimer = undefined;
+    }
     super.disconnectedCallback();
   }
 
@@ -191,6 +314,7 @@ export class KiaEvCockpitCard extends LitElement {
       ...config,
     };
     this._localView = null;
+    this._vehicleOverride = null;
     this._syncThemeAttr(this.config.theme_mode || "Auto");
   }
 
@@ -198,10 +322,31 @@ export class KiaEvCockpitCard extends LitElement {
     return this.config?.view === "cockpit" ? 7 : 5;
   }
 
+  private _effectiveConfig(): CockpitCardConfig {
+    const base = this.config || { type: "custom:kia-ev-cockpit-card" };
+    if (!this._vehicleOverride) return base;
+    return {
+      ...base,
+      vehicle_prefix: this._vehicleOverride.prefix,
+      vehicle_name: this._vehicleOverride.name,
+      hero_image: this._vehicleOverride.heroImage,
+    };
+  }
+
   protected updated(_changed: PropertyValues): void {
     if (!this.hass || !this.config) return;
-    const helper = new CockpitHelper(this.hass, this.config);
+    const helper = new CockpitHelper(this.hass, this._effectiveConfig());
     this._syncThemeAttr(helper.themeMode);
+
+    // Surface new backend command errors (e.g. 12V Wake Guard block or Kia Connect failure) as a non-blocking toast
+    const fb = helper.commandFeedback;
+    if (fb.ts > 0 && fb.ts !== this._lastFeedbackTs) {
+      const firstInit = this._lastFeedbackTs === 0;
+      this._lastFeedbackTs = fb.ts;
+      if (!firstInit && fb.error) {
+        this._presentToast({ text: fb.error, tone: fb.error.includes("Wake") ? "warning" : "error" });
+      }
+    }
   }
 
   private _syncThemeAttr(mode: "Auto" | "Light" | "Dark"): void {
@@ -225,8 +370,9 @@ export class KiaEvCockpitCard extends LitElement {
 
   protected render() {
     if (!this.hass || !this.config) return html``;
-    const helper = new CockpitHelper(this.hass, this.config);
-    const baseView: CockpitView = this.config.view || "cockpit";
+    const effCfg = this._effectiveConfig();
+    const helper = new CockpitHelper(this.hass, effCfg);
+    const baseView: CockpitView = effCfg.view || "cockpit";
     const view: CockpitView = this._localView || baseView;
     const showBackBar = this._localView !== null && this._localView !== "cockpit";
 
@@ -255,23 +401,74 @@ export class KiaEvCockpitCard extends LitElement {
         break;
       case "cockpit":
       default:
-        content = renderCockpit(this, helper);
+        content = renderCockpit(this, helper, this._isWideAuto);
         break;
     }
 
-    if (!showBackBar) return content;
+    const req = this._confirmReq;
+    const showToastEl = Boolean(this._toast && !req);
 
     return html`
       <div>
-        <div class="kia-subview-bar">
-          <button type="button" class="kia-btn kia-back-btn" @click=${this._goBack}>
-            <ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:17px"></ha-icon>
-            Back
-          </button>
-          <span class="kia-subview-title">${VIEW_TITLES[view]}</span>
-          <span class="kia-badge sky" style="flex-shrink:0;">${helper.liveVehicleName}</span>
-        </div>
+        ${showBackBar
+          ? html`
+              <div class="kia-subview-bar">
+                <button type="button" class="kia-btn kia-back-btn" @click=${this._goBack}>
+                  <ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:17px"></ha-icon>
+                  Back
+                </button>
+                <span class="kia-subview-title">${VIEW_TITLES[view]}</span>
+                <span class="kia-badge sky" style="flex-shrink:0;">${helper.liveVehicleName}</span>
+              </div>
+            `
+          : nothing}
         ${content}
+
+        <!-- Native <dialog> Atelier Confirmation Sheet (replaces blocking window.confirm) -->
+        <dialog
+          class="kia-confirm-dialog"
+          closedby="any"
+          aria-labelledby="kia-confirm-title"
+          @close=${this._onDialogClose}
+          @pointerdown=${this._onDialogPointerDown}
+          @pointerup=${this._onDialogPointerUp}
+        >
+          ${req
+            ? html`
+                <h2 id="kia-confirm-title" class="kia-confirm-title">${req.title}</h2>
+                <p class="kia-confirm-msg">${req.message}</p>
+                <form method="dialog" class="kia-confirm-actions">
+                  <button type="submit" value="cancel" class="kia-btn kia-confirm-btn" autofocus>Cancel</button>
+                  <button
+                    type="submit"
+                    value="confirm"
+                    class="kia-btn kia-confirm-btn tone-${req.tone || "sky"}"
+                  >
+                    ${req.confirmLabel}
+                  </button>
+                </form>
+              `
+            : nothing}
+        </dialog>
+
+        <!-- Accessible Non-Blocking Status Toast Region (suppressed while modal dialog is open) -->
+        <div class="kia-toast-region" role="region" aria-label="Status notifications">
+          ${showToastEl && this._toast
+            ? html`
+                <div class="kia-toast tone-${this._toast.tone || "info"}" role="status" aria-live="polite">
+                  <span>${this._toast.text}</span>
+                  <button
+                    type="button"
+                    class="kia-btn kia-toast-close"
+                    aria-label="Dismiss notification"
+                    @click=${this._dismissToast}
+                  >
+                    <ha-icon icon="mdi:close" style="--mdc-icon-size:14px"></ha-icon>
+                  </button>
+                </div>
+              `
+            : nothing}
+        </div>
       </div>
     `;
   }

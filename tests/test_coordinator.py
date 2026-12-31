@@ -135,6 +135,8 @@ def _install_ha_stubs() -> None:
 
     class SensorDeviceClass:
         ENERGY = "energy"
+        ENERGY_STORAGE = "energy_storage"
+        MONETARY = "monetary"
         POWER = "power"
 
     class SensorStateClass:
@@ -527,12 +529,23 @@ def test_model_presets_ac_current_off_peak_and_notifications() -> None:
     assert ("kia_uvo", "set_charging_current", {"level": "3"}) in hass.services.calls
 
     assert mgr.shift_off_peak_time("start", -30) == "23:30:00"
+    # EU vehicle (region 1) supports cloud set_off_peak_charging
+    eu_entry = types.SimpleNamespace(entry_id="kia1", data={"region": 1, "brand": 1})
+    hass.config_entries = types.SimpleNamespace(async_entries=lambda dom: [eu_entry] if dom == "kia_uvo" else [])
     asyncio.run(mgr.async_apply_off_peak_schedule("Off-Peak Only"))
     assert (
         "kia_uvo",
         "set_off_peak_charging",
         {"mode": "time", "off_peak_start_time": "23:30:00", "off_peak_end_time": "06:00:00"},
     ) in hass.services.calls
+
+    # USA vehicle (region 3) lacks cloud off-peak API -> delegates to local Smart Charging engine
+    hass.services.calls.clear()
+    us_entry = types.SimpleNamespace(entry_id="kia1", data={"region": 3, "brand": 1})
+    hass.config_entries = types.SimpleNamespace(async_entries=lambda dom: [us_entry] if dom == "kia_uvo" else [])
+    asyncio.run(mgr.async_apply_off_peak_schedule("Off-Peak Only"))
+    assert mgr.data["smart_charge_mode"] == "Off-Peak Window"
+    assert not any(c[1] == "set_off_peak_charging" for c in hass.services.calls)
 
     asyncio.run(mgr.async_charge_port_action("open"))
     assert ("kia_uvo", "open_charge_port", {}) in hass.services.calls
@@ -574,7 +587,7 @@ def test_actionable_notification_events() -> None:
 
 
 # ---------------------------------------------- All 6 Entity Platforms Setup
-def test_all_six_platforms_register_36_entities() -> None:
+def test_all_six_platforms_register_48_entities() -> None:
     hass, mgr = _make_manager()
     entry = mgr.entry
     hass.data[DOMAIN] = {entry.entry_id: mgr}
@@ -593,14 +606,14 @@ def test_all_six_platforms_register_36_entities() -> None:
         counts[name] = len(added)
 
     assert counts == {
-        "sensor": 13,
+        "sensor": 18,
         "binary_sensor": 2,
-        "switch": 5,
+        "switch": 7,
         "number": 8,
-        "select": 8,
+        "select": 10,
         "time": 3,
     }
-    assert sum(counts.values()) == 39
+    assert sum(counts.values()) == 48
 
     # Verify zero-YAML strategy discovery metadata on KiaHybridComfortAvailableSensor
     bs_entities: list[Any] = []
@@ -954,3 +967,292 @@ def test_tablet_layout_select_and_config() -> None:
     assert mgr.data["tablet_layout"] == "3-Col Wide"
     assert tl_ent.current_option == "3-Col Wide"
 
+
+def test_celsius_config_units_wake_guard_retries_and_v2l() -> None:
+    hass, mgr = _make_manager()
+    # HA Core Celsius unit detection via hass.config.units.temperature_unit (no climate attribute needed!)
+    hass.config = types.SimpleNamespace(units=types.SimpleNamespace(temperature_unit="°C"))
+    is_c, lo, hi = mgr._climate_bounds()
+    assert (is_c, lo, hi) == (True, 17, 27)
+
+    # 12V-Safe Wake Guard blocks refresh when 12V is below threshold, unless force=True
+    hass.states.set("sensor.ev9_car_battery_level", "52")
+    hass.states.set("button.ev9_force_update", "unknown")
+    assert asyncio.run(mgr.async_refresh_vehicle(force=False)) is False
+    assert "12V Wake Guard" in mgr.last_command_error
+    assert mgr.data["api_calls_today"] == 0
+    assert asyncio.run(mgr.async_refresh_vehicle(force=True)) is True
+    assert mgr.data["api_calls_today"] == 1
+
+    # Cooldown blocks immediate second non-forced refresh even when 12V recovers
+    hass.states.set("sensor.ev9_car_battery_level", "84")
+    assert asyncio.run(mgr.async_refresh_vehicle(force=False)) is False
+    assert "cooldown" in mgr.last_command_error.lower()
+
+    # V2L reader & limit setter
+    hass.states.set("sensor.ev9_ev_battery_level", "70")
+    hass.states.set("number.ev9_v2l_limit", "30", {"min": 20, "max": 80})
+    v2l = mgr.read_v2l_status()
+    assert v2l["available"] is True
+    assert v2l["limit_pct"] == 30
+    assert v2l["usable_kwh"] > 35.0
+    assert asyncio.run(mgr.async_set_v2l_limit(40)) is True
+    assert ("number", "set_value", {"entity_id": "number.ev9_v2l_limit", "value": 40}) in hass.services.calls
+
+
+def test_cumulative_evse_delta_session_history_and_ha_energy_sensors() -> None:
+    hass, mgr = _make_manager(evse_preset="zaptec", evse_prefix="garage")
+    hass.states.set("device_tracker.ev9_location", "home")
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "on")
+    hass.states.set("sensor.ev9_ev_battery_level", "40")
+    hass.states.set("sensor.ev9_ev_range", "120")
+    hass.states.set("sensor.ev9_odometer", "8000")
+    hass.states.set("sensor.garage_charger_mode", "charging")
+    hass.states.set("sensor.garage_charge_power", "7.4", {"unit_of_measurement": "kW"})
+    # Cumulative lifetime Zaptec meter starts at 1200.0 kWh
+    hass.states.set("sensor.garage_energy_meter", "1200.0", {"unit_of_measurement": "kWh"})
+
+    assert mgr.record_session_start(now_ts=10000.0) is True
+    assert mgr.data["evse_start_meter_kwh"] == 1200.0
+    assert mgr.data["evse_peak_kwh"] == 0.0
+
+    # Meter advances +25.5 kWh to 1225.5 kWh
+    hass.states.set("sensor.ev9_ev_battery_level", "63")
+    hass.states.set("sensor.ev9_ev_range", "190")
+    hass.states.set("sensor.garage_energy_meter", "1225.5", {"unit_of_measurement": "kWh"})
+    mgr.track_evse_peaks()
+    assert mgr.read_session_evse_kwh() == 25.5
+
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "off")
+    hass.states.set("sensor.garage_charger_mode", "idle")
+    hass.states.set("sensor.garage_charge_power", "0", {"unit_of_measurement": "kW"})
+    res = mgr.record_session_end(now_ts=20000.0)
+    assert res is not None and res["kwh"] == 25.5
+    assert mgr.data["lifetime_kwh"] == 25.5
+    assert mgr.data["lifetime_home_kwh"] == 25.5
+    assert mgr.data["lifetime_dcfc_kwh"] == 0.0
+    assert len(mgr.data["session_history"]) == 1
+    assert mgr.data["session_history"][0]["start_soc"] == 40
+    assert mgr.data["session_history"][0]["end_soc"] == 63
+
+    # CSV & JSON export
+    csv_out = mgr.export_sessions("csv")
+    assert csv_out["count"] == 1
+    assert "25.5" in csv_out["csv"]
+
+    # HA Energy Dashboard sensor compliance check
+    sess_ent = sensor.KiaSessionEnergySensor(mgr)
+    etl_ent = sensor.KiaEnergyToLimitSensor(mgr)
+    life_ent = sensor.KiaLifetimeEnergySensor(mgr)
+    assert sess_ent._attr_state_class == "total"
+    assert etl_ent._attr_state_class is None
+    assert life_ent._attr_state_class == "total_increasing"
+    assert life_ent.native_value == 25.5
+
+
+def test_local_smart_charging_custom_evse_and_multi_slot_weather_departure() -> None:
+    hass, mgr = _make_manager(evse_enabled=True, evse_preset="custom")
+    mgr.update_config(
+        {
+            "evse_power_entity": "sensor.shelly_ev_power",
+            "evse_control_entity": "switch.shelly_ev_relay",
+            "smart_charge_mode": "Off-Peak Window",
+            "tariff_entity": "sensor.utility_price",
+            "tariff_max_price": 0.12,
+            "solar_surplus_entity": "sensor.solar_export_w",
+            "solar_min_kw": 2.0,
+        }
+    )
+    assert mgr.resolve_evse_entity("power") == "sensor.shelly_ev_power"
+    assert mgr.resolve_evse_entity("control") == "switch.shelly_ev_relay"
+
+    hass.states.set("device_tracker.ev9_location", "home")
+    hass.states.set("binary_sensor.ev9_ev_battery_plug", "on")
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "off")
+    hass.states.set("sensor.ev9_ev_battery_level", "45")
+    hass.states.set("number.ev9_ac_charging_limit", "80")
+    hass.states.set("switch.shelly_ev_relay", "on")
+
+    # Outside 00:00-06:00 off-peak window (18:00) -> pauses EVSE relay with zero Kia wakes
+    res_hold = asyncio.run(mgr.async_evaluate_smart_charging(datetime(2026, 12, 30, 18, 0, tzinfo=timezone.utc)))
+    assert res_hold["hold"] is True
+    assert res_hold["status"] == "Waiting for Off-Peak"
+    assert ("switch", "turn_off", {"entity_id": "switch.shelly_ev_relay"}) in hass.services.calls
+
+    # Inside window (01:30) -> resumes EVSE relay
+    hass.states.set("switch.shelly_ev_relay", "off")
+    res_go = asyncio.run(mgr.async_evaluate_smart_charging(datetime(2026, 12, 30, 1, 30, tzinfo=timezone.utc)))
+    assert res_go["allow"] is True
+
+    # Dynamic tariff mode
+    mgr.update_config({"smart_charge_mode": "Dynamic Tariff"})
+    hass.states.set("sensor.utility_price", "0.28")
+    res_t = asyncio.run(mgr.async_evaluate_smart_charging())
+    assert res_t["hold"] is True
+
+    # Solar surplus mode (W -> kW normalization)
+    mgr.update_config({"smart_charge_mode": "Solar Surplus"})
+    hass.states.set("sensor.solar_export_w", "3600", {"unit_of_measurement": "W"})
+    res_s = asyncio.run(mgr.async_evaluate_smart_charging())
+    assert res_s["allow"] is True
+
+    # Multi-slot departure with holiday skip & weather-auto Winter preset
+    mgr.update_config(
+        {
+            "departure_comfort_mode": "Auto by Weather",
+            "weather_entity": "weather.home",
+            "workday_entity": "binary_sensor.workday_sensor",
+            "departure_slots": [
+                {"id": "commute", "name": "Commute", "enabled": True, "time": "07:30:00", "days": [0, 1, 2, 3, 4]},
+                {"id": "weekend", "name": "Weekend", "enabled": True, "time": "09:30:00", "days": [5, 6]},
+            ],
+        }
+    )
+    hass.states.set("weather.home", "cloudy", {"temperature": 28})
+    assert mgr.read_outdoor_temp() == 28.0
+    # Saturday morning picks Weekend slot 09:30
+    sat = datetime(2027, 1, 2, 7, 0, tzinfo=timezone.utc)
+    nxt = mgr.next_departure_slot(sat)
+    assert nxt is not None and nxt[2] == "Weekend" and nxt[1] == time(9, 30)
+
+
+def test_options_flow_snapshot_sync_preserves_config_studio_edits() -> None:
+    hass, mgr = _make_manager()
+    mgr.entry.options = {"evse_enabled": True, "evse_preset": "wallbox", "evse_prefix": "driveway", "electricity_rate": 0.16}
+    asyncio.run(mgr.async_start())
+    assert mgr.data["evse_enabled"] is True
+    assert mgr.data["evse_prefix"] == "driveway"
+    assert mgr.data["electricity_rate"] == 0.16
+
+    # User edits rate live in Config Studio; restarting with unchanged entry.options must NOT overwrite it!
+    mgr.update_config({"electricity_rate": 0.19})
+    mgr._store.saved = dict(mgr.data)
+    asyncio.run(mgr.async_start())
+    assert mgr.data["electricity_rate"] == 0.19
+
+    # Submitting Options Flow again (incrementing _options_rev) MUST apply even when reverting to prior value 0.16
+    mgr.entry.options = {**mgr.entry.options, "electricity_rate": 0.16, "_options_rev": 2}
+    mgr._store.saved = dict(mgr.data)
+    asyncio.run(mgr.async_start())
+    assert mgr.data["electricity_rate"] == 0.16
+    assert mgr.data["options_applied_rev"] == 2
+
+
+def test_stage_gate_1_monetary_departure_priority_calendar_and_zero_meter() -> None:
+    hass, mgr = _make_manager(
+        evse_preset="zaptec",
+        evse_prefix="garage",
+        available_services={("kia_uvo", "set_v2l_limit")},
+    )
+    # 1. Lifetime cost sensor uses MONETARY + TOTAL (never TOTAL_INCREASING)
+    cost_ent = sensor.KiaLifetimeCostSensor(mgr)
+    assert cost_ent._attr_device_class == "monetary"
+    assert cost_ent._attr_state_class == "total"
+
+    # 2. Brand-new cumulative EVSE meter starting at 0.0 kWh tracks delta cleanly
+    hass.states.set("device_tracker.ev9_location", "home")
+    hass.states.set("binary_sensor.ev9_ev_battery_plug", "on")
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "on")
+    hass.states.set("sensor.ev9_ev_battery_level", "30")
+    hass.states.set("number.ev9_ac_charging_limit", "80")
+    hass.states.set("sensor.garage_energy_meter", "0.0", {"unit_of_measurement": "kWh"})
+    assert mgr.record_session_start(now_ts=50000.0) is True
+    assert mgr.data["evse_start_meter_kwh"] == 0.0
+    hass.states.set("sensor.garage_energy_meter", "12.4", {"unit_of_measurement": "kWh"})
+    assert mgr.read_session_evse_kwh() == 12.4
+
+    # 3. Smart Charging grants Departure Priority instead of holding an urgent departure charge
+    mgr.update_config(
+        {
+            "smart_charge_mode": "Off-Peak Window",
+            "departure_slots": [
+                {"id": "commute", "name": "Commute", "enabled": True, "time": "10:00:00", "days": [0, 1, 2, 3, 4]},
+            ],
+        }
+    )
+    mgr.set_value("departure_enabled", True)
+    # 07:00 on a Wednesday: outside 00:00-06:00 off-peak, but 30%->80% needs ~5.5h so must charge NOW!
+    wed_7am = datetime(2026, 12, 30, 7, 0, tzinfo=timezone.utc)
+    res_prio = asyncio.run(mgr.async_evaluate_smart_charging(wed_7am))
+    assert res_prio["allow"] is True
+    assert res_prio["hold"] is False
+    assert res_prio["status"].startswith("Departure Priority")
+
+    # 4. Calendar departure integration + read_next_departure_summary + slot 0 sync via set_value
+    mgr.update_config({"calendar_entity": "calendar.commute"})
+    hass.states.set(
+        "calendar.commute",
+        "off",
+        {"start_time": "2026-12-30 08:30:00", "message": "Airport Run", "all_day": False},
+    )
+    summary = mgr.read_next_departure_summary(wed_7am)
+    assert summary["enabled"] is True
+    assert summary["slot"] == "Airport Run"
+    assert summary["ready_by"] == "08:30"
+
+    mgr.set_value("ready_by", "06:45:00")
+    assert mgr.data["departure_slots"][0]["time"] == "06:45:00"
+
+    # 5. Blocking V2L service call clears pending_action immediately on success
+    assert asyncio.run(mgr.async_set_v2l_limit(35)) is True
+    assert mgr.pending_action == ""
+
+
+def test_final_qa_regressions_skip_next_custom_days_celsius_and_solar_clamp() -> None:
+    # 1. Fresh Celsius install initializes °C defaults in async_start()
+    hass_c, mgr_c = _make_manager()
+    hass_c.config = types.SimpleNamespace(units=types.SimpleNamespace(temperature_unit="°C"))
+    asyncio.run(mgr_c.async_start())
+    assert mgr_c.data["target_temp"] == 21.0
+    assert mgr_c.data["departure_temp"] == 21.0
+    assert mgr_c.data["preset_winter"]["t"] == 23
+    assert mgr_c.data["preset_summer"]["t"] == 20
+
+    # 2. Custom 7-day mask [0, 2, 4] (Mon/Wed/Fri) on sole enabled Commute slot is preserved
+    hass, mgr = _make_manager(evse_enabled=True, evse_preset="custom")
+    hass.states.set("device_tracker.ev9_location", "home")
+    mgr.set_value("departure_enabled", True)
+    mgr.update_config(
+        {
+            "departure_slots": [
+                {"id": "commute", "name": "Commute", "enabled": True, "time": "07:30:00", "days": [0, 2, 4]},
+                {"id": "alternate", "name": "Alternate", "enabled": False, "time": "08:30:00", "days": [1, 3]},
+                {"id": "weekend", "name": "Weekend", "enabled": False, "time": "09:30:00", "days": [5, 6]},
+            ]
+        }
+    )
+    # Tuesday 2026-12-29 06:00 -> must skip Tuesday (weekday 1) and choose Wednesday 2026-12-30 (weekday 2)
+    tue_6am = datetime(2026, 12, 29, 6, 0, tzinfo=timezone.utc)
+    nxt = mgr.next_departure_slot(tue_6am)
+    assert nxt is not None
+    assert nxt[0].weekday() == 2
+    assert nxt[0].day == 30
+
+    # 3. 1-tap skip_next_departure suppresses preconditioning and auto-clears right at ready_dt
+    mgr.set_value("skip_next_departure", True)
+    wed_precond = datetime(2026, 12, 30, 7, 15, tzinfo=timezone.utc)
+    mgr._handle_minute_tick(wed_precond)
+    assert mgr.data["skip_next_departure"] is True  # Still armed before ready_dt
+
+    wed_ready = datetime(2026, 12, 30, 7, 30, tzinfo=timezone.utc)
+    mgr._handle_minute_tick(wed_ready)
+    assert mgr.data["skip_next_departure"] is False  # Auto-cleared once skipped departure arrived!
+
+    # 4. Solar-surplus EVSE amp clamping respects entity min/max (e.g. 6..16A)
+    mgr.update_config(
+        {
+            "evse_control_entity": "switch.wallbox_charge",
+            "evse_amp_entity": "number.wallbox_amps",
+            "solar_surplus_entity": "sensor.solar_export",
+            "solar_min_kw": 1.4,
+            "smart_charge_mode": "Solar Surplus",
+        }
+    )
+    hass.states.set("binary_sensor.ev9_ev_battery_plug", "on")
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "off")
+    hass.states.set("switch.wallbox_charge", "off")
+    hass.states.set("number.wallbox_amps", "10", {"min": 6, "max": 16})
+    hass.states.set("sensor.solar_export", "9.6", {"unit_of_measurement": "kW"})
+    hass.services.calls.clear()
+    asyncio.run(mgr.async_evaluate_smart_charging(datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)))
+    assert ("number", "set_value", {"entity_id": "number.wallbox_amps", "value": 16}) in hass.services.calls

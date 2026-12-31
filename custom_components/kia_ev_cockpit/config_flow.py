@@ -1,4 +1,4 @@
-"""UI Config Flow & Options Flow for Kia EV Cockpit (auto-discovers Kia & Home EVSE)."""
+"""UI Config Flow & Options Flow for Kia EV Cockpit (multi-vehicle & EVSE auto-discovery)."""
 
 from __future__ import annotations
 
@@ -12,18 +12,29 @@ from homeassistant.data_entry_flow import FlowResult
 
 from .const import (
     CONF_BATTERY_KWH,
+    CONF_CALENDAR_ENTITY,
     CONF_CURRENCY,
     CONF_DC_RATE,
     CONF_ELECTRICITY_RATE,
+    CONF_EVSE_AMP_ENTITY,
+    CONF_EVSE_CONTROL_ENTITY,
+    CONF_EVSE_COST_ENTITY,
     CONF_EVSE_ENABLED,
+    CONF_EVSE_ENERGY_ENTITY,
     CONF_EVSE_NAME,
+    CONF_EVSE_POWER_ENTITY,
     CONF_EVSE_PREFIX,
     CONF_EVSE_PRESET,
+    CONF_EVSE_STATUS_ENTITY,
     CONF_HERO_IMAGE,
     CONF_KIA_PREFIX,
     CONF_NOTIFY_SERVICE,
+    CONF_SOLAR_SURPLUS_ENTITY,
+    CONF_TARIFF_ENTITY,
     CONF_THEME_MODE,
     CONF_VEHICLE_NAME,
+    CONF_WEATHER_ENTITY,
+    CONF_WORKDAY_ENTITY,
     DEFAULT_BATTERY_KWH,
     DEFAULT_CURRENCY,
     DEFAULT_DC_RATE,
@@ -40,13 +51,17 @@ from .coordinator import detect_evse_hardware
 KIA_SOC_RE = re.compile(r"^sensor\.([a-z0-9_]+)_ev_battery_level$")
 
 
-def _detect_kia_prefix(hass: HomeAssistant) -> str:
-    """Scan live Home Assistant states for a kia_uvo EV battery level sensor."""
+def _detect_kia_prefixes(hass: HomeAssistant, exclude: set[str] | None = None) -> list[str]:
+    """Scan live Home Assistant states for all unconfigured kia_uvo EV prefixes."""
+    seen: list[str] = []
+    skip = exclude or set()
     for state in hass.states.async_all("sensor"):
         m = KIA_SOC_RE.match(state.entity_id)
         if m:
-            return m.group(1)
-    return DEFAULT_KIA_PREFIX
+            pfx = m.group(1)
+            if pfx not in skip and pfx not in seen:
+                seen.append(pfx)
+    return seen
 
 
 class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -57,8 +72,18 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Step 1: Vehicle identity, prefix + EVSE auto-detection, and rates."""
-        detected_prefix = _detect_kia_prefix(self.hass)
+        """Step 1: Vehicle identity, multi-vehicle prefix + EVSE auto-detection, and rates."""
+        existing_prefixes = {
+            str(entry.data.get(CONF_KIA_PREFIX, "")).strip().lower()
+            for entry in self._async_current_entries()
+        }
+        detected_list = _detect_kia_prefixes(self.hass, exclude=existing_prefixes)
+        detected_prefix = detected_list[0] if detected_list else DEFAULT_KIA_PREFIX
+        default_name = (
+            detected_prefix.upper().replace("_", " ")
+            if detected_list
+            else DEFAULT_VEHICLE_NAME
+        )
         detected_evse = detect_evse_hardware(self.hass) or {}
 
         if user_input is not None:
@@ -70,10 +95,12 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data={**user_input, CONF_KIA_PREFIX: prefix},
             )
 
+        prefix_validator: Any = vol.In(detected_list) if len(detected_list) > 1 else str
+
         schema = vol.Schema(
             {
-                vol.Required(CONF_VEHICLE_NAME, default=DEFAULT_VEHICLE_NAME): str,
-                vol.Required(CONF_KIA_PREFIX, default=detected_prefix): str,
+                vol.Required(CONF_VEHICLE_NAME, default=default_name): str,
+                vol.Required(CONF_KIA_PREFIX, default=detected_prefix): prefix_validator,
                 vol.Required(CONF_BATTERY_KWH, default=DEFAULT_BATTERY_KWH): vol.Coerce(float),
                 vol.Required(CONF_ELECTRICITY_RATE, default=DEFAULT_ELECTRICITY_RATE): vol.Coerce(float),
                 vol.Required(CONF_DC_RATE, default=DEFAULT_DC_RATE): vol.Coerce(float),
@@ -96,26 +123,28 @@ class KiaEvCockpitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(
         config_entry: config_entries.ConfigEntry,
     ) -> KiaEvCockpitOptionsFlow:
-        """Return the options flow handler."""
-        return KiaEvCockpitOptionsFlow(config_entry)
+        """Return the options flow handler (uses built-in self.config_entry)."""
+        return KiaEvCockpitOptionsFlow()
 
 
 class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
-    """Allow updating theme, custom hero image, rates, and EVSE live via UI."""
-
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
-        self._entry = config_entry
+    """Allow updating theme, hero, rates, custom EVSE, smart charging & calendar bindings live."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Manage cockpit options."""
         if user_input is not None:
-            merged = {**self._entry.options, **user_input}
+            prev_rev = int(self.config_entry.options.get("_options_rev", 0) or 0)
+            merged = {**self.config_entry.options, **user_input, "_options_rev": prev_rev + 1}
             return self.async_create_entry(title="", data=merged)
 
-        cur = {**self._entry.data, **self._entry.options}
+        # Read live coordinator data first when loaded so UI Options Flow never shows stale values
+        mgr = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        live = getattr(mgr, "data", {}) if mgr is not None else {}
+        cur = {**self.config_entry.data, **self.config_entry.options, **live}
         detected_evse = detect_evse_hardware(self.hass) or {}
+
         schema = vol.Schema(
             {
                 vol.Required(CONF_THEME_MODE, default=cur.get(CONF_THEME_MODE, DEFAULT_THEME_MODE)): vol.In(
@@ -141,6 +170,17 @@ class KiaEvCockpitOptionsFlow(config_entries.OptionsFlow):
                     CONF_EVSE_NAME,
                     default=str(cur.get(CONF_EVSE_NAME, detected_evse.get("evse_name", "Home Charger"))),
                 ): str,
+                vol.Optional(CONF_EVSE_POWER_ENTITY, default=str(cur.get(CONF_EVSE_POWER_ENTITY, ""))): str,
+                vol.Optional(CONF_EVSE_ENERGY_ENTITY, default=str(cur.get(CONF_EVSE_ENERGY_ENTITY, ""))): str,
+                vol.Optional(CONF_EVSE_STATUS_ENTITY, default=str(cur.get(CONF_EVSE_STATUS_ENTITY, ""))): str,
+                vol.Optional(CONF_EVSE_COST_ENTITY, default=str(cur.get(CONF_EVSE_COST_ENTITY, ""))): str,
+                vol.Optional(CONF_EVSE_CONTROL_ENTITY, default=str(cur.get(CONF_EVSE_CONTROL_ENTITY, ""))): str,
+                vol.Optional(CONF_EVSE_AMP_ENTITY, default=str(cur.get(CONF_EVSE_AMP_ENTITY, ""))): str,
+                vol.Optional(CONF_TARIFF_ENTITY, default=str(cur.get(CONF_TARIFF_ENTITY, ""))): str,
+                vol.Optional(CONF_SOLAR_SURPLUS_ENTITY, default=str(cur.get(CONF_SOLAR_SURPLUS_ENTITY, ""))): str,
+                vol.Optional(CONF_WEATHER_ENTITY, default=str(cur.get(CONF_WEATHER_ENTITY, ""))): str,
+                vol.Optional(CONF_WORKDAY_ENTITY, default=str(cur.get(CONF_WORKDAY_ENTITY, ""))): str,
+                vol.Optional(CONF_CALENDAR_ENTITY, default=str(cur.get(CONF_CALENDAR_ENTITY, ""))): str,
                 vol.Optional(CONF_NOTIFY_SERVICE, default=cur.get(CONF_NOTIFY_SERVICE, "")): str,
             }
         )

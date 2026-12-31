@@ -28,7 +28,7 @@ safe_action:
 
 refresh_vehicle:
   name: Force Refresh Vehicle Telemetry
-  description: Requests a live vehicle telemetry refresh from Kia Connect.
+  description: Requests a live vehicle telemetry refresh from Kia Connect (respects 12V Wake Guard unless force is true).
   fields:
     kia_prefix:
       name: Kia Entity Prefix
@@ -36,6 +36,12 @@ refresh_vehicle:
       default: ev9
       selector:
         text:
+    force:
+      name: Bypass 12V Wake Guard
+      description: Force a vehicle wake even if 12V is below threshold or cooldown is active.
+      default: false
+      selector:
+        boolean:
 
 step_target_temp:
   name: Step Target Cabin Temperature
@@ -380,6 +386,116 @@ update_config:
             - 2-Col Split
             - Hero Focus
             - 3-Col Wide
+    evse_power_entity:
+      name: Custom EVSE Power Entity
+      selector:
+        entity:
+          domain: sensor
+    evse_energy_entity:
+      name: Custom EVSE Energy Entity
+      selector:
+        entity:
+          domain: sensor
+    evse_status_entity:
+      name: Custom EVSE Status Entity
+      selector:
+        entity:
+          domain: sensor
+    evse_cost_entity:
+      name: Custom EVSE Cost Entity
+      selector:
+        entity:
+          domain: sensor
+    evse_control_entity:
+      name: EVSE Start/Pause Switch Entity
+      selector:
+        entity:
+          domain: switch
+    evse_amp_entity:
+      name: EVSE Charge Current (Amps) Entity
+      selector:
+        entity:
+          domain: number
+    tariff_entity:
+      name: Dynamic Electricity Tariff Sensor
+      selector:
+        entity:
+          domain: sensor
+    tariff_max_price:
+      name: Max Tariff Price Threshold
+      selector:
+        number:
+          min: 0
+          max: 3
+          step: 0.01
+    solar_surplus_entity:
+      name: Solar Export / Surplus Sensor
+      selector:
+        entity:
+          domain: sensor
+    solar_min_kw:
+      name: Minimum Solar Surplus (kW)
+      selector:
+        number:
+          min: 0.5
+          max: 11
+          step: 0.1
+          unit_of_measurement: kW
+    weather_entity:
+      name: Weather / Outdoor Temperature Entity
+      selector:
+        entity:
+          domain:
+            - weather
+            - sensor
+    workday_entity:
+      name: Workday Binary Sensor
+      selector:
+        entity:
+          domain: binary_sensor
+    calendar_entity:
+      name: Departure Calendar Entity
+      selector:
+        entity:
+          domain: calendar
+    wake_guard_enabled:
+      name: 12V-Safe Wake Guard Enabled
+      selector:
+        boolean:
+    wake_cooldown_sec:
+      name: Wake Guard Cooldown (Seconds)
+      selector:
+        number:
+          min: 0
+          max: 3600
+          step: 30
+          unit_of_measurement: s
+    skip_next_departure:
+      name: Skip Next Scheduled Departure
+      selector:
+        boolean:
+    smart_charge_mode:
+      name: Local Smart Charging Mode
+      selector:
+        select:
+          options:
+            - "Off"
+            - Off-Peak Window
+            - Dynamic Tariff
+            - Solar Surplus
+    departure_comfort_mode:
+      name: Departure Climate Mode
+      selector:
+        select:
+          options:
+            - Auto by Weather
+            - Winter Preset
+            - Summer Preset
+            - Cabin Only
+    departure_slots:
+      name: Multi-Slot Departure Schedules
+      selector:
+        object:
 
 set_windows_action:
   name: Control Vehicle Windows (All or Single Corner)
@@ -449,3 +565,49 @@ step_departure_temp:
           min: -5
           max: 5
           step: 1
+
+set_v2l_limit:
+  name: Set V2L Discharge Floor
+  description: Sets the E-GMP Vehicle-to-Load (V2L) minimum HV battery discharge floor percentage (20%-80%).
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    limit_pct:
+      name: Minimum Battery Floor (%)
+      default: 20
+      selector:
+        number:
+          min: 20
+          max: 80
+          step: 5
+
+evaluate_smart_charging:
+  name: Evaluate Local Smart Charging
+  description: Evaluates active Local Off-Peak Window, Dynamic Tariff, or Solar Surplus rules and updates charge delivery.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+
+export_sessions:
+  name: Export Charging Session History
+  description: Returns the persisted charging session history ledger as JSON or CSV text.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    format:
+      name: Export Format
+      default: json
+      selector:
+        select:
+          options:
+            - json
+            - csv

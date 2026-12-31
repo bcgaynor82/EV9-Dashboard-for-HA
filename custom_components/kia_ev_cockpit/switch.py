@@ -26,6 +26,8 @@ async def async_setup_entry(
             KiaCockpitSwitch(manager, "notifications_enabled", "Alerts", "mdi:bell-outline"),
             KiaCockpitSwitch(manager, "departure_enabled", "Departure Planner", "mdi:clock-outline"),
             KiaCockpitSwitch(manager, "departure_weekdays", "Departure Weekdays Only", "mdi:calendar-week"),
+            KiaCockpitSwitch(manager, "skip_next_departure", "Skip Next Departure", "mdi:calendar-remove-outline"),
+            KiaCockpitSwitch(manager, "wake_guard_enabled", "12V Wake Guard", "mdi:shield-check-outline"),
             KiaCockpitSwitch(manager, "calibrate_port", "Calibrate Charge Port Crosshair", "mdi:crosshairs-gps"),
             KiaPresetSaveModeSwitch(manager),
         ]

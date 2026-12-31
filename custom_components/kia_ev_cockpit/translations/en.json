@@ -36,6 +36,17 @@
           "evse_preset": "Home Charger Brand",
           "evse_prefix": "Home Charger Entity Prefix",
           "evse_name": "Home Charger Display Name",
+          "evse_power_entity": "Custom EVSE Power Entity (optional)",
+          "evse_energy_entity": "Custom EVSE Energy Entity (optional)",
+          "evse_status_entity": "Custom EVSE Status Entity (optional)",
+          "evse_cost_entity": "Custom EVSE Session Cost Entity (optional)",
+          "evse_control_entity": "EVSE Start/Pause Switch Entity (optional)",
+          "evse_amp_entity": "EVSE Charging Current Number Entity (optional)",
+          "tariff_entity": "Dynamic Electricity Price Sensor (optional)",
+          "solar_surplus_entity": "Solar Export / Excess Power Sensor (optional)",
+          "weather_entity": "Outdoor Weather / Temperature Entity (optional)",
+          "workday_entity": "Workday Binary Sensor (skip holidays, optional)",
+          "calendar_entity": "Calendar Entity (departure trigger, optional)",
           "notify_service": "Mobile App Notify Service (e.g. notify.mobile_app_phone)"
         }
       }

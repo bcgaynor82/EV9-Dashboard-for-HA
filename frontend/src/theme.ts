@@ -22,25 +22,25 @@ export const atelierTokens = css`
       /* Light / Dark raw pairs */
       --_bg-card-top-l: #ffffff;
       --_bg-card-top-d: #111c2b;
-      --_bg-card-bot-l: #ffffff;
+      --_bg-card-bot-l: #f8fafc;
       --_bg-card-bot-d: #070b11;
-      --_inset-l: #f3f4f6;
-      --_inset-d: rgba(255, 255, 255, 0.045);
-      --_inset-alt-l: #f9fafb;
-      --_inset-alt-d: rgba(255, 255, 255, 0.03);
+      --_inset-l: #f1f5f9;
+      --_inset-d: rgba(255, 255, 255, 0.05);
+      --_inset-alt-l: #f8fafc;
+      --_inset-alt-d: rgba(255, 255, 255, 0.032);
       --_pill-bg-l: #ffffff;
-      --_pill-bg-d: rgba(255, 255, 255, 0.08);
-      --_border-l: rgba(17, 24, 39, 0.09);
-      --_border-d: rgba(255, 255, 255, 0.10);
-      --_border-soft-l: rgba(17, 24, 39, 0.07);
-      --_border-soft-d: rgba(255, 255, 255, 0.07);
-      --_text-pri-l: #111827;
+      --_pill-bg-d: rgba(255, 255, 255, 0.085);
+      --_border-l: rgba(15, 23, 42, 0.10);
+      --_border-d: rgba(255, 255, 255, 0.11);
+      --_border-soft-l: rgba(15, 23, 42, 0.075);
+      --_border-soft-d: rgba(255, 255, 255, 0.075);
+      --_text-pri-l: #0f172a;
       --_text-pri-d: #f8fafc;
-      --_text-sec-l: #374151;
-      --_text-sec-d: #94a3b8;
-      --_text-mut-l: #4b5563;
-      --_text-mut-d: #64748b;
-      --_sky-l: #1d4ed8;
+      --_text-sec-l: #334155;
+      --_text-sec-d: #9fb0c7;
+      --_text-mut-l: #475569;
+      --_text-mut-d: #8b9cb5;
+      --_sky-l: #0369a1;
       --_sky-d: #38bdf8;
       --_emerald-l: #15803d;
       --_emerald-d: #4ade80;
@@ -52,7 +52,7 @@ export const atelierTokens = css`
       --_danger-d: #f43f5e;
       --_purple-l: #6d28d9;
       --_purple-d: #c084fc;
-      --_shadow-card-l: 0 2px 10px rgba(17, 24, 39, 0.045);
+      --_shadow-card-l: 0 2px 12px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(15, 23, 42, 0.04);
       --_shadow-card-d: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
       /* Default light fallback before light-dark() */
@@ -117,13 +117,13 @@ export const atelierTokens = css`
       }
 
       --kia-surface-card: linear-gradient(160deg, var(--kia-card-top) 0%, var(--kia-card-bot) 100%);
-      --kia-surface-glass: light-dark(#ffffff, rgba(15, 24, 38, 0.82));
-      --kia-surface-pill-track: light-dark(#f3f4f6, rgba(7, 12, 20, 0.62));
+      --kia-surface-glass: light-dark(#ffffff, rgba(15, 24, 38, 0.84));
+      --kia-surface-pill-track: light-dark(#f1f5f9, rgba(7, 12, 20, 0.66));
       --kia-surface-hero: radial-gradient(
         ellipse at 50% 0%,
-        light-dark(#d8dde6, #1e4066) 0%,
-        light-dark(#eceef2, #0b1524) 55%,
-        light-dark(#f8f9fa, #060b13) 100%
+        light-dark(#d8e0eb, #1e4066) 0%,
+        light-dark(#edf1f6, #0b1524) 55%,
+        light-dark(#f8fafc, #060b13) 100%
       );
       accent-color: var(--kia-accent-sky);
     }
@@ -189,6 +189,9 @@ export const atelierTokens = css`
       margin: 0 auto;
       padding: 10px 12px 18px;
       color: var(--kia-text-primary);
+      @media (prefers-reduced-motion: no-preference) {
+        animation: kia-view-enter 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
     }
 
     .kia-studio-col {
@@ -217,22 +220,23 @@ export const atelierTokens = css`
     }
 
     .kia-tab-btn {
-      height: 35px;
+      height: 36px;
       border-radius: 10px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--kia-text-secondary);
-      font-size: 10.5px;
-      font-weight: 800;
+      font-size: 11px;
+      font-weight: 700;
       white-space: nowrap;
-      padding: 0 4px;
-      gap: 4px;
+      padding: 0 5px;
+      gap: 5px;
     }
 
     .kia-tab-btn.active {
       background: var(--kia-surface-card);
       border-color: color-mix(in srgb, var(--kia-accent-sky) 44%, transparent);
       color: var(--kia-accent-sky);
+      font-weight: 800;
       box-shadow: var(--kia-shadow-card);
     }
 
@@ -259,11 +263,11 @@ export const atelierTokens = css`
       align-items: center;
       justify-content: center;
       min-width: 18px;
-      height: 17px;
+      height: 18px;
       padding: 0 5px;
       border-radius: 999px;
-      font-size: 9.5px;
-      font-weight: 900;
+      font-size: 10px;
+      font-weight: 800;
       line-height: 1;
       color: var(--kia-accent-emerald);
       background: color-mix(in srgb, var(--kia-accent-emerald) 15%, transparent);
@@ -292,9 +296,9 @@ export const atelierTokens = css`
     }
 
     .kia-eyebrow {
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.10em;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
       color: var(--kia-accent-sky);
       text-transform: uppercase;
       white-space: nowrap;
@@ -304,12 +308,12 @@ export const atelierTokens = css`
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
       padding: 3.5px 9px;
       border-radius: 999px;
-      line-height: 1;
+      line-height: 1.05;
       white-space: nowrap;
       border: 1px solid var(--kia-border);
       background: var(--kia-inset);
@@ -358,15 +362,24 @@ export const atelierTokens = css`
       touch-action: manipulation;
       cursor: pointer;
       transition:
-        transform 95ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        filter 120ms ease,
-        background 150ms ease,
-        border-color 150ms ease;
+        background 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        filter 120ms ease;
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          transform 95ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          filter 120ms ease,
+          background 150ms ease,
+          border-color 150ms ease;
+      }
     }
 
     .kia-btn:active {
-      transform: scale(0.965);
-      filter: brightness(1.12);
+      filter: brightness(1.09);
+      @media (prefers-reduced-motion: no-preference) {
+        transform: scale(0.968);
+      }
     }
 
     .kia-btn:focus-visible {
@@ -379,7 +392,7 @@ export const atelierTokens = css`
       padding: 0 10px;
       border-radius: 10px;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 700;
       background: var(--kia-inset);
       border: 1px solid var(--kia-border);
       color: var(--kia-text-primary);
@@ -440,7 +453,7 @@ export const atelierTokens = css`
     .kia-step-val {
       text-align: center;
       font-size: 13.5px;
-      font-weight: 900;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--kia-text-primary);
       white-space: nowrap;
@@ -464,36 +477,44 @@ export const atelierTokens = css`
       gap: 6px;
     }
 
+    /* Flex-aligned KPI tile baselines so adjacent metric cards align identically */
     .kia-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
       background: var(--kia-inset-alt);
       border: 1px solid var(--kia-border-soft);
       border-radius: 13px;
-      padding: 9px 7px;
+      padding: 10px 7px;
       text-align: center;
       min-width: 0;
     }
 
     .kia-tile-cap {
-      font-size: 9px;
-      font-weight: 800;
+      font-size: 10px;
+      font-weight: 600;
       letter-spacing: 0.05em;
       color: var(--kia-text-secondary);
       text-transform: uppercase;
+      line-height: 1.15;
     }
 
     .kia-tile-val {
-      font-size: 15px;
-      font-weight: 900;
-      margin-top: 3px;
+      font-size: 15.5px;
+      font-weight: 700;
+      margin-top: 4px;
       font-variant-numeric: tabular-nums;
       color: var(--kia-text-primary);
+      line-height: 1.15;
     }
 
     .kia-tile-sub {
-      font-size: 9.5px;
-      font-weight: 700;
+      font-size: 10px;
+      font-weight: 600;
       color: var(--kia-text-muted);
-      margin-top: 2px;
+      margin-top: 3px;
+      line-height: 1.15;
     }
 
     .kia-num {
@@ -505,6 +526,175 @@ export const atelierTokens = css`
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+    }
+
+    /* ── Native <dialog> Atelier Confirmation Sheet (Modern Web Guidance) ── */
+    dialog.kia-confirm-dialog {
+      border: 1px solid var(--kia-border);
+      border-radius: 22px;
+      background: var(--kia-surface-card);
+      color: var(--kia-text-primary);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+      padding: 20px;
+      width: min(360px, calc(100vw - 32px));
+      max-width: 100%;
+      margin: auto;
+    }
+
+    dialog.kia-confirm-dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.kia-confirm-dialog::backdrop {
+      background: rgba(6, 11, 19, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    dialog.kia-confirm-dialog[open] {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: kia-dialog-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+    }
+
+    .kia-confirm-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--kia-text-primary);
+      line-height: 1.25;
+    }
+
+    .kia-confirm-msg {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--kia-text-secondary);
+    }
+
+    .kia-confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .kia-confirm-btn {
+      height: 42px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--kia-border);
+      background: var(--kia-inset);
+      color: var(--kia-text-primary);
+    }
+
+    .kia-confirm-btn.tone-danger {
+      background: color-mix(in srgb, var(--kia-accent-danger) 18%, transparent);
+      border-color: color-mix(in srgb, var(--kia-accent-danger) 55%, transparent);
+      color: var(--kia-accent-danger);
+    }
+
+    .kia-confirm-btn.tone-amber {
+      background: color-mix(in srgb, var(--kia-accent-amber) 18%, transparent);
+      border-color: color-mix(in srgb, var(--kia-accent-amber) 55%, transparent);
+      color: var(--kia-accent-amber);
+    }
+
+    .kia-confirm-btn.tone-emerald {
+      background: color-mix(in srgb, var(--kia-accent-emerald) 18%, transparent);
+      border-color: color-mix(in srgb, var(--kia-accent-emerald) 55%, transparent);
+      color: var(--kia-accent-emerald);
+    }
+
+    .kia-confirm-btn.tone-sky {
+      background: color-mix(in srgb, var(--kia-accent-sky) 18%, transparent);
+      border-color: color-mix(in srgb, var(--kia-accent-sky) 55%, transparent);
+      color: var(--kia-accent-sky);
+    }
+
+    /* ── Non-Blocking Accessible Toast Region ── */
+    .kia-toast-region {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      transform: translateX(-50%);
+      z-index: 9999;
+      pointer-events: none;
+      width: min(380px, calc(100vw - 24px));
+      display: flex;
+      justify-content: center;
+    }
+
+    .kia-toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px 10px 14px;
+      border-radius: 14px;
+      background: light-dark(rgba(15, 23, 42, 0.94), rgba(15, 24, 38, 0.96));
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.36);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      max-width: 100%;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: kia-dialog-in 150ms ease-out;
+      }
+    }
+
+    .kia-toast.tone-error {
+      border-color: color-mix(in srgb, var(--kia-accent-danger) 65%, transparent);
+    }
+
+    .kia-toast.tone-warning {
+      border-color: color-mix(in srgb, var(--kia-accent-amber) 65%, transparent);
+    }
+
+    .kia-toast.tone-success {
+      border-color: color-mix(in srgb, var(--kia-accent-emerald) 65%, transparent);
+    }
+
+    .kia-toast-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    @keyframes kia-view-enter {
+      from {
+        opacity: 0.01;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes kia-dialog-in {
+      from {
+        opacity: 0.01;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
     }
 
     @keyframes kia-dash-flow {
@@ -527,7 +717,7 @@ export const atelierTokens = css`
     @keyframes kia-shimmer {
       0%,
       100% {
-        opacity: 0.65;
+        opacity: 0.68;
       }
       50% {
         opacity: 1;

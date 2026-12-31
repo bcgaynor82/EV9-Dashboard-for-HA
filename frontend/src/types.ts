@@ -280,6 +280,159 @@ export function bindPress(
   };
 }
 
+export interface ConfirmRequest {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  tone?: "danger" | "amber" | "sky" | "emerald";
+  onConfirm: () => void;
+}
+
+export interface ToastNotice {
+  text: string;
+  tone?: "info" | "success" | "warning" | "error";
+}
+
+export interface SessionRecord {
+  started_at?: string;
+  ended_at?: string;
+  start_soc?: number;
+  end_soc?: number;
+  kwh?: number;
+  cost?: number;
+  range?: number;
+  source?: string;
+  peak_kw?: number;
+  location?: string;
+  efficiency?: number;
+}
+
+export interface DepartureSlot {
+  id: string;
+  name: string;
+  enabled: boolean;
+  time: string;
+  days: number[];
+}
+
+export interface NextDepartureSummary {
+  enabled: boolean;
+  skipped: boolean;
+  slot: string;
+  ready_by: string;
+  weekday: string;
+  iso: string;
+}
+
+export interface V2lStatus {
+  available: boolean;
+  active: boolean;
+  limit_pct: number;
+  min_pct: number;
+  max_pct: number;
+  usable_kwh: number;
+  est_hours: number;
+  limit_entity: string;
+}
+
+export interface SmartChargeState {
+  mode: string;
+  hold: boolean;
+  status: string;
+  tariffEntity: string;
+  tariffMaxPrice: number;
+  solarEntity: string;
+  solarMinKw: number;
+}
+
+/** Dispatch an in-card Atelier confirmation modal request (replaces blocking window.confirm). */
+export function requestConfirm(host: EventTarget, req: ConfirmRequest): void {
+  host.dispatchEvent(
+    new CustomEvent("kia-confirm", {
+      detail: req,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+/** Dispatch a non-blocking status toast notification to the card host. */
+export function showToast(
+  host: EventTarget,
+  text: string,
+  tone: ToastNotice["tone"] = "info",
+): void {
+  host.dispatchEvent(
+    new CustomEvent("kia-toast", {
+      detail: { text, tone },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+/** Switch active vehicle in-card when multiple Kia EVs are configured. */
+export function switchVehicle(host: EventTarget, vehicle: DiscoveredVehicle): void {
+  host.dispatchEvent(
+    new CustomEvent("kia-switch-vehicle", {
+      detail: vehicle,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+/** Short-lived local optimistic value store so steppers respond on frame 1 before HA echoes back. */
+interface OptimisticEntry {
+  value: number;
+  expiresAt: number;
+}
+
+const optimisticStore = new WeakMap<EventTarget, Map<string, OptimisticEntry>>();
+
+export function getOptimisticNumber(host: EventTarget, key: string, liveValue: number): number {
+  const bucket = optimisticStore.get(host);
+  if (!bucket) return liveValue;
+  const entry = bucket.get(key);
+  if (!entry) return liveValue;
+  if (Date.now() > entry.expiresAt || Math.abs(entry.value - liveValue) < 0.05) {
+    bucket.delete(key);
+    return liveValue;
+  }
+  return entry.value;
+}
+
+export function setOptimisticNumber(host: EventTarget, key: string, value: number, ttlMs = 4500): void {
+  let bucket = optimisticStore.get(host);
+  if (!bucket) {
+    bucket = new Map();
+    optimisticStore.set(host, bucket);
+  }
+  bucket.set(key, { value, expiresAt: Date.now() + ttlMs });
+  (host as { requestUpdate?: () => void }).requestUpdate?.();
+}
+
+/** Keyboard roving focus handler for WAI-ARIA tablists (Left/Right/Home/End). */
+export function handleTablistKeydown(e: KeyboardEvent): void {
+  const key = e.key;
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+  const list = e.currentTarget as HTMLElement | null;
+  if (!list) return;
+  const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]:not([disabled])'));
+  if (tabs.length < 2) return;
+  const root = list.getRootNode() as Document | ShadowRoot;
+  const idx = tabs.indexOf((root?.activeElement || document.activeElement) as HTMLButtonElement);
+  const cur = idx >= 0 ? idx : tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+  let next = cur;
+  if (key === "ArrowRight") next = (cur + 1) % tabs.length;
+  else if (key === "ArrowLeft") next = (cur - 1 + tabs.length) % tabs.length;
+  else if (key === "Home") next = 0;
+  else if (key === "End") next = tabs.length - 1;
+  e.preventDefault();
+  tabs[next]?.focus();
+  tabs[next]?.click();
+}
+
 /**
  * Native v4 integration entity slug map + v3.1 fallback entity lookup.
  */
@@ -287,6 +440,8 @@ export class CockpitHelper {
   public readonly prefix: string;
   public readonly vehicleName: string;
   private readonly deviceSlug: string;
+  private readonly matchedMeta: Record<string, unknown>;
+  private readonly matchedMetaEntityId: string | null;
   private readonly entityCache = new Map<string, string | null>();
 
   constructor(
@@ -295,8 +450,31 @@ export class CockpitHelper {
   ) {
     this.prefix = (config.vehicle_prefix || "ev9").trim().toLowerCase();
     this.vehicleName = (config.vehicle_name || "EV9").trim();
+
+    // Strict multi-EV prefix matching on native v4 discovery binary_sensor so two vehicles never cross-bind
+    let foundMeta: Record<string, unknown> = {};
+    let foundEid: string | null = null;
+    for (const [eid, st] of Object.entries(hass.states)) {
+      if (!st) continue;
+      if (eid.startsWith("binary_sensor.kia_") && eid.endsWith("_cockpit_hybrid_comfort_available")) {
+        const attrs = st.attributes || {};
+        const attrPrefix = String(attrs.kia_prefix || "").trim().toLowerCase();
+        if (attrPrefix && attrPrefix === this.prefix) {
+          foundMeta = attrs;
+          foundEid = eid;
+          break;
+        }
+      }
+    }
+    this.matchedMeta = foundMeta;
+    this.matchedMetaEntityId = foundEid;
+
+    const metaSlug = typeof foundMeta.device_slug === "string" ? foundMeta.device_slug.trim() : "";
+    const derivedFromEid = foundEid
+      ? foundEid.replace(/^binary_sensor\./, "").replace(/_hybrid_comfort_available$/, "")
+      : "";
     const cleanName = this.vehicleName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-    this.deviceSlug = `kia_${cleanName || this.prefix}_cockpit`;
+    this.deviceSlug = derivedFromEid || metaSlug || `kia_${cleanName || this.prefix}_cockpit`;
   }
 
   public get tempUnit(): string {
@@ -336,7 +514,7 @@ export class CockpitHelper {
 
   /**
    * Resolve a native v4 cockpit entity (e.g., `number.kia_ev9_cockpit_target_cabin_temperature`),
-   * searching renamed vehicle cockpit slugs and falling back to v3.x helper entity IDs.
+   * strictly scoped to this vehicle's deviceSlug so multi-EV households never cross-bind.
    */
   public cockpitEntity(domain: string, slug: string, v3Fallback?: string): string | null {
     const cacheKey = `${domain}:${slug}`;
@@ -348,12 +526,16 @@ export class CockpitHelper {
       return exact;
     }
 
-    const prefixMatch = `${domain}.kia_`;
-    const suffixMatch = `_cockpit_${slug}`;
-    for (const eid of Object.keys(this.hass.states)) {
-      if (eid.startsWith(prefixMatch) && eid.endsWith(suffixMatch)) {
-        this.entityCache.set(cacheKey, eid);
-        return eid;
+    // Only scan wildcard cockpit entities when no vehicle-scoped meta sensor matched (single-EV fallback)
+    if (!this.matchedMetaEntityId) {
+      const prefixMatch = `${domain}.kia_`;
+      const suffixMatch = `_cockpit_${slug}`;
+      const matches = Object.keys(this.hass.states).filter(
+        (eid) => eid.startsWith(prefixMatch) && eid.endsWith(suffixMatch),
+      );
+      if (matches.length === 1) {
+        this.entityCache.set(cacheKey, matches[0]);
+        return matches[0];
       }
     }
 
@@ -381,8 +563,9 @@ export class CockpitHelper {
     return eid ? this.isOn(eid) : false;
   }
 
-  /** Metadata attributes exposed on KiaHybridComfortAvailableSensor. */
+  /** Metadata attributes exposed on KiaHybridComfortAvailableSensor (strictly matched by kia_prefix). */
   public get cockpitMeta(): Record<string, unknown> {
+    if (this.matchedMetaEntityId) return this.matchedMeta;
     const bs = this.cockpitEntity(
       "binary_sensor",
       "hybrid_comfort_available",
@@ -454,6 +637,199 @@ export class CockpitHelper {
     return this.str(`input_text.${this.prefix}_evse_prefix`, "");
   }
 
+  public get evseCustomEntities(): {
+    power: string;
+    energy: string;
+    status: string;
+    cost: string;
+    control: string;
+    amp: string;
+  } {
+    const s = (k: string) => (typeof this.cockpitMeta[k] === "string" ? String(this.cockpitMeta[k]).trim() : "");
+    return {
+      power: s("evse_power_entity"),
+      energy: s("evse_energy_entity"),
+      status: s("evse_status_entity"),
+      cost: s("evse_cost_entity"),
+      control: s("evse_control_entity"),
+      amp: s("evse_amp_entity"),
+    };
+  }
+
+  /** Unified remaining charge minutes across all Kia/Hyundai region sensor name variants. */
+  public get estimatedChargeMinutes(): number {
+    const p = this.prefix;
+    for (const eid of [
+      `sensor.${p}_ev_battery_charge_remaining_time`,
+      `sensor.${p}_charging_time_left`,
+      `sensor.${p}_ev_time_to_full_charge`,
+      `sensor.${p}_ev_estimated_current_charge_duration`,
+    ]) {
+      const n = this.num(eid, NaN);
+      if (Number.isFinite(n) && n > 0) return Math.round(n);
+    }
+    return 0;
+  }
+
+  /** E-GMP Vehicle-to-Load (V2L) discharge telemetry & availability. */
+  public get v2l(): V2lStatus {
+    const raw = this.cockpitMeta.v2l as Record<string, unknown> | undefined;
+    if (raw && typeof raw === "object") {
+      return {
+        available: Boolean(raw.available),
+        active: Boolean(raw.active),
+        limit_pct: Number(raw.limit_pct ?? 20),
+        min_pct: Number(raw.min_pct ?? 20),
+        max_pct: Number(raw.max_pct ?? 80),
+        usable_kwh: Number(raw.usable_kwh ?? 0),
+        est_hours: Number(raw.est_hours ?? 0),
+        limit_entity: String(raw.limit_entity || ""),
+      };
+    }
+    return {
+      available: false,
+      active: false,
+      limit_pct: 20,
+      min_pct: 20,
+      max_pct: 80,
+      usable_kwh: 0,
+      est_hours: 0,
+      limit_entity: "",
+    };
+  }
+
+  /** Local Smart Charging Orchestrator state (works in all regions including USA). */
+  public get smartCharge(): SmartChargeState {
+    const selMode = this.cockpitStr("select", "smart_charge_mode", "");
+    const metaMode = typeof this.cockpitMeta.smart_charge_mode === "string" ? this.cockpitMeta.smart_charge_mode : "";
+    return {
+      mode: selMode || metaMode || "Off",
+      hold: Boolean(this.cockpitMeta.smart_charge_hold),
+      status: String(this.cockpitMeta.smart_charge_status || "Idle"),
+      tariffEntity: String(this.cockpitMeta.tariff_entity || ""),
+      tariffMaxPrice: Number(this.cockpitMeta.tariff_max_price ?? this.electricityRate),
+      solarEntity: String(this.cockpitMeta.solar_surplus_entity || ""),
+      solarMinKw: Number(this.cockpitMeta.solar_min_kw ?? 1.5),
+    };
+  }
+
+  /** Multi-slot departure schedules (up to 3 named schedules). */
+  public get departureSlots(): DepartureSlot[] {
+    const raw = this.cockpitMeta.departure_slots;
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw
+        .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === "object"))
+        .slice(0, 3)
+        .map((s, idx) => ({
+          id: String(s.id || `slot_${idx + 1}`),
+          name: String(s.name || `Slot ${idx + 1}`),
+          enabled: Boolean(s.enabled),
+          time: String(s.time || "07:30:00"),
+          days: Array.isArray(s.days) ? s.days.map(Number) : [0, 1, 2, 3, 4],
+        }));
+    }
+    return [
+      { id: "commute", name: "Commute", enabled: true, time: "07:30:00", days: [0, 1, 2, 3, 4] },
+      { id: "alternate", name: "Alternate", enabled: false, time: "08:30:00", days: [0, 1, 2, 3, 4] },
+      { id: "weekend", name: "Weekend", enabled: false, time: "09:30:00", days: [5, 6] },
+    ];
+  }
+
+  /** Next computed departure summary across slots & optional calendar. */
+  public get nextDeparture(): NextDepartureSummary {
+    const raw = this.cockpitMeta.next_departure as Record<string, unknown> | undefined;
+    if (raw && typeof raw === "object") {
+      return {
+        enabled: Boolean(raw.enabled),
+        skipped: Boolean(raw.skipped),
+        slot: String(raw.slot || ""),
+        ready_by: String(raw.ready_by || ""),
+        weekday: String(raw.weekday || ""),
+        iso: String(raw.iso || ""),
+      };
+    }
+    return { enabled: false, skipped: false, slot: "", ready_by: "", weekday: "", iso: "" };
+  }
+
+  public get departureComfortMode(): string {
+    return (
+      this.cockpitStr("select", "departure_comfort_mode", "") ||
+      String(this.cockpitMeta.departure_comfort_mode || "Auto by Weather")
+    );
+  }
+
+  public get skipNextDeparture(): boolean {
+    if (typeof this.cockpitMeta.skip_next_departure === "boolean") {
+      return this.cockpitMeta.skip_next_departure;
+    }
+    return this.cockpitOn("switch", "skip_next_departure");
+  }
+
+  public get weatherEntity(): string {
+    return String(this.cockpitMeta.weather_entity || "");
+  }
+
+  public get workdayEntity(): string {
+    return String(this.cockpitMeta.workday_entity || "");
+  }
+
+  public get calendarEntity(): string {
+    return String(this.cockpitMeta.calendar_entity || "");
+  }
+
+  public get apiCallsToday(): number {
+    const sens = this.cockpitNum("sensor", "api_calls_today", NaN);
+    if (Number.isFinite(sens)) return Math.round(sens);
+    const m = Number(this.cockpitMeta.api_calls_today);
+    return Number.isFinite(m) ? Math.round(m) : 0;
+  }
+
+  public get wakeGuardEnabled(): boolean {
+    const sw = this.cockpitEntity("switch", "12v_wake_guard");
+    if (sw) return this.isOn(sw);
+    return this.cockpitMeta.wake_guard_enabled !== false;
+  }
+
+  public get wakeGuardBlock(): string {
+    const metaBlk = this.cockpitMeta.wake_guard_blocked ?? this.cockpitMeta.wake_guard_block;
+    if (typeof metaBlk === "string" && metaBlk.trim()) return metaBlk.trim();
+    const apiEid = this.cockpitEntity("sensor", "api_calls_today");
+    const attrBlk = apiEid ? this.raw(apiEid)?.attributes?.blocked_reason : undefined;
+    return typeof attrBlk === "string" ? attrBlk.trim() : "";
+  }
+
+  public get commandFeedback(): { status: string; error: string; ts: number } {
+    const pendEid = this.cockpitEntity("sensor", "pending_action");
+    const attrs = (pendEid ? this.raw(pendEid)?.attributes : undefined) || {};
+    return {
+      status: String(attrs.last_status || this.cockpitMeta.last_command_status || ""),
+      error: String(attrs.last_error || this.cockpitMeta.last_command_error || ""),
+      ts: Number(attrs.last_ts || this.cockpitMeta.last_command_ts || 0),
+    };
+  }
+
+  /** Rolling charging session history ledger (read from KiaMonthlyEnergySensor attributes). */
+  public get sessionHistory(): SessionRecord[] {
+    const monthEid = this.cockpitEntity("sensor", "monthly_energy", `sensor.${this.prefix}_monthly_kwh`);
+    const sessions = monthEid ? this.raw(monthEid)?.attributes?.sessions : undefined;
+    if (Array.isArray(sessions)) return sessions as SessionRecord[];
+    return [];
+  }
+
+  /** Lifetime Home Assistant Energy Dashboard accumulators. */
+  public get lifetimeEnergy(): { total: number; home: number; dcfc: number; cost: number } {
+    const total = this.cockpitNum("sensor", "lifetime_charging_energy", Number(this.cockpitMeta.lifetime_kwh ?? 0));
+    const home = this.cockpitNum("sensor", "lifetime_home_charging_energy", Number(this.cockpitMeta.lifetime_home_kwh ?? 0));
+    const dcfc = this.cockpitNum("sensor", "lifetime_dc_fast_energy", Number(this.cockpitMeta.lifetime_dcfc_kwh ?? 0));
+    const cost = this.cockpitNum("sensor", "lifetime_charging_cost", Number(this.cockpitMeta.lifetime_cost ?? 0));
+    return {
+      total: Number.isFinite(total) ? total : 0,
+      home: Number.isFinite(home) ? home : 0,
+      dcfc: Number.isFinite(dcfc) ? dcfc : 0,
+      cost: Number.isFinite(cost) ? cost : 0,
+    };
+  }
+
   /** Resolved target cabin temperature (staged native number -> fallback vehicle climate). */
   public get targetTemp(): number {
     const f = this.isFahrenheit;
@@ -467,6 +843,16 @@ export class CockpitHelper {
     return f ? 72 : 22;
   }
 
+  /** Resolved departure target cabin temperature, bounds-checked for HA °F/°C unit system. */
+  public get departureTemp(): number {
+    const f = this.isFahrenheit;
+    const lo = f ? 62 : 17;
+    const hi = f ? 82 : 27;
+    const staged = this.cockpitNum("number", "departure_target_temp", NaN, `input_number.${this.prefix}_departure_temp`);
+    if (Number.isFinite(staged) && staged >= lo && staged <= hi) return Math.round(staged);
+    return f ? 70 : 21;
+  }
+
   /** Current cabin ambient temperature, or NaN if vehicle reports null/unavailable. */
   public get currentCabinTemp(): number {
     const raw = this.raw(`climate.${this.prefix}_climate_control`)?.attributes?.current_temperature;
@@ -475,8 +861,15 @@ export class CockpitHelper {
     return Number.isFinite(n) ? n : NaN;
   }
 
-  /** Outdoor ambient temperature from HA weather.* entity (used when Kia sends null cabin temp). */
+  /** Outdoor ambient temperature from configured weather entity, Kia sensor, or HA weather.*. */
   public get outdoorTemp(): number {
+    const cfgWeather = this.weatherEntity;
+    if (cfgWeather) {
+      const st = this.raw(cfgWeather);
+      const rawT = cfgWeather.startsWith("weather.") ? st?.attributes?.temperature : st?.state;
+      const n = Number(rawT);
+      if (Number.isFinite(n)) return n;
+    }
     const home = this.raw("weather.home");
     const homeT = Number(home?.attributes?.temperature);
     if (Number.isFinite(homeT)) return homeT;

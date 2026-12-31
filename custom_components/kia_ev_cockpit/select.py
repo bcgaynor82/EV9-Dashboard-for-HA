@@ -12,9 +12,11 @@ from .const import (
     CHARGE_ANIM_STYLES,
     CLOSURE_STYLES,
     CURRENCIES,
+    DEPARTURE_COMFORT_MODES,
     DOMAIN,
     OFF_PEAK_MODES,
     PORT_SIDES,
+    SMART_CHARGE_MODES,
     TABLET_LAYOUTS,
     THEME_MODES,
 )
@@ -46,6 +48,14 @@ async def async_setup_entry(
                 options=TABLET_LAYOUTS,
             ),
             KiaAcCurrentSelect(manager),
+            KiaSmartChargeModeSelect(manager),
+            KiaCockpitSelect(
+                manager,
+                state_key="departure_comfort_mode",
+                name="Departure Comfort Mode",
+                icon="mdi:weather-partly-snowy-rainy",
+                options=DEPARTURE_COMFORT_MODES,
+            ),
             KiaCockpitSelect(
                 manager,
                 state_key="off_peak_mode",
@@ -126,3 +136,21 @@ class KiaAcCurrentSelect(KiaCockpitSelect):
     async def async_select_option(self, option: str) -> None:
         if option in self._attr_options:
             await self._manager.async_set_charge_current(option)
+
+
+class KiaSmartChargeModeSelect(KiaCockpitSelect):
+    """Smart Charge Mode selector that clears stale holds and evaluates immediately on change."""
+
+    def __init__(self, manager: KiaCockpitManager) -> None:
+        super().__init__(
+            manager,
+            state_key="smart_charge_mode",
+            name="Smart Charge Mode",
+            icon="mdi:ev-station",
+            options=SMART_CHARGE_MODES,
+        )
+
+    async def async_select_option(self, option: str) -> None:
+        if option in self._attr_options:
+            self._manager.update_config({"smart_charge_mode": option})
+            await self._manager.async_evaluate_smart_charging()
