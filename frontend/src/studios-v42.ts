@@ -1417,22 +1417,39 @@ export function renderLocationStudioV42(host: HTMLElement, h: CockpitHelper): Te
   const lon = Number(h.raw(tracker)?.attributes?.longitude ?? NaN);
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
   const caps = h.capabilities;
+  const geo = h.geocodedLocation;
+  const mapTheme = h.themeMode === "Dark" ? "dark" : h.themeMode === "Light" ? "light" : "auto";
+  const mapConfig = {
+    type: "map",
+    theme_mode: mapTheme,
+    default_zoom: 17,
+    aspect_ratio: "1:1",
+    entities: [{ entity: tracker }],
+  };
 
   return html`
     <div class="v42-studio">
       <div class="v42-panel">
         <div class="v42-panel-hdr">
-          <div>
+          <div style="min-width:0;">
             <div class="v42-eyebrow">Vehicle Location</div>
-            <div style="font-size:16px;font-weight:700;margin-top:2px;">${h.geocodedLocation.primaryTitle}</div>
+            <div style="font-size:16px;font-weight:700;margin-top:2px;">${geo.primaryTitle}</div>
+            ${geo.subtitle
+              ? html`<div style="font-size:12px;color:var(--v42-muted);margin-top:2px;">${geo.subtitle}</div>`
+              : nothing}
           </div>
-          <span style="font-size:12px;color:var(--v42-muted);">${h.parkedDuration || "Parked"}</span>
+          <span style="font-size:12px;color:var(--v42-muted);flex-shrink:0;">${h.parkedDuration || "Parked"}</span>
         </div>
 
-        <kia-ha-map .hass=${h.hass} .entityId=${tracker} .zoom=${16} style="display:block;height:280px;border-radius:14px;overflow:hidden;"></kia-ha-map>
+        <kia-ha-card-embed
+          style="--kia-embed-radius:16px;"
+          .hass=${h.hass}
+          .cardConfig=${mapConfig}
+          fallbackText="Interactive Home Assistant map unavailable."
+        ></kia-ha-card-embed>
 
         <!-- Relocated Quick Find Actions (Flash & Horn moved off main cockpit dock) -->
-        <div class="v42-seg-row ${caps.hazard_lights || caps.horn_lights ? "" : "cols-2"}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;">
           ${hasCoords
             ? html`
                 <a
@@ -1446,6 +1463,17 @@ export function renderLocationStudioV42(host: HTMLElement, h: CockpitHelper): Te
                 </a>
               `
             : nothing}
+          <button
+            type="button"
+            class="v42-chip"
+            @click=${() => {
+              fireHaptic(host, "light");
+              void h.callCockpit("refresh_vehicle", { force: false });
+              showToast(host, "Refreshing vehicle GPS…", "info");
+            }}
+          >
+            Refresh GPS
+          </button>
           ${caps.hazard_lights
             ? html`
                 <button
@@ -1783,9 +1811,14 @@ export function renderConfigStudioV42(host: HTMLElement, h: CockpitHelper): Temp
                       min="10"
                       max="90"
                       step="0.5"
-                      .value=${String(h.cockpitNum("number", "port_x", 29.8))}
+                      .value=${String(h.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${h.prefix}_port_x`))}
                       @change=${(e: Event) =>
-                        void h.setEntityValue("number", "port_x", Number((e.target as HTMLInputElement).value))}
+                        void h.setEntityValue(
+                          "number",
+                          "charge_port_x_offset",
+                          Number((e.target as HTMLInputElement).value),
+                          `input_number.${h.prefix}_port_x`,
+                        )}
                     />
                   </div>
                   <div>
@@ -1796,9 +1829,14 @@ export function renderConfigStudioV42(host: HTMLElement, h: CockpitHelper): Temp
                       min="15"
                       max="85"
                       step="0.5"
-                      .value=${String(h.cockpitNum("number", "port_y", 45.5))}
+                      .value=${String(h.cockpitNum("number", "charge_port_y_offset", 46.0, `input_number.${h.prefix}_port_y`))}
                       @change=${(e: Event) =>
-                        void h.setEntityValue("number", "port_y", Number((e.target as HTMLInputElement).value))}
+                        void h.setEntityValue(
+                          "number",
+                          "charge_port_y_offset",
+                          Number((e.target as HTMLInputElement).value),
+                          `input_number.${h.prefix}_port_y`,
+                        )}
                     />
                   </div>
                 </div>

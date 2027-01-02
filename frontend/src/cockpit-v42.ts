@@ -186,12 +186,28 @@ export const cockpitV42Styles = css`
       pointer-events: none;
     }
 
-    .v42-car-img {
+    .v42-car-wrap {
       position: relative;
       z-index: 2;
-      width: 86%;
-      max-width: 320px;
-      max-height: 158px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 396px;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .v42-car-wrap.is-ev9 {
+      transform: scale(1.24) translate(-7.8%, -8.2%);
+      transform-origin: center center;
+    }
+
+    .v42-car-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 174px;
       object-fit: contain;
       user-select: none;
       pointer-events: none;
@@ -205,6 +221,10 @@ export const cockpitV42Styles = css`
       height: 12px;
       transform: translate(-50%, -50%);
       pointer-events: none;
+    }
+
+    .v42-car-wrap.is-ev9 .v42-port-beacon {
+      transform: translate(-50%, -50%) scale(0.81);
     }
 
     .v42-port-ring {
@@ -228,7 +248,7 @@ export const cockpitV42Styles = css`
 
     .v42-alert-pill {
       position: absolute;
-      top: 8px;
+      top: 2px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 5;
@@ -702,9 +722,12 @@ export const cockpitV42Styles = css`
         height: 218px;
       }
 
+      .v42-car-wrap {
+        max-width: 492px;
+      }
+
       .v42-car-img {
-        max-width: 400px;
-        max-height: 200px;
+        max-height: 218px;
       }
     }
   }
@@ -1121,8 +1144,15 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
       : null;
 
   const readiness = computeMorningReadiness(h, soc, range, activeLimit);
-  const portX = Math.max(10, Math.min(90, h.cockpitNum("number", "port_x", 33.0)));
-  const portY = Math.max(15, Math.min(85, h.cockpitNum("number", "port_y", 47.5)));
+  const portX = Math.max(
+    10,
+    Math.min(90, h.cockpitNum("number", "charge_port_x_offset", 27.6, `input_number.${p}_port_x`)),
+  );
+  const portY = Math.max(
+    15,
+    Math.min(85, h.cockpitNum("number", "charge_port_y_offset", 46.0, `input_number.${p}_port_y`)),
+  );
+  const isBundledEv9 = h.heroImage.toLowerCase().includes("ev9.png");
   const syncAge = formatTimeAgo(h.raw(`sensor.${p}_ev_battery_level`)?.last_updated);
   const locShort = h.geocodedLocation.primaryTitle.replace(/^Parked at /, "");
 
@@ -1255,21 +1285,23 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
                   </button>
                 `
               : nothing}
-            <img class="v42-car-img" src=${h.heroImage} alt=${h.liveVehicleName} />
-            ${h.pluggedIn
-              ? html`
-                  <div class="v42-port-beacon" style="left:${portX}%;top:${portY}%;">
-                    <span
-                      class="v42-port-ring"
-                      style="background:${h.charging ? "var(--v42-emerald)" : "var(--v42-sky)"};"
-                    ></span>
-                    <span
-                      class="v42-port-core"
-                      style="background:${h.charging ? "var(--v42-emerald)" : "var(--v42-sky)"};box-shadow:0 0 6px ${h.charging ? "var(--v42-emerald)" : "var(--v42-sky)"};"
-                    ></span>
-                  </div>
-                `
-              : nothing}
+            <div class="v42-car-wrap ${isBundledEv9 ? "is-ev9" : ""}">
+              <img class="v42-car-img" src=${h.heroImage} alt=${h.liveVehicleName} />
+              ${h.pluggedIn
+                ? html`
+                    <div class="v42-port-beacon" style="left:${portX}%;top:${portY}%;">
+                      <span
+                        class="v42-port-ring"
+                        style="background:${h.charging ? "var(--v42-emerald)" : "var(--v42-sky)"};"
+                      ></span>
+                      <span
+                        class="v42-port-core"
+                        style="background:${h.charging ? "var(--v42-emerald)" : "var(--v42-sky)"};box-shadow:0 0 6px ${h.charging ? "var(--v42-emerald)" : "var(--v42-sky)"};"
+                      ></span>
+                    </div>
+                  `
+                : nothing}
+            </div>
           </div>
 
           <!-- Machined Scale Typography -->
