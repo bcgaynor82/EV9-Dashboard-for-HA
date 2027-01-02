@@ -319,6 +319,34 @@ export class KiaEvCockpitEditor extends LitElement {
           </div>
 
           <div class="field">
+            <span class="field-lbl">Interface Version (Side-by-Side)</span>
+            <div class="radio-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));" role="radiogroup" aria-label="Interface Version">
+              ${(
+                [
+                  { id: "4.1", label: "v4.1 Classic" },
+                  { id: "4.2", label: "v4.2 Atelier" },
+                ] as const
+              ).map(
+                (v) => html`
+                  <label class="radio-pill">
+                    <input
+                      type="radio"
+                      name="ui_version"
+                      value=${v.id}
+                      .checked=${(this.config?.ui_version || "4.1") === v.id}
+                      @change=${() => this._update({ ui_version: v.id })}
+                    />
+                    <span>${v.label}</span>
+                  </label>
+                `,
+              )}
+            </div>
+            <span class="hint">
+              Run v4.1 and v4.2 side-by-side on separate dashboards backed by one integration.
+            </span>
+          </div>
+
+          <div class="field">
             <span class="field-lbl">Theme Override</span>
             <div class="radio-grid" role="radiogroup" aria-label="Theme Override">
               ${(["Auto", "Light", "Dark"] as const).map(

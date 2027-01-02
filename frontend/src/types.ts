@@ -16,6 +16,7 @@ export type CockpitView =
   | "config";
 
 export type CockpitLayout = "auto" | "compact" | "wide";
+export type CockpitUiVersion = "4.1" | "4.2";
 
 export interface CockpitCardConfig {
   type: string;
@@ -26,6 +27,7 @@ export interface CockpitCardConfig {
   layout?: CockpitLayout;
   view?: CockpitView;
   navigation_mode?: "in_card" | "subview";
+  ui_version?: CockpitUiVersion;
 }
 
 export interface DiscoveredVehicle {
@@ -1253,6 +1255,105 @@ export class CockpitHelper {
     return this.cockpitStr("sensor", "pending_action", "", `input_text.${this.prefix}_pending_action`).trim();
   }
 
+  public get pendingPhase(): string {
+    const metaPhase = String(this.cockpitMeta.pending_phase || "").trim();
+    if (metaPhase) return metaPhase;
+    const st = this.cockpitEntity("sensor", "pending_action");
+    return st ? String(this.raw(st)?.attributes?.phase || "") : "";
+  }
+
+  public get pendingStartedTs(): number {
+    const raw = Number(this.cockpitMeta.pending_started_ts);
+    if (Number.isFinite(raw) && raw > 0) return raw;
+    const st = this.cockpitEntity("sensor", "pending_action");
+    const a = st ? Number(this.raw(st)?.attributes?.started_ts) : 0;
+    return Number.isFinite(a) ? a : 0;
+  }
+
+  public get humanMode(): boolean {
+    return this.cockpitMeta.human_mode !== false;
+  }
+
+  public get welcomeDismissed(): boolean {
+    return this.cockpitMeta.welcome_dismissed === true;
+  }
+
+  public get dockSlots(): string[] {
+    const raw = this.cockpitMeta.dock_slots;
+    if (Array.isArray(raw) && raw.length === 4) {
+      return raw.map((s) => String(s));
+    }
+    return ["lock", "climate", "port", "location"];
+  }
+
+  public get dockCustomEntity(): string {
+    return String(this.cockpitMeta.dock_custom_entity || "").trim();
+  }
+
+  public get dockCustomLabel(): string {
+    return String(this.cockpitMeta.dock_custom_label || "Garage").trim() || "Garage";
+  }
+
+  public get iceMpg(): number {
+    const v = Number(this.cockpitMeta.ice_mpg);
+    return Number.isFinite(v) && v >= 8 ? v : 26;
+  }
+
+  public get gasPriceEntity(): string {
+    return String(this.cockpitMeta.gas_price_entity || "").trim();
+  }
+
+  public get gasPrice(): number {
+    const v = Number(this.cockpitMeta.gas_price);
+    return Number.isFinite(v) && v > 0 ? v : 3.65;
+  }
+
+  public get effectiveGasPrice(): number {
+    const eid = this.gasPriceEntity;
+    if (eid) {
+      const live = this.num(eid, NaN);
+      if (Number.isFinite(live) && live > 0) return live;
+    }
+    return this.gasPrice;
+  }
+
+  public get cabinMode(): "Standard" | "Pet / Keep" | "Camp / V2L" {
+    const v = String(this.cockpitMeta.cabin_mode || "Standard");
+    if (v === "Pet / Keep" || v === "Camp / V2L") return v;
+    return "Standard";
+  }
+
+  public get adhocLeaveAt(): string {
+    return String(this.cockpitMeta.adhoc_leave_at || "").trim();
+  }
+
+  public get adhocLeaveMinutes(): number {
+    const v = Number(this.cockpitMeta.adhoc_leave_minutes);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  }
+
+  public get lifetimeSolarKwh(): number {
+    const v = Number(this.cockpitMeta.lifetime_solar_kwh);
+    return Number.isFinite(v) && v >= 0 ? v : 0;
+  }
+
+  /**
+   * Return sorted domain-filtered Home Assistant entities for zero-typing friendly entity pickers.
+   */
+  public entitiesForDomains(domains: string[]): Array<{ entity_id: string; name: string; state: string }> {
+    const set = new Set(domains);
+    const out: Array<{ entity_id: string; name: string; state: string }> = [];
+    for (const [eid, st] of Object.entries(this.hass.states || {})) {
+      if (!st) continue;
+      const dom = eid.split(".")[0];
+      if (!set.has(dom)) continue;
+      const fn = String((st.attributes as Record<string, unknown>)?.friendly_name || eid);
+      out.push({ entity_id: eid, name: fn, state: String(st.state || "") });
+    }
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+
   /** Call a native kia_ev_cockpit service with vehicle prefix automatically attached. */
   public async callCockpit(service: string, data: Record<string, unknown> = {}): Promise<void> {
     await this.hass.callService("kia_ev_cockpit", service, {
@@ -1283,6 +1384,23 @@ export class CockpitHelper {
       await this.hass.callService("input_datetime", "set_datetime", { entity_id: eid, time: String(value) });
     }
   }
+}
+
+export interface UndoRequest {
+  label: string;
+  delayMs?: number;
+  onExecute: () => void;
+  onUndo?: () => void;
+}
+
+export function requestUndoAction(host: EventTarget, req: UndoRequest): void {
+  host.dispatchEvent(
+    new CustomEvent<UndoRequest>("kia-undo-action", {
+      detail: req,
+      bubbles: true,
+      composed: true,
+    }),
+  );
 }
 
 export function formatTimeAgo(iso?: string): string {

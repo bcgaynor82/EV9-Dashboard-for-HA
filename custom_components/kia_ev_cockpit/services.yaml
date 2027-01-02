@@ -611,3 +611,107 @@ export_sessions:
           options:
             - json
             - csv
+
+set_charge_limit:
+  name: Set Charge Limit (Debounced / Just Tonight)
+  description: Sets AC or DC charging limit in a single call, with optional auto-resetting Just Tonight boost.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    limit_pct:
+      name: Target Limit (%)
+      default: 80
+      selector:
+        number:
+          min: 50
+          max: 100
+          step: 10
+          unit_of_measurement: "%"
+    mode:
+      name: Charging Type
+      default: ac
+      selector:
+        select:
+          options:
+            - ac
+            - dc
+    just_tonight:
+      name: Just Tonight (Auto-Reset After Charge)
+      default: false
+      selector:
+        boolean:
+
+set_evse_amps:
+  name: Set Local Home Charger Amps (Zero Wake)
+  description: Adjusts the linked smart wallbox current directly in Home Assistant with zero vehicle wakes.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    amps:
+      name: Charger Current (A)
+      default: 32
+      selector:
+        number:
+          min: 6
+          max: 48
+          step: 1
+          unit_of_measurement: A
+
+leave_in_minutes:
+  name: Spontaneous Departure ("Leave in X Min")
+  description: Tops off battery if plugged in and schedules climate preconditioning to peak at departure (0 cancels).
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    minutes:
+      name: Minutes Until Departure
+      default: 15
+      selector:
+        number:
+          min: 0
+          max: 120
+          step: 5
+          unit_of_measurement: min
+
+set_cabin_mode:
+  name: Set Cabin Mode
+  description: Switches between Standard, Pet / Keep (auto-renewing climate), and Camp / V2L reserve monitoring.
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    mode:
+      name: Cabin Mode
+      default: Standard
+      selector:
+        select:
+          options:
+            - Standard
+            - Pet / Keep
+            - Camp / V2L
+
+trigger_custom_dock:
+  name: Trigger Custom Dock Entity
+  description: Safely toggles or runs the Home Assistant entity bound to Dock Slot 4 (for example, cover.garage_door).
+  fields:
+    kia_prefix:
+      name: Kia Entity Prefix
+      default: ev9
+      selector:
+        text:
+    entity_id:
+      name: Optional Entity Override
+      selector:
+        entity:
+

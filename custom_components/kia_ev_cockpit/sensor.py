@@ -289,6 +289,8 @@ class KiaPendingActionSensor(KiaCockpitEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {
+            "phase": self._manager.pending_phase,
+            "started_ts": self._manager.pending_started_ts,
             "last_status": self._manager.last_command_status,
             "last_error": self._manager.last_command_error,
             "last_ts": self._manager.last_command_ts,

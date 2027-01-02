@@ -137,6 +137,82 @@ export const atelierTokens = css`
       color-scheme: dark;
       --kia-shadow-card: var(--_shadow-card-d);
     }
+
+    /* v4.2 Atelier Material Palettes: True Warm Alabaster Paper (Light) & Neutral Carbon Atelier (Dark) */
+    :host([ui-version="4.2"]) {
+      --_v42-canvas-l: #f4f2ee;
+      --_v42-canvas-d: #090b0e;
+      --_v42-surface-l: #fcfbf9;
+      --_v42-surface-d: #10141b;
+      --_v42-elev-l: #ffffff;
+      --_v42-elev-d: #161c26;
+      --_v42-inset-l: rgba(23, 22, 20, 0.038);
+      --_v42-inset-d: rgba(255, 255, 255, 0.042);
+      --_v42-hairline-l: rgba(23, 22, 20, 0.085);
+      --_v42-hairline-d: rgba(255, 255, 255, 0.088);
+      --_v42-hairline-strong-l: rgba(23, 22, 20, 0.16);
+      --_v42-hairline-strong-d: rgba(255, 255, 255, 0.16);
+      --_v42-ink-l: #171614;
+      --_v42-ink-d: #f5f7fa;
+      --_v42-ink2-l: #4a4741;
+      --_v42-ink2-d: #b8c2d1;
+      --_v42-muted-l: #78736a;
+      --_v42-muted-d: #8490a3;
+      --_v42-em-l: #0d8a5f;
+      --_v42-em-d: #34d399;
+      --_v42-sky-l: #0273a8;
+      --_v42-sky-d: #38bdf8;
+      --_v42-amb-l: #b45309;
+      --_v42-amb-d: #f59e0b;
+      --_v42-warm-l: #d95d1e;
+      --_v42-warm-d: #fb923c;
+      --_v42-danger-l: #c9372c;
+      --_v42-danger-d: #f87171;
+      --_v42-track-l: rgba(23, 22, 20, 0.10);
+      --_v42-track-d: rgba(255, 255, 255, 0.10);
+
+      --v42-canvas: light-dark(var(--_v42-canvas-l), var(--_v42-canvas-d));
+      --v42-surface: light-dark(var(--_v42-surface-l), var(--_v42-surface-d));
+      --v42-elev: light-dark(var(--_v42-elev-l), var(--_v42-elev-d));
+      --v42-inset: light-dark(var(--_v42-inset-l), var(--_v42-inset-d));
+      --v42-hairline: light-dark(var(--_v42-hairline-l), var(--_v42-hairline-d));
+      --v42-hairline-strong: light-dark(var(--_v42-hairline-strong-l), var(--_v42-hairline-strong-d));
+      --v42-ink: light-dark(var(--_v42-ink-l), var(--_v42-ink-d));
+      --v42-ink2: light-dark(var(--_v42-ink2-l), var(--_v42-ink2-d));
+      --v42-muted: light-dark(var(--_v42-muted-l), var(--_v42-muted-d));
+      --v42-emerald: light-dark(var(--_v42-em-l), var(--_v42-em-d));
+      --v42-sky: light-dark(var(--_v42-sky-l), var(--_v42-sky-d));
+      --v42-amber: light-dark(var(--_v42-amb-l), var(--_v42-amb-d));
+      --v42-warm: light-dark(var(--_v42-warm-l), var(--_v42-warm-d));
+      --v42-danger: light-dark(var(--_v42-danger-l), var(--_v42-danger-d));
+      --v42-track: light-dark(var(--_v42-track-l), var(--_v42-track-d));
+      --v42-hero-light: radial-gradient(
+        ellipse 74% 48% at 50% 34%,
+        light-dark(rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.065)) 0%,
+        transparent 72%
+      );
+      --v42-ground-shadow: radial-gradient(
+        ellipse 56% 12% at 50% 84%,
+        light-dark(rgba(23, 22, 20, 0.18), rgba(0, 0, 0, 0.72)) 0%,
+        transparent 72%
+      );
+
+      /* Align shared tokens so any reused sub-component (dialog/toast/embeds) matches Warm Alabaster / Carbon */
+      --kia-card-top: var(--v42-surface);
+      --kia-card-bot: var(--v42-surface);
+      --kia-surface-card: var(--v42-surface);
+      --kia-inset: var(--v42-inset);
+      --kia-border: var(--v42-hairline);
+      --kia-border-soft: var(--v42-hairline);
+      --kia-text-primary: var(--v42-ink);
+      --kia-text-secondary: var(--v42-ink2);
+      --kia-text-muted: var(--v42-muted);
+      --kia-accent-emerald: var(--v42-emerald);
+      --kia-accent-sky: var(--v42-sky);
+      --kia-accent-amber: var(--v42-amber);
+      --kia-accent-orange: var(--v42-warm);
+      --kia-accent-danger: var(--v42-danger);
+    }
   }
 
   @layer base {

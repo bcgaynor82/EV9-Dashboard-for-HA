@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 DOMAIN = "kia_ev_cockpit"
-VERSION = "4.1.0"
+VERSION = "4.2.0"
 
 FRONTEND_STATIC_URL = "/kia_ev_cockpit"
 FRONTEND_BUNDLE_FILENAME = "kia-ev-cockpit.js"
@@ -234,3 +234,13 @@ NOTIF_ACTION_LOCK = "EV9_LOCK_NOW"
 NOTIF_ACTION_START_CHARGE = "EV9_START_CHARGE"
 NOTIF_ACTION_STOP_CLIMATE = "EV9_STOP_CLIMATE"
 NOTIF_ACTION_REFRESH = "EV9_REFRESH"
+
+# v4.2 Atelier constants (100% additive; backwards-compatible with v4.1)
+CABIN_MODES: tuple[str, ...] = ("Standard", "Pet / Keep", "Camp / V2L")
+DEFAULT_DOCK_SLOTS: tuple[str, ...] = ("lock", "climate", "port", "location")
+ALLOWED_DOCK_BUILTIN_SLOTS: frozenset[str] = frozenset(
+    {"lock", "climate", "port", "charge", "location", "defrost", "custom"}
+)
+DEFAULT_ICE_MPG = 26.0
+DEFAULT_GAS_PRICE = 3.65
+

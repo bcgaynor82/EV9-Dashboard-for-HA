@@ -113,11 +113,18 @@ export const cockpitStyles = css`
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      line-height: 1;
-      white-space: nowrap;
-      max-width: 135px;
+      line-height: 1.1;
+      min-width: 0;
+      max-width: min(210px, 100%);
+      overflow: hidden;
+    }
+
+    .hero-zone-label {
+      display: block;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .hero-zone-dot {
@@ -1762,7 +1769,7 @@ export function renderCockpit(host: EventTarget, h: CockpitHelper, isWideAuto = 
                   <span class="hero-vname">${h.liveVehicleName}</span>
                   <span class="hero-zone-pill" style=${locStyle}>
                     <span class="hero-zone-dot" style="background:${locDot};"></span>
-                    <span>${locLbl}</span>
+                    <span class="hero-zone-label">${locLbl}</span>
                   </span>
                   ${closureStyle === "Universal Pill" && pins.length > 0
                     ? html`

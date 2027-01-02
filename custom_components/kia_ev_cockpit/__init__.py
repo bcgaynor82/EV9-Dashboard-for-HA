@@ -229,6 +229,35 @@ def _register_services(hass: HomeAssistant) -> None:
             return {"format": "json", "count": 0, "sessions": []}
         return mgr.export_sessions(str(call.data.get("format", "json")))
 
+    async def _handle_set_charge_limit(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_set_charge_limit(
+                int(call.data.get("limit_pct", 80)),
+                mode=str(call.data.get("mode", "ac")),
+                just_tonight=bool(call.data.get("just_tonight", False)),
+            )
+
+    async def _handle_set_evse_amps(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_set_evse_amps(int(call.data.get("amps", 32)))
+
+    async def _handle_leave_in_minutes(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_leave_in_minutes(int(call.data.get("minutes", 15)))
+
+    async def _handle_set_cabin_mode(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_set_cabin_mode(str(call.data.get("mode", "Standard")))
+
+    async def _handle_trigger_custom_dock(call: ServiceCall) -> None:
+        mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
+        if mgr is not None:
+            await mgr.async_trigger_custom_dock(str(call.data.get("entity_id", "")))
+
     async def _handle_notify(call: ServiceCall) -> None:
         mgr = _get_manager(hass, call.data.get("kia_prefix", DEFAULT_KIA_PREFIX))
         if mgr is not None:
@@ -253,6 +282,11 @@ def _register_services(hass: HomeAssistant) -> None:
         ("apply_comfort_preset", _handle_apply_comfort_preset),
         ("charge_port_action", _handle_charge_port_action),
         ("set_charge_current", _handle_set_charge_current),
+        ("set_charge_limit", _handle_set_charge_limit),
+        ("set_evse_amps", _handle_set_evse_amps),
+        ("leave_in_minutes", _handle_leave_in_minutes),
+        ("set_cabin_mode", _handle_set_cabin_mode),
+        ("trigger_custom_dock", _handle_trigger_custom_dock),
         ("set_windows_action", _handle_set_windows_action),
         ("set_v2l_limit", _handle_set_v2l_limit),
         ("shift_off_peak_time", _handle_shift_off_peak_time),

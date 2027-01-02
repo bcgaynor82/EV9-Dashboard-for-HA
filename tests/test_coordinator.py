@@ -1256,3 +1256,97 @@ def test_final_qa_regressions_skip_next_custom_days_celsius_and_solar_clamp() ->
     hass.services.calls.clear()
     asyncio.run(mgr.async_evaluate_smart_charging(datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)))
     assert ("number", "set_value", {"entity_id": "number.wallbox_amps", "value": 16}) in hass.services.calls
+
+
+def test_v42_set_charge_limit_and_just_tonight() -> None:
+    """Direct scrubber commit sets limit in 1 call and arms auto-resetting Just Tonight boost."""
+    hass, mgr = _make_manager()
+    hass.states.set("number.ev9_ac_charging_limit", "80")
+    hass.services.calls.clear()
+
+    ok = asyncio.run(mgr.async_set_charge_limit(94, mode="ac", just_tonight=True))
+    assert ok is True
+    assert ("number", "set_value", {"entity_id": "number.ev9_ac_charging_limit", "value": 90}) in hass.services.calls
+    assert mgr.data["one_shot_100"] is True
+    assert mgr.data["one_shot_saved_limit"] == 80.0
+    assert "Tonight Only" in mgr.last_command_status
+
+    # Lowering back to <=80% disarms one_shot_100 cleanly
+    ok2 = asyncio.run(mgr.async_set_charge_limit(80, mode="ac", just_tonight=False))
+    assert ok2 is True
+    assert mgr.data["one_shot_100"] is False
+
+
+def test_v42_zero_wake_evse_amps() -> None:
+    """Zero-wake EVSE amp rail clamps to wallbox min/max and incurs 0 Kia API wakes."""
+    hass, mgr = _make_manager()
+    mgr.update_config({"evse_amp_entity": "number.wallbox_amps"})
+    hass.states.set("number.wallbox_amps", "32", {"min": 6, "max": 40})
+    before_calls = int(mgr.data.get("api_calls_today", 0))
+    hass.services.calls.clear()
+
+    assert asyncio.run(mgr.async_set_evse_amps(48)) is True
+    assert ("number", "set_value", {"entity_id": "number.wallbox_amps", "value": 40}) in hass.services.calls
+    assert int(mgr.data.get("api_calls_today", 0)) == before_calls
+    assert "zero wake" in mgr.last_command_status
+
+
+def test_v42_leave_in_minutes_and_cabin_modes() -> None:
+    """Spontaneous Leave in X Min tops off & preconditions; Pet/Keep and Camp/V2L modes persist cleanly."""
+    hass, mgr = _make_manager()
+    hass.states.set("binary_sensor.ev9_ev_battery_plug", "on")
+    hass.states.set("binary_sensor.ev9_ev_battery_charge", "off")
+    hass.states.set("sensor.ev9_ev_battery_level", "62")
+    hass.states.set("number.ev9_ac_charging_limit", "80")
+    hass.states.set("switch.ev9_ev_charging", "off")
+    hass.states.set("switch.ev9_climate", "off")
+    hass.services.calls.clear()
+
+    res = asyncio.run(mgr.async_leave_in_minutes(15))
+    assert res["armed"] is True
+    assert res["minutes"] == 15
+    assert ("switch", "turn_on", {"entity_id": "switch.ev9_ev_charging"}) in hass.services.calls
+    assert ("switch", "turn_on", {"entity_id": "switch.ev9_climate"}) in hass.services.calls
+
+    # Cancel ad-hoc leave cleanly
+    res_cancel = asyncio.run(mgr.async_leave_in_minutes(0))
+    assert res_cancel["armed"] is False
+    assert mgr.data["adhoc_leave_minutes"] == 0
+
+    # Cabin Mode switching
+    mode_pet = asyncio.run(mgr.async_set_cabin_mode("Pet / Keep"))
+    assert mode_pet == "Pet / Keep"
+    assert mgr.data["cabin_mode"] == "Pet / Keep"
+    assert mgr._pet_renew_timer is not None
+
+    # Stopping climate cancels Pet / Keep renewal cleanly
+    asyncio.run(mgr.async_hybrid_climate_stop())
+    assert mgr._pet_renew_timer is None
+    assert mgr.data["cabin_mode"] == "Standard"
+
+
+def test_v42_custom_dock_and_config_updates() -> None:
+    """Custom 4-slot dock triggers arbitrary HA entities (e.g. cover.garage_door) and persists v4.2 settings."""
+    hass, mgr = _make_manager()
+    out = mgr.update_config(
+        {
+            "human_mode": False,
+            "welcome_dismissed": True,
+            "dock_slots": ["lock", "climate", "port", "custom"],
+            "dock_custom_entity": "cover.garage_door",
+            "dock_custom_label": "Garage",
+            "ice_mpg": 24.0,
+            "gas_price": 4.10,
+        }
+    )
+    assert out["human_mode"] is False
+    assert out["welcome_dismissed"] is True
+    assert out["dock_slots"] == ["lock", "climate", "port", "custom"]
+    assert out["ice_mpg"] == 24.0
+    assert out["gas_price"] == 4.10
+
+    hass.services.calls.clear()
+    assert asyncio.run(mgr.async_trigger_custom_dock()) is True
+    assert ("cover", "toggle", {"entity_id": "cover.garage_door"}) in hass.services.calls
+    assert "Garage" in mgr.last_command_status
+

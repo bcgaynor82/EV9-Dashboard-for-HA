@@ -2,6 +2,18 @@ import { css, LitElement, html, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { atelierTokens } from "./theme";
 import { cockpitStyles, renderCockpit } from "./cockpit";
+import { cockpitV42Styles, renderCockpitV42 } from "./cockpit-v42";
+import { cadV42Styles } from "./cad-v42";
+import {
+  renderAnalyticsStudioV42,
+  renderChargingStudioV42,
+  renderClimateStudioV42,
+  renderConfigStudioV42,
+  renderDepartureStudioV42,
+  renderDiagnosticsStudioV42,
+  renderLocationStudioV42,
+  studiosV42Styles,
+} from "./studios-v42";
 import {
   renderChargingStudio,
   renderClimateStudio,
@@ -28,6 +40,7 @@ import {
   fireHaptic,
   HomeAssistant,
   ToastNotice,
+  UndoRequest,
 } from "./types";
 
 const VIEW_TITLES: Record<CockpitView, string> = {
@@ -84,6 +97,79 @@ const inCardNavStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  /* v4.2 Persistent Ambient Vehicle Anchor + Atelier Sheet */
+  .v42-ambient-anchor {
+    position: sticky;
+    top: 6px;
+    z-index: 22;
+    max-width: 960px;
+    margin: 0 auto 10px;
+    padding: 8px 12px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--v42-surface) 90%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--v42-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .v42-anchor-car {
+    width: 48px;
+    height: 26px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .v42-sheet-enter {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: v42-sheet-rise 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+  @keyframes v42-sheet-rise {
+    from {
+      opacity: 0.01;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* 2-Second Undo Action Strip */
+  .v42-undo-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 40;
+    max-width: calc(100vw - 24px);
+    min-width: 260px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--v42-ink, #171614);
+    color: var(--v42-surface, #fcfbf9);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+  }
+  .v42-undo-btn {
+    padding: 5px 11px;
+    border-radius: 9px;
+    background: rgba(128, 128, 128, 0.28);
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
   @container (min-width: 840px) {
     .kia-subview-bar {
       max-width: 920px;
@@ -94,15 +180,18 @@ const inCardNavStyles = css`
 `;
 
 /**
- * Turnkey Kia EV Cockpit Card (v4.1.0 — Native Lovelace 7-Subview Strategy + Standalone Single Card).
+ * Turnkey Kia EV Cockpit Card (v4.2.0 — Side-by-Side v4.1 Classic + v4.2 Atelier).
  * Zero external HACS dependencies: native Lit Web Components, embedded core HA map & history-graph,
- * native <dialog> confirmation sheet, optimistic steppers, local smart charging & multi-slot departure.
+ * native <dialog> confirmation sheet, 2s Undo strip, Top-Down CAD blueprints, and 7-subview strategies.
  */
 @customElement("kia-ev-cockpit-card")
 export class KiaEvCockpitCard extends LitElement {
   static styles = [
     atelierTokens,
     cockpitStyles,
+    cockpitV42Styles,
+    cadV42Styles,
+    studiosV42Styles,
     studioComfortStyles,
     studioTelemetryStyles,
     inCardNavStyles,
@@ -113,11 +202,13 @@ export class KiaEvCockpitCard extends LitElement {
   @state() private _localView: CockpitView | null = null;
   @state() private _confirmReq: ConfirmRequest | null = null;
   @state() private _toast: ToastNotice | null = null;
+  @state() private _undoReq: UndoRequest | null = null;
   @state() private _vehicleOverride: DiscoveredVehicle | null = null;
   @state() private _isWideAuto = typeof window !== "undefined" && window.innerWidth >= 1280;
 
   private _ignorePopUntil = 0;
   private _toastTimer?: number;
+  private _undoTimer?: number;
   private _lastFeedbackTs = 0;
   private _resizeObserver?: ResizeObserver;
   private _pressedOutsideDialog = false;
@@ -172,6 +263,35 @@ export class KiaEvCockpitCard extends LitElement {
     const notice = (e as CustomEvent<ToastNotice>).detail;
     if (!notice?.text) return;
     this._presentToast(notice);
+  };
+
+  private _onKiaUndo = (e: Event): void => {
+    const req = (e as CustomEvent<UndoRequest>).detail;
+    if (!req?.label) return;
+    if (this._undoTimer !== undefined) {
+      window.clearTimeout(this._undoTimer);
+      this._undoTimer = undefined;
+    }
+    this._undoReq = req;
+    const waitMs = req.delayMs ?? 2000;
+    this._undoTimer = window.setTimeout(() => {
+      const active = this._undoReq;
+      this._undoReq = null;
+      this._undoTimer = undefined;
+      if (active) active.onExecute();
+    }, waitMs);
+  };
+
+  private _cancelUndo = (): void => {
+    if (this._undoTimer !== undefined) {
+      window.clearTimeout(this._undoTimer);
+      this._undoTimer = undefined;
+    }
+    const active = this._undoReq;
+    this._undoReq = null;
+    if (active?.onUndo) active.onUndo();
+    fireHaptic(this, "light");
+    this._presentToast({ text: "Action cancelled", tone: "info" });
   };
 
   private _onKiaSwitchVehicle = (e: Event): void => {
@@ -255,6 +375,7 @@ export class KiaEvCockpitCard extends LitElement {
     this.addEventListener("kia-navigate", this._onKiaNavigate);
     this.addEventListener("kia-confirm", this._onKiaConfirm);
     this.addEventListener("kia-toast", this._onKiaToast);
+    this.addEventListener("kia-undo-action", this._onKiaUndo);
     this.addEventListener("kia-switch-vehicle", this._onKiaSwitchVehicle);
     window.addEventListener("popstate", this._onPopState);
     if (typeof ResizeObserver !== "undefined") {
@@ -271,6 +392,7 @@ export class KiaEvCockpitCard extends LitElement {
     this.removeEventListener("kia-navigate", this._onKiaNavigate);
     this.removeEventListener("kia-confirm", this._onKiaConfirm);
     this.removeEventListener("kia-toast", this._onKiaToast);
+    this.removeEventListener("kia-undo-action", this._onKiaUndo);
     this.removeEventListener("kia-switch-vehicle", this._onKiaSwitchVehicle);
     window.removeEventListener("popstate", this._onPopState);
     this._resizeObserver?.disconnect();
@@ -278,6 +400,10 @@ export class KiaEvCockpitCard extends LitElement {
     if (this._toastTimer !== undefined) {
       window.clearTimeout(this._toastTimer);
       this._toastTimer = undefined;
+    }
+    if (this._undoTimer !== undefined) {
+      window.clearTimeout(this._undoTimer);
+      this._undoTimer = undefined;
     }
     super.disconnectedCallback();
   }
@@ -299,6 +425,7 @@ export class KiaEvCockpitCard extends LitElement {
       layout: "auto",
       view: "cockpit",
       navigation_mode: "in_card",
+      ui_version: "4.1",
     };
   }
 
@@ -311,11 +438,13 @@ export class KiaEvCockpitCard extends LitElement {
       layout: "auto",
       view: "cockpit",
       navigation_mode: "in_card",
+      ui_version: "4.1",
       ...config,
     };
     this._localView = null;
     this._vehicleOverride = null;
     this._syncThemeAttr(this.config.theme_mode || "Auto");
+    this._syncUiVersionAttr(this.config.ui_version || "4.1");
   }
 
   public getCardSize(): number {
@@ -337,6 +466,7 @@ export class KiaEvCockpitCard extends LitElement {
     if (!this.hass || !this.config) return;
     const helper = new CockpitHelper(this.hass, this._effectiveConfig());
     this._syncThemeAttr(helper.themeMode);
+    this._syncUiVersionAttr(this.config.ui_version || "4.1");
 
     // Surface new backend command errors (e.g. 12V Wake Guard block or Kia Connect failure) as a non-blocking toast
     const fb = helper.commandFeedback;
@@ -359,6 +489,16 @@ export class KiaEvCockpitCard extends LitElement {
     }
   }
 
+  private _syncUiVersionAttr(ver: "4.1" | "4.2"): void {
+    if (ver === "4.2") {
+      if (this.getAttribute("ui-version") !== "4.2") {
+        this.setAttribute("ui-version", "4.2");
+      }
+    } else if (this.hasAttribute("ui-version")) {
+      this.removeAttribute("ui-version");
+    }
+  }
+
   private _goBack = (): void => {
     fireHaptic(this, "light");
     this._localView = null;
@@ -372,57 +512,122 @@ export class KiaEvCockpitCard extends LitElement {
     if (!this.hass || !this.config) return html``;
     const effCfg = this._effectiveConfig();
     const helper = new CockpitHelper(this.hass, effCfg);
+    const isV42 = (effCfg.ui_version || "4.1") === "4.2";
     const baseView: CockpitView = effCfg.view || "cockpit";
     const view: CockpitView = this._localView || baseView;
     const showBackBar = this._localView !== null && this._localView !== "cockpit";
 
     let content;
-    switch (view) {
-      case "climate":
-        content = renderClimateStudio(this, helper);
-        break;
-      case "charging":
-        content = renderChargingStudio(this, helper);
-        break;
-      case "diagnostics":
-        content = renderDiagnosticsStudio(this, helper);
-        break;
-      case "analytics":
-        content = renderAnalyticsStudio(this, helper);
-        break;
-      case "departure":
-        content = renderDepartureStudio(this, helper);
-        break;
-      case "location":
-        content = renderLocationStudio(this, helper);
-        break;
-      case "config":
-        content = renderConfigStudio(this, helper);
-        break;
-      case "cockpit":
-      default:
-        content = renderCockpit(this, helper, this._isWideAuto);
-        break;
+    if (isV42) {
+      switch (view) {
+        case "climate":
+          content = renderClimateStudioV42(this, helper);
+          break;
+        case "charging":
+          content = renderChargingStudioV42(this, helper);
+          break;
+        case "diagnostics":
+          content = renderDiagnosticsStudioV42(this, helper);
+          break;
+        case "analytics":
+          content = renderAnalyticsStudioV42(this, helper);
+          break;
+        case "departure":
+          content = renderDepartureStudioV42(this, helper);
+          break;
+        case "location":
+          content = renderLocationStudioV42(this, helper);
+          break;
+        case "config":
+          content = renderConfigStudioV42(this, helper);
+          break;
+        case "cockpit":
+        default:
+          content = renderCockpitV42(this, helper);
+          break;
+      }
+    } else {
+      switch (view) {
+        case "climate":
+          content = renderClimateStudio(this, helper);
+          break;
+        case "charging":
+          content = renderChargingStudio(this, helper);
+          break;
+        case "diagnostics":
+          content = renderDiagnosticsStudio(this, helper);
+          break;
+        case "analytics":
+          content = renderAnalyticsStudio(this, helper);
+          break;
+        case "departure":
+          content = renderDepartureStudio(this, helper);
+          break;
+        case "location":
+          content = renderLocationStudio(this, helper);
+          break;
+        case "config":
+          content = renderConfigStudio(this, helper);
+          break;
+        case "cockpit":
+        default:
+          content = renderCockpit(this, helper, this._isWideAuto);
+          break;
+      }
     }
 
     const req = this._confirmReq;
-    const showToastEl = Boolean(this._toast && !req);
+    const showToastEl = Boolean(this._toast && !req && !this._undoReq);
+    const liveSoc = Math.round(helper.num(`sensor.${helper.prefix}_ev_battery_level`, 0));
+    const liveRange = Math.round(helper.num(`sensor.${helper.prefix}_ev_range`, 0));
 
     return html`
       <div>
         ${showBackBar
+          ? isV42
+            ? html`
+                <!-- Persistent Ambient Vehicle Anchor for v4.2 Atelier Sheets -->
+                <div class="v42-ambient-anchor">
+                  <button type="button" class="kia-btn kia-back-btn" @click=${this._goBack}>
+                    <ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:17px"></ha-icon>
+                    Back
+                  </button>
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <img class="v42-anchor-car" src=${helper.heroImage} alt=${helper.liveVehicleName} />
+                    <div style="min-width:0;">
+                      <div style="font-size:13px;font-weight:700;color:var(--v42-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        ${VIEW_TITLES[view]}
+                      </div>
+                      <div style="font-size:11px;color:var(--v42-muted);font-variant-numeric:tabular-nums;">
+                        ${helper.liveVehicleName} · ${liveSoc}% · ${liveRange} ${helper.distUnit}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `
+            : html`
+                <div class="kia-subview-bar">
+                  <button type="button" class="kia-btn kia-back-btn" @click=${this._goBack}>
+                    <ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:17px"></ha-icon>
+                    Back
+                  </button>
+                  <span class="kia-subview-title">${VIEW_TITLES[view]}</span>
+                  <span class="kia-badge sky" style="flex-shrink:0;">${helper.liveVehicleName}</span>
+                </div>
+              `
+          : nothing}
+
+        <div class=${isV42 && showBackBar ? "v42-sheet-enter" : ""}>${content}</div>
+
+        <!-- 2-Second Undo Action Strip (P1 #5) -->
+        ${this._undoReq
           ? html`
-              <div class="kia-subview-bar">
-                <button type="button" class="kia-btn kia-back-btn" @click=${this._goBack}>
-                  <ha-icon icon="mdi:chevron-left" style="--mdc-icon-size:17px"></ha-icon>
-                  Back
-                </button>
-                <span class="kia-subview-title">${VIEW_TITLES[view]}</span>
-                <span class="kia-badge sky" style="flex-shrink:0;">${helper.liveVehicleName}</span>
+              <div class="v42-undo-bar" role="status" aria-live="assertive">
+                <span>${this._undoReq.label}</span>
+                <button type="button" class="v42-undo-btn" @click=${this._cancelUndo}>Undo</button>
               </div>
             `
           : nothing}
-        ${content}
 
         <!-- Native <dialog> Atelier Confirmation Sheet (replaces blocking window.confirm) -->
         <dialog
@@ -451,7 +656,7 @@ export class KiaEvCockpitCard extends LitElement {
             : nothing}
         </dialog>
 
-        <!-- Accessible Non-Blocking Status Toast Region (suppressed while modal dialog is open) -->
+        <!-- Accessible Non-Blocking Status Toast Region (suppressed while modal dialog or undo strip is open) -->
         <div class="kia-toast-region" role="region" aria-label="Status notifications">
           ${showToastEl && this._toast
             ? html`
@@ -489,107 +694,135 @@ interface StrategyInfo {
   config?: Partial<CockpitCardConfig>;
 }
 
-/**
- * Zero-YAML Dashboard Strategy: auto-discovers configured Kia EV Cockpit vehicles from HA
- * (supports single or multi-vehicle households!) and generates the adaptive Cockpit + 7 native HA subviews.
- */
-class KiaEvCockpitStrategy extends HTMLElement {
-  static async generateDashboard(info: StrategyInfo) {
-    const cfg = info?.config ?? {};
-    const discovered = discoverKiaVehicles(info?.hass);
-    const primary = cfg.vehicle_prefix
-      ? {
-          prefix: cfg.vehicle_prefix.trim().toLowerCase(),
-          name: cfg.vehicle_name || cfg.vehicle_prefix.toUpperCase(),
-          heroImage: cfg.hero_image || BUNDLED_HERO_IMAGE,
-        }
-      : discovered[0] || {
-          prefix: "ev9",
-          name: cfg.vehicle_name || "EV9",
-          heroImage: cfg.hero_image || BUNDLED_HERO_IMAGE,
-        };
+function buildStrategyDashboard(info: StrategyInfo, defaultUiVersion: "4.1" | "4.2") {
+  const cfg = info?.config ?? {};
+  const uiVersion = cfg.ui_version || defaultUiVersion;
+  const discovered = discoverKiaVehicles(info?.hass);
+  const primary = cfg.vehicle_prefix
+    ? {
+        prefix: cfg.vehicle_prefix.trim().toLowerCase(),
+        name: cfg.vehicle_name || cfg.vehicle_prefix.toUpperCase(),
+        heroImage: cfg.hero_image || BUNDLED_HERO_IMAGE,
+      }
+    : discovered[0] || {
+        prefix: "ev9",
+        name: cfg.vehicle_name || "EV9",
+        heroImage: cfg.hero_image || BUNDLED_HERO_IMAGE,
+      };
 
-    const base = {
-      type: "custom:kia-ev-cockpit-card",
-      vehicle_prefix: primary.prefix,
-      vehicle_name: cfg.vehicle_name || primary.name,
-      hero_image: cfg.hero_image || primary.heroImage,
-      theme_mode: cfg.theme_mode || "Auto",
-      layout: cfg.layout || "auto",
-      navigation_mode: "subview" as const,
-    };
+  const base = {
+    type: "custom:kia-ev-cockpit-card",
+    vehicle_prefix: primary.prefix,
+    vehicle_name: cfg.vehicle_name || primary.name,
+    hero_image: cfg.hero_image || primary.heroImage,
+    theme_mode: cfg.theme_mode || "Auto",
+    layout: cfg.layout || "auto",
+    navigation_mode: "subview" as const,
+    ui_version: uiVersion,
+  };
 
-    const extraVehicles = !cfg.vehicle_prefix
-      ? discovered.filter((v) => v.prefix !== primary.prefix)
-      : [];
+  const extraVehicles = !cfg.vehicle_prefix
+    ? discovered.filter((v) => v.prefix !== primary.prefix)
+    : [];
 
-    const views: Array<Record<string, unknown>> = [
-      {
-        title: base.vehicle_name,
-        path: "cockpit",
-        icon: "mdi:car-electric",
-        panel: true,
-        cards: [{ ...base, view: "cockpit" }],
-      },
-      ...extraVehicles.map((v) => ({
-        title: v.name,
-        path: `cockpit-${v.prefix}`,
-        icon: "mdi:car-electric",
-        panel: true,
-        cards: [
-          {
-            type: "custom:kia-ev-cockpit-card",
-            vehicle_prefix: v.prefix,
-            vehicle_name: v.name,
-            hero_image: v.heroImage,
-            theme_mode: cfg.theme_mode || "Auto",
-            layout: cfg.layout || "auto",
-            view: "cockpit",
-            navigation_mode: "in_card",
-          },
-        ],
-      })),
-      ...SUBVIEWS.map((sv) => ({
-        title: sv.title,
-        path: sv.path,
-        icon: sv.icon,
-        subview: true,
-        panel: true,
-        cards: [{ ...base, view: sv.path }],
-      })),
-    ];
-
-    return {
-      title: `${base.vehicle_name} Cockpit`,
-      views,
-    };
-  }
-}
-
-/**
- * View-level Strategy: lets users drop a turnkey Kia EV Cockpit tab into any existing HA dashboard
- * with self-contained in-card studio navigation (zero extra subviews required!).
- */
-class KiaEvCockpitViewStrategy extends HTMLElement {
-  static async generateView(info: StrategyInfo) {
-    const cfg = info?.config ?? {};
-    const first = discoverKiaVehicles(info?.hass)[0];
-    const prefix = (cfg.vehicle_prefix || first?.prefix || "ev9").trim().toLowerCase();
-    return {
+  const views: Array<Record<string, unknown>> = [
+    {
+      title: base.vehicle_name,
+      path: "cockpit",
+      icon: "mdi:car-electric",
+      panel: true,
+      cards: [{ ...base, view: "cockpit" }],
+    },
+    ...extraVehicles.map((v) => ({
+      title: v.name,
+      path: `cockpit-${v.prefix}`,
+      icon: "mdi:car-electric",
       panel: true,
       cards: [
         {
           type: "custom:kia-ev-cockpit-card",
-          vehicle_prefix: prefix,
-          vehicle_name: cfg.vehicle_name || first?.name || "EV9",
-          hero_image: cfg.hero_image || first?.heroImage || BUNDLED_HERO_IMAGE,
+          vehicle_prefix: v.prefix,
+          vehicle_name: v.name,
+          hero_image: v.heroImage,
           theme_mode: cfg.theme_mode || "Auto",
           layout: cfg.layout || "auto",
-          view: cfg.view || "cockpit",
+          view: "cockpit",
           navigation_mode: "in_card",
+          ui_version: uiVersion,
         },
       ],
-    };
+    })),
+    ...SUBVIEWS.map((sv) => ({
+      title: sv.title,
+      path: sv.path,
+      icon: sv.icon,
+      subview: true,
+      panel: true,
+      cards: [{ ...base, view: sv.path }],
+    })),
+  ];
+
+  return {
+    title: uiVersion === "4.2" ? `${base.vehicle_name} Atelier (v4.2)` : `${base.vehicle_name} Cockpit`,
+    views,
+  };
+}
+
+function buildStrategyView(info: StrategyInfo, defaultUiVersion: "4.1" | "4.2") {
+  const cfg = info?.config ?? {};
+  const first = discoverKiaVehicles(info?.hass)[0];
+  const prefix = (cfg.vehicle_prefix || first?.prefix || "ev9").trim().toLowerCase();
+  return {
+    panel: true,
+    cards: [
+      {
+        type: "custom:kia-ev-cockpit-card",
+        vehicle_prefix: prefix,
+        vehicle_name: cfg.vehicle_name || first?.name || "EV9",
+        hero_image: cfg.hero_image || first?.heroImage || BUNDLED_HERO_IMAGE,
+        theme_mode: cfg.theme_mode || "Auto",
+        layout: cfg.layout || "auto",
+        view: cfg.view || "cockpit",
+        navigation_mode: "in_card",
+        ui_version: cfg.ui_version || defaultUiVersion,
+      },
+    ],
+  };
+}
+
+/**
+ * Zero-YAML Dashboard Strategy (v4.1 Classic default — keeps existing user dashboards 100% untouched).
+ */
+class KiaEvCockpitStrategy extends HTMLElement {
+  static async generateDashboard(info: StrategyInfo) {
+    return buildStrategyDashboard(info, "4.1");
+  }
+}
+
+/**
+ * Zero-YAML Side-by-Side Dashboard Strategy for v4.2 Atelier (`type: custom:kia-ev-cockpit-next`).
+ */
+class KiaEvCockpitNextStrategy extends HTMLElement {
+  static async generateDashboard(info: StrategyInfo) {
+    return buildStrategyDashboard(info, "4.2");
+  }
+}
+
+/**
+ * View-level Strategy (v4.1 Classic default).
+ */
+class KiaEvCockpitViewStrategy extends HTMLElement {
+  static async generateView(info: StrategyInfo) {
+    return buildStrategyView(info, "4.1");
+  }
+}
+
+/**
+ * View-level Side-by-Side Strategy for v4.2 Atelier (`type: custom:kia-ev-cockpit-next`).
+ */
+class KiaEvCockpitNextViewStrategy extends HTMLElement {
+  static async generateView(info: StrategyInfo) {
+    return buildStrategyView(info, "4.2");
   }
 }
 
@@ -599,6 +832,12 @@ if (!customElements.get("ll-strategy-dashboard-kia-ev-cockpit")) {
 if (!customElements.get("ll-strategy-view-kia-ev-cockpit")) {
   customElements.define("ll-strategy-view-kia-ev-cockpit", KiaEvCockpitViewStrategy);
 }
+if (!customElements.get("ll-strategy-dashboard-kia-ev-cockpit-next")) {
+  customElements.define("ll-strategy-dashboard-kia-ev-cockpit-next", KiaEvCockpitNextStrategy);
+}
+if (!customElements.get("ll-strategy-view-kia-ev-cockpit-next")) {
+  customElements.define("ll-strategy-view-kia-ev-cockpit-next", KiaEvCockpitNextViewStrategy);
+}
 
 const w = window as unknown as { customCards?: Array<Record<string, unknown>> };
 w.customCards = w.customCards || [];
@@ -607,7 +846,7 @@ if (!w.customCards.some((c) => c.type === "kia-ev-cockpit-card")) {
     type: "kia-ev-cockpit-card",
     name: "Kia EV Cockpit",
     description:
-      "Zero-YAML Adaptive Atelier Cockpit for Kia EVs (EV9, EV6, EV3, Niro EV) with visual editor, 7-subview dashboard strategy & standalone single-card mode.",
+      "Zero-YAML Adaptive Cockpit for Kia EVs (EV9, EV6, EV3, Niro EV) with side-by-side v4.1 Classic & v4.2 Atelier modes.",
     preview: true,
   });
 }
