@@ -718,16 +718,38 @@ export const cockpitV42Styles = css`
         gap: 20px;
       }
 
+      .v42-grid.layout-hero-focus {
+        max-width: 1100px;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.85fr);
+      }
+
+      .v42-grid.layout-3col {
+        max-width: 1160px;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+      }
+
       .v42-stage {
         height: 218px;
+      }
+
+      .v42-grid.layout-hero-focus .v42-stage {
+        height: 244px;
       }
 
       .v42-car-wrap {
         max-width: 492px;
       }
 
+      .v42-grid.layout-hero-focus .v42-car-wrap {
+        max-width: 550px;
+      }
+
       .v42-car-img {
         max-height: 218px;
+      }
+
+      .v42-grid.layout-hero-focus .v42-car-img {
+        max-height: 244px;
       }
     }
   }
@@ -779,7 +801,9 @@ function computeMorningReadiness(
 
   if (h.pluggedIn && h.smartCharge.hold) {
     const depLbl = dep?.enabled && !dep.skipped ? `Ready by ${formatTime12h(dep.ready_by)}` : "Scheduled Off-Peak";
-    const startLbl = formatTime12h(h.cockpitStr("time", "off_peak_start", "00:00:00"));
+    const startLbl = formatTime12h(
+      h.cockpitStr("time", "off_peak_window_start", "00:00:00", `input_datetime.${h.prefix}_off_peak_start`),
+    );
     return {
       dotColor: "var(--v42-emerald)",
       title: `${depLbl} · ${activeLimit}% (~${estAtLim} ${unit})`,
@@ -792,7 +816,7 @@ function computeMorningReadiness(
   }
 
   if (!h.pluggedIn && dep?.enabled && !dep.skipped && soc < activeLimit - 4) {
-    const kw = Math.max(1.4, h.cockpitNum("number", "home_charge_kw", 9.6));
+    const kw = Math.max(1.4, h.cockpitNum("number", "home_charge_rate", 9.6, `input_number.${h.prefix}_home_charge_kw`));
     const mins = Math.max(15, Math.round((addKwh / kw) * 60));
     const dur = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
     return {
@@ -1077,10 +1101,23 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
   const range = Math.round(h.num(`sensor.${p}_ev_range`, 0));
   const acLimit = Math.max(50, Math.min(100, Math.round(h.num(`number.${p}_ac_charging_limit`, 80))));
   const hvacOn = h.isOn(`binary_sensor.${p}_hvac`);
-  const depEnabled = h.cockpitOn("switch", "departure_enabled", `input_boolean.${p}_departure_enabled`);
+  const depEnabled = h.cockpitOn("switch", "departure_planner", `input_boolean.${p}_departure_enabled`);
   const dep = h.nextDeparture;
   const unit = h.distUnit;
   const cur = h.currency;
+  const layoutCls =
+    h.tabletLayout === "Hero Focus"
+      ? "layout-hero-focus"
+      : h.tabletLayout === "3-Col Wide"
+        ? "layout-3col"
+        : "";
+  const socAccent = (() => {
+    const style = h.socBarStyle;
+    if (style === "Classic EV") return h.charging ? "var(--v42-emerald)" : "var(--v42-sky)";
+    if (style === "Minimalist") return h.charging ? "var(--v42-emerald)" : "var(--v42-ink)";
+    // Mint-Emerald
+    return soc < 20 ? "var(--v42-danger)" : soc < 35 ? "var(--v42-amber)" : "var(--v42-emerald)";
+  })();
 
   const st = getScrubberState(host, acLimit);
   if (!st.dragging && st.debounceTimer === undefined) {
@@ -1121,14 +1158,15 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
   const perimSub = `${openClosures.length > 0 ? openClosures.join(", ") : "All closed"} · ${tireTxt} · 12V ${low12v.status}`;
 
   // Gas savings quick line for Energy & History row
-  const eff = Math.max(0.5, h.cockpitNum("sensor", "efficiency", 2.8));
-  const monthKwh = h.cockpitNum("sensor", "monthly_kwh", 0);
-  const monthCost = h.cockpitNum("sensor", "monthly_cost", 0);
+  const effRaw = h.cockpitNum("sensor", "driving_efficiency", 0, `sensor.${p}_efficiency`);
+  const eff = effRaw > 0.3 ? effRaw : 2.8;
+  const monthKwh = h.cockpitNum("sensor", "monthly_energy", 0, `sensor.${p}_monthly_kwh`);
+  const monthCost = h.cockpitNum("sensor", "monthly_cost", 0, `sensor.${p}_monthly_cost`);
   const monthDist = monthKwh * eff;
   const gasEquiv = h.iceMpg > 0 ? (monthDist / h.iceMpg) * h.effectiveGasPrice : 0;
   const gasSaved = Math.max(0, gasEquiv - monthCost);
-  const lastKwh = h.cockpitNum("sensor", "session_kwh", 0);
-  const lastCost = h.cockpitNum("sensor", "session_cost", 0);
+  const lastKwh = h.cockpitNum("sensor", "session_energy", 0, `sensor.${p}_session_kwh`);
+  const lastCost = h.cockpitNum("sensor", "session_cost", 0, `sensor.${p}_session_cost`);
   const energySub =
     lastKwh > 0
       ? `Last: +${lastKwh.toFixed(1)} kWh (${cur}${lastCost.toFixed(2)})${gasSaved >= 1 ? ` · Saved ${cur}${Math.round(gasSaved)} vs. gas` : ""}`
@@ -1199,7 +1237,7 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
 
   return html`
     <div class="v42-shell">
-      <div class="v42-grid">
+      <div class="v42-grid ${layoutCls}">
         <!-- LEFT / TOP COLUMN: Unframed Hero + Scrubber + Readiness -->
         <div class="v42-col">
           <!-- Minimal Optical Header Rail -->
@@ -1320,7 +1358,7 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
               <span class="v42-range-unit">${unit}</span>
             </button>
             <div class="v42-soc-block ${st.dragging ? "dimmed" : ""}">
-              <div class="v42-soc-val" style="color:var(--v42-emerald);">${soc}%</div>
+              <div class="v42-soc-val" style="color:${socAccent};">${soc}%</div>
               <div class="v42-limit-sub">
                 ${h.humanMode ? "Daily limit" : "AC Limit"} <strong>${activeLimit}%</strong>
               </div>
@@ -1333,13 +1371,13 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
               <div class="v42-bar-bg">
                 <div
                   class="v42-bar-soc"
-                  style="width:${soc}%;background:linear-gradient(90deg,color-mix(in srgb,var(--v42-emerald) 78%,transparent),var(--v42-emerald));"
+                  style="width:${soc}%;background:linear-gradient(90deg,color-mix(in srgb,${socAccent} 78%,transparent),${socAccent});"
                 ></div>
                 ${activeLimit > soc
                   ? html`
                       <div
                         class="v42-bar-preview"
-                        style="left:${soc}%;width:${activeLimit - soc}%;background:color-mix(in srgb,var(--v42-emerald) 24%,transparent);"
+                        style="left:${soc}%;width:${activeLimit - soc}%;background:color-mix(in srgb,${socAccent} 24%,transparent);"
                       ></div>
                     `
                   : nothing}
@@ -1645,7 +1683,7 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
                   @click=${() => {
                     fireHaptic(host, "medium");
                     if (!depEnabled) {
-                      void h.setEntityValue("switch", "departure_enabled", true, `input_boolean.${p}_departure_enabled`);
+                      void h.setEntityValue("switch", "departure_planner", true, `input_boolean.${p}_departure_enabled`);
                       showToast(host, "Departure planner armed", "success");
                     } else {
                       requestUndoAction(host, {
@@ -1654,7 +1692,7 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
                         onExecute: () => {
                           void h.setEntityValue(
                             "switch",
-                            "departure_enabled",
+                            "departure_planner",
                             false,
                             `input_boolean.${p}_departure_enabled`,
                           );

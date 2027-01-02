@@ -1,7 +1,14 @@
 import { css, html, nothing, svg, TemplateResult } from "lit";
 import { CockpitHelper, fireHaptic, showToast } from "./types";
 
-export type SeatThermalState = "Off" | "High Heat" | "High Cool";
+export type SeatThermalState =
+  | "Off"
+  | "High Heat"
+  | "Medium Heat"
+  | "Low Heat"
+  | "High Cool"
+  | "Medium Cool"
+  | "Low Cool";
 
 export interface CabinMapState {
   temp: number;
@@ -349,18 +356,22 @@ export function renderTopDownPerimeterCad(host: HTMLElement, h: CockpitHelper): 
 
 function nextSeatState(cur: SeatThermalState): SeatThermalState {
   if (cur === "Off") return "High Heat";
-  if (cur === "High Heat") return "High Cool";
+  if (cur.includes("Heat")) return "High Cool";
   return "Off";
 }
 
 function seatShortLabel(st: SeatThermalState): string {
   if (st === "High Heat") return "Heat · Hi";
+  if (st === "Medium Heat") return "Heat · Med";
+  if (st === "Low Heat") return "Heat · Lo";
   if (st === "High Cool") return "Cool · Hi";
+  if (st === "Medium Cool") return "Cool · Med";
+  if (st === "Low Cool") return "Cool · Lo";
   return "Off";
 }
 
 /**
- * Interactive Top-Down EV9 Cabin Thermal Map (Replaces 19 seat/aux text buttons!).
+ * Interactive Top-Down EV9 Cabin Thermal Map.
  * Tap any seat, steering wheel, or glass arc directly to cycle Heat -> Cool -> Off
  * and feed the 2.5s coalesced auto-send bar.
  */
@@ -381,14 +392,11 @@ export function renderCabinThermalMap(
     hRect: number,
   ) => {
     const st = state[key];
-    const fill =
-      st === "High Heat"
-        ? "url(#v42HeatGlow)"
-        : st === "High Cool"
-          ? "url(#v42CoolGlow)"
-          : "var(--v42-inset)";
-    const stroke = st === "High Heat" ? warmCol : st === "High Cool" ? coolCol : strokeCol;
-    const subCol = st === "High Heat" ? warmCol : st === "High Cool" ? coolCol : "var(--v42-muted)";
+    const isHeat = st.includes("Heat");
+    const isCool = st.includes("Cool");
+    const fill = isHeat ? "url(#v42HeatGlow)" : isCool ? "url(#v42CoolGlow)" : "var(--v42-inset)";
+    const stroke = isHeat ? warmCol : isCool ? coolCol : strokeCol;
+    const subCol = isHeat ? warmCol : isCool ? coolCol : "var(--v42-muted)";
     const cx = x + 36;
     const cy1 = y + Math.round(hRect * 0.45);
     const cy2 = y + Math.round(hRect * 0.76);
