@@ -14,6 +14,7 @@ interface ScrubberState {
   dragging: boolean;
   previewPct: number;
   debounceTimer?: number;
+  choreoTickTimer?: number;
   tripOpen: boolean;
   tripMiles: number;
 }
@@ -1191,11 +1192,34 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
     Math.min(85, h.cockpitNum("number", "charge_port_y_offset", 46.0, `input_number.${p}_port_y`)),
   );
   const isBundledEv9 = h.heroImage.toLowerCase().includes("ev9.png");
-  const syncAge = formatTimeAgo(h.raw(`sensor.${p}_ev_battery_level`)?.last_updated);
+  const syncIso =
+    h.str(`sensor.${p}_last_updated_at`) ||
+    h.str(`sensor.${p}_data_last_updated_at`) ||
+    h.raw(`sensor.${p}_ev_battery_level`)?.last_updated;
+  const syncAge = formatTimeAgo(syncIso);
   const locShort = h.geocodedLocation.primaryTitle.replace(/^Parked at /, "");
 
-  // Cloud choreography telemetry
+  // Cloud choreography telemetry (with 1s live elapsed ticker while a cloud call is in flight)
   const pending = h.pendingAction;
+  const feedback = h.commandFeedback;
+  const feedbackAgeS = feedback.ts > 0 ? Math.max(0, Date.now() / 1000 - feedback.ts) : 999;
+  const showFeedback = !pending && feedbackAgeS <= 10 && Boolean(feedback.error || feedback.status);
+  if ((pending || showFeedback) && st.choreoTickTimer === undefined) {
+    st.choreoTickTimer = window.setInterval(() => {
+      if (!host.isConnected) {
+        if (st.choreoTickTimer !== undefined) {
+          window.clearInterval(st.choreoTickTimer);
+          st.choreoTickTimer = undefined;
+        }
+        return;
+      }
+      requestHostRender(host);
+    }, 1000);
+  } else if (!pending && !showFeedback && st.choreoTickTimer !== undefined) {
+    window.clearInterval(st.choreoTickTimer);
+    st.choreoTickTimer = undefined;
+  }
+
   const elapsedS =
     pending && h.pendingStartedTs > 0
       ? Math.max(0, Math.round(Date.now() / 1000 - h.pendingStartedTs))
@@ -1536,7 +1560,7 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
             </div>
           </button>
 
-          <!-- Live Cloud Choreography Strip -->
+          <!-- Live Cloud Choreography & Feedback Strip -->
           ${pending
             ? html`
                 <div class="v42-choreo" role="status" aria-live="polite">
@@ -1547,7 +1571,42 @@ export function renderCockpitV42(host: HTMLElement, h: CockpitHelper): TemplateR
                   <span style="font-size:11px;color:var(--v42-muted);">Kia Connect</span>
                 </div>
               `
-            : nothing}
+            : showFeedback
+              ? html`
+                  <div
+                    class="v42-choreo"
+                    style="${feedback.error
+                      ? "border-color:color-mix(in srgb,var(--v42-amber) 45%,transparent);background:color-mix(in srgb,var(--v42-amber) 11%,var(--v42-surface));"
+                      : "border-color:color-mix(in srgb,var(--v42-emerald) 40%,transparent);background:color-mix(in srgb,var(--v42-emerald) 10%,var(--v42-surface));"}"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
+                      <ha-icon
+                        icon=${feedback.error ? "mdi:shield-alert-outline" : "mdi:check-circle-outline"}
+                        style="--mdc-icon-size:17px;flex-shrink:0;color:${feedback.error ? "var(--v42-amber)" : "var(--v42-emerald)"};"
+                      ></ha-icon>
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        ${feedback.error || feedback.status}
+                      </span>
+                    </span>
+                    ${feedback.error && feedback.error.toLowerCase().includes("wake")
+                      ? html`
+                          <button
+                            type="button"
+                            class="v42-boost-btn"
+                            @click=${() => {
+                              fireHaptic(host, "medium");
+                              void h.callCockpit("refresh_vehicle", { force: true });
+                            }}
+                          >
+                            Force Sync
+                          </button>
+                        `
+                      : nothing}
+                  </div>
+                `
+              : nothing}
         </div>
 
         <!-- RIGHT / BOTTOM COLUMN: Welcome + 4-Slot Dock + Hairline Instrument Rows -->

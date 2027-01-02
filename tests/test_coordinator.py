@@ -1350,3 +1350,28 @@ def test_v42_custom_dock_and_config_updates() -> None:
     assert ("cover", "toggle", {"entity_id": "cover.garage_door"}) in hass.services.calls
     assert "Garage" in mgr.last_command_status
 
+
+def test_refresh_vehicle_clears_pending_on_last_updated_at_change() -> None:
+    """Syncing clears Refreshing immediately when sensor.ev9_last_updated_at advances, even if SoC is unchanged."""
+    hass, mgr = _make_manager()
+    hass.states.set("button.ev9_force_update", "unknown")
+    hass.states.set("sensor.ev9_last_updated_at", "2027-01-02T11:00:00+00:00")
+
+    ok = asyncio.run(mgr.async_refresh_vehicle(force=True))
+    assert ok is True
+    assert mgr.pending_action == "Refreshing…"
+
+    # Simulate Kia Connect pushing an updated sync timestamp while battery % stays identical
+    evt = types.SimpleNamespace(
+        data={
+            "entity_id": "sensor.ev9_last_updated_at",
+            "old_state": types.SimpleNamespace(state="2027-01-02T11:00:00+00:00"),
+            "new_state": types.SimpleNamespace(state="2027-01-02T11:28:10+00:00"),
+        }
+    )
+    mgr._handle_state_change(evt)
+    assert mgr.pending_action == ""
+    assert mgr.last_command_status == "Telemetry synced"
+    assert mgr.last_command_error == ""
+
+

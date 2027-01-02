@@ -1158,6 +1158,8 @@ class KiaCockpitManager:
         p = self.prefix
         watched: list[str] = [
             f"sensor.{p}_data",
+            f"sensor.{p}_last_updated_at",
+            f"sensor.{p}_data_last_updated_at",
             f"sensor.{p}_ev_battery_level",
             f"sensor.{p}_ev_range",
             f"sensor.{p}_ev_charging_power",
@@ -1238,15 +1240,24 @@ class KiaCockpitManager:
         p = self.prefix
 
         # 1. Auto-clear command-in-flight indicator on acknowledgement
-        if self.pending_action and entity_id in {
-            f"lock.{p}_door_lock",
-            f"switch.{p}_climate",
-            f"binary_sensor.{p}_hvac",
-            f"switch.{p}_ev_charging",
-            f"binary_sensor.{p}_defrost",
-            f"binary_sensor.{p}_defroster",
-        } and new_val != old_val:
-            self.set_pending_action("")
+        if self.pending_action and new_val != old_val:
+            if entity_id in {
+                f"lock.{p}_door_lock",
+                f"switch.{p}_climate",
+                f"binary_sensor.{p}_hvac",
+                f"switch.{p}_ev_charging",
+                f"binary_sensor.{p}_defrost",
+                f"binary_sensor.{p}_defroster",
+            }:
+                done_lbl = self.pending_action.rstrip("…").strip()
+                self.set_pending_action("")
+                self._set_command_feedback(status=f"{done_lbl} confirmed", error="")
+            elif self.pending_action.lower().startswith("refresh") and entity_id in {
+                f"sensor.{p}_last_updated_at",
+                f"sensor.{p}_data_last_updated_at",
+            }:
+                self.set_pending_action("")
+                self._set_command_feedback(status="Telemetry synced", error="")
 
         # 2. Charging session start / DC latch / end lifecycle + One-Shot 100% auto-restore
         evse_status_eid = self.resolve_evse_entity("status")
@@ -2404,24 +2415,32 @@ class KiaCockpitManager:
                 return False
 
         btn = f"button.{self.prefix}_force_update"
-        self.set_pending_action("Refreshing…")
+        sync_ent = f"sensor.{self.prefix}_last_updated_at"
+        if self.hass.states.get(sync_ent) is None:
+            sync_ent = f"sensor.{self.prefix}_data_last_updated_at"
+        before_sync = self._state(sync_ent)
+        self.set_pending_action("Refreshing…", phase="sent")
         self.data["last_wake_ts"] = now_ts
         self._record_api_call()
         try:
             if self.hass.states.get(btn) is not None:
                 await self.hass.services.async_call("button", "press", {"entity_id": btn}, blocking=False)
                 self._set_command_feedback(status="Vehicle refresh requested", error="")
+                self._schedule_adaptive_verify(watch_entity=sync_ent, before_state=before_sync)
                 return True
             if self.hass.services.has_service("kia_uvo", "force_update"):
                 dev_id = self.get_kia_device_id()
                 data = {"device_id": dev_id} if dev_id else {}
                 await self.hass.services.async_call("kia_uvo", "force_update", data, blocking=False)
                 self._set_command_feedback(status="Vehicle refresh requested", error="")
+                self._schedule_adaptive_verify(watch_entity=sync_ent, before_state=before_sync)
                 return True
         except Exception as err:
             self.set_pending_action("")
             self._set_command_feedback(status="", error=f"Refresh failed: {err}")
             return False
+        self.set_pending_action("")
+        self._set_command_feedback(status="", error="No Kia refresh button or service available")
         return False
 
     async def async_set_v2l_limit(self, limit_pct: int) -> bool:
